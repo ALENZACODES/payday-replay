@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payday Replay</title>
+<meta name="description" content="The old electronic check register, back as a cash flow arcade. Play through the next 30 days before they happen.">
+<meta name="author" content="John Khan">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" class="boot" role="dialog" aria-modal="true" aria-labelledby="boot-title">
+  <div class="crt">
+    <pre id="boot-text" class="boot-text" aria-live="polite"></pre>
+    <div class="boot-bar" aria-hidden="true"><div id="boot-fill"></div></div>
+    <h1 id="boot-title" class="boot-logo hidden">PAYDAY<br>REPLAY</h1>
+    <button id="start" class="btn btn-gold hidden" type="button">PRESS START</button>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <img src="assets/ghost.svg" width="56" height="56" alt="">
+    <div>
+      <p class="title">PAYDAY REPLAY</p>
+      <p class="tag">Life has no reset button. Your budget can.</p>
+    </div>
+  </div>
+  <nav class="tools" aria-label="File">
+    <button id="btn-sample" class="btn" type="button">SAMPLE</button>
+    <button id="btn-new" class="btn" type="button">NEW</button>
+    <label class="btn" for="file-in">LOAD SAVE</label>
+    <input id="file-in" type="file" accept="application/json,.json" class="sr-only">
+    <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg" width="20" height="20" alt=""> SAVE</button>
+    <button id="btn-sound" class="btn" type="button" aria-pressed="false">SOUND OFF</button>
+  </nav>
+</header>
+
+<main class="grid">
+  <section class="panel register" aria-labelledby="reg-h">
+    <div class="panel-head">
+      <h2 id="reg-h">CHECK REGISTER</h2>
+      <span class="chip" id="scenario-name">Student month</span>
+    </div>
+    <div class="row-fields">
+      <label>Starting balance <input id="start-bal" inputmode="decimal" value="540.00"></label>
+      <label>Days <input id="horizon" type="number" min="7" max="60" value="30"></label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Can move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <button id="btn-add" class="btn btn-small" type="button">+ ADD ENTRY</button>
+    <p class="hint">Mark a purchase <b>Flexible</b> and give it the one day you would accept instead. Fixed bills and paychecks never move.</p>
+  </section>
+
+  <section class="panel play" aria-labelledby="tl-h">
+    <div class="panel-head">
+      <h2 id="tl-h">TIMELINE</h2>
+      <div class="delay" role="group" aria-label="Ghost Mode: paycheck delay in days">
+        <span class="delay-label"><img src="assets/ghost.svg" width="22" height="22" alt=""> GHOST MODE</span>
+        <div id="delay-btns"></div>
+      </div>
+    </div>
+    <div id="chart" class="chart" role="img" aria-label="Daily balance chart"></div>
+    <div class="legend" id="legend"></div>
+
+    <div class="scores">
+      <div class="score" id="s-on"><span>ON TIME LOW</span><b>--</b></div>
+      <div class="score ghost" id="s-ghost"><span>GHOST LOW</span><b>--</b></div>
+      <div class="score replay" id="s-replay"><span>REPLAY LOW</span><b>--</b></div>
+      <div class="score" id="s-end"><span>ENDING BALANCE</span><b>--</b></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg" width="28" height="18" alt=""> REWIND</button>
+      <button id="btn-replay" class="btn btn-big btn-replay" type="button">&#9654; REPLAY</button>
+    </div>
+
+    <div id="result" class="result" aria-live="polite">
+      <p class="verdict" id="verdict">READY</p>
+      <p id="message">Load the sample or enter your month, then press Replay.</p>
+      <ul id="moves" class="moves"></ul>
+      <p id="proof" class="proof"></p>
+    </div>
+    <label class="slot"><input id="slot" type="checkbox"> Keep a save slot in this browser</label>
+  </section>
+</main>
+
+<div id="errors" class="errors hidden" role="alert"></div>
+
+<footer class="foot">
+  <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
+  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

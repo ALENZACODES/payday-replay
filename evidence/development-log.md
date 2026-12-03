@@ -13,3 +13,7 @@ Real notes from building Payday Replay, in order. Times are Eastern (Toronto).
 3. In the tie break case, no single move is enough. Two pairs reach the same $10 low with the same 10 days of shifting, so the deterministic id order decides. The test now checks that rule directly.
 
 After those fixes the suite passed: 40 tests, including 250 generated scenarios checked against an independent brute force oracle. The hook script output is in `hook-runs.log`.
+
+**Tasks 9 to 11.** Built the interface in `docs/` with no framework: boot screen, register editor, Ghost Mode delay buttons, a stepped pixel chart drawn as SVG, score cards, Rewind and Replay, save files and the opt in browser save slot. All sprites come from character grids in `scripts/make_assets.py`. Money math stays in Python; `app.js` only formats cents for display.
+
+**Task 12.** `scripts/smoke_test.py` drives a real headless Chrome: it boots Pyodide 0.27.7 (Python 3.12.7), checks the sample scores, presses Replay, checks both moves and the proof line, then Rewind and Ghost off. It passed on the first browser run.
