@@ -1,0 +1,15 @@
+{
+  "name": "Student month",
+  "start_balance": "540.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 2,
+  "transactions": [
+    {"id": "rent", "label": "Rent share", "amount": "-350.00", "day": 2, "kind": "fixed"},
+    {"id": "phones", "label": "Headphones", "amount": "-95.00", "day": 3, "kind": "flexible", "alt_day": 11},
+    {"id": "food1", "label": "Groceries", "amount": "-50.00", "day": 4, "kind": "fixed"},
+    {"id": "gear", "label": "Equipment", "amount": "-100.00", "day": 5, "kind": "flexible", "alt_day": 12},
+    {"id": "bus", "label": "Transit pass", "amount": "-30.00", "day": 7, "kind": "fixed"},
+    {"id": "pay", "label": "Paycheck", "amount": "600.00", "day": 8, "kind": "income", "delayable": true},
+    {"id": "food2", "label": "Groceries", "amount": "-45.00", "day": 9, "kind": "fixed"}
+  ]
+}

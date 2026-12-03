@@ -1,37 +1,37 @@
 # Implementation Plan
 
-- [ ] 1. Set up the project structure
+- [x] 1. Set up the project structure
   - Create `docs/py`, `tests`, `scripts`, pinned dev requirements
   - _Requirements: 6.1_
 
-- [ ] 2. Build the scenario model
-  - [ ] 2.1 Frozen `Transaction` and `Scenario` dataclasses with integer cents
-  - [ ] 2.2 Decimal dollar parsing that rejects fractions of a cent
-  - [ ] 2.3 Validation rules with readable messages
+- [x] 2. Build the scenario model
+  - [x] 2.1 Frozen `Transaction` and `Scenario` dataclasses with integer cents
+  - [x] 2.2 Decimal dollar parsing that rejects fractions of a cent
+  - [x] 2.3 Validation rules with readable messages
   - _Requirements: 1.1, 1.2, 4.1, 4.2, 4.3_
 
-- [ ] 3. Build the simulation engine
-  - [ ] 3.1 Day buckets with outflows before inflows
-  - [ ] 3.2 Timeline summary: worst balance, worst day, shortfall days, ending
+- [x] 3. Build the simulation engine
+  - [x] 3.1 Day buckets with outflows before inflows
+  - [x] 3.2 Timeline summary: worst balance, worst day, shortfall days, ending
   - _Requirements: 1.3, 1.4, 1.5_
 
-- [ ] 4. Add Ghost Mode
+- [x] 4. Add Ghost Mode
   - Delay delayable deposits, report deposits outside the window
   - _Requirements: 2.2, 2.3_
 
-- [ ] 5. Build the replay optimizer
-  - [ ] 5.1 Enumerate all authorized schedules
-  - [ ] 5.2 Rank by changes, worst balance, total shift, id order
-  - [ ] 5.3 Closest option when nothing is feasible
+- [x] 5. Build the replay optimizer
+  - [x] 5.1 Enumerate all authorized schedules
+  - [x] 5.2 Rank by changes, worst balance, total shift, id order
+  - [x] 5.3 Closest option when nothing is feasible
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 6. JSON API with error list
+- [x] 6. JSON API with error list
   - _Requirements: 4.4_
 
-- [ ] 7. Write unit tests and pin the sample scenario numbers
+- [x] 7. Write unit tests and pin the sample scenario numbers
   - _Requirements: 1, 2, 3, 4_
 
-- [ ] 8. Write property tests for the seven correctness properties
+- [x] 8. Write property tests for the seven correctness properties
   - _Requirements: 3.6, design properties 1 to 7_
 
 - [ ] 9. Build the retro interface
