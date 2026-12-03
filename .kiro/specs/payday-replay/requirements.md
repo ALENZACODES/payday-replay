@@ -25,6 +25,9 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 3. WHEN outflows and inflows share a day THE Engine SHALL post outflows first and inflows second, so the daily low is always at most the end of day balance for that day.
 4. THE Engine SHALL report for each day the daily low and the end of day balance.
 5. THE Engine SHALL report the worst balance, the first day it occurs, the number of shortfall days and the ending balance.
+6. THE Validator SHALL accept only plain dollar amounts: an optional leading minus, an optional single leading dollar sign, digits with optional correct thousands grouping (1,234,567), and an optional decimal point with one or two digits. It SHALL reject scientific notation, misplaced commas, embedded dollar signs and amounts above $10,000,000.00.
+7. THE Validator SHALL cap any single transaction amount at $10,000,000.00 and the starting balance at the same limit.
+8. THE Validator SHALL cap the number of transactions at 200.
 
 ## Requirement 2: Ghost Mode
 
@@ -45,12 +48,14 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 ### Acceptance Criteria
 
 1. THE Optimizer SHALL consider only flexible transactions and only the single alternative day the user authorized for each.
-2. THE Optimizer SHALL evaluate every schedule (2 to the power of the flexible count) against every selected timeline, where a timeline is selected when the ghost delay is greater than zero.
+2. THE Optimizer SHALL always evaluate the on time timeline and SHALL additionally evaluate the ghost timeline WHEN the ghost delay is greater than zero.
 3. A schedule SHALL be feasible only WHEN its worst balance is at or above zero in every selected timeline.
 4. THE Optimizer SHALL rank feasible schedules by fewest changes, then highest worst balance, then smallest total days moved, then a deterministic id order.
 5. IF no schedule is feasible THEN THE Optimizer SHALL say so plainly and SHALL show the schedule with the highest worst balance as the closest option, breaking ties by fewest changes, then smallest total days moved, then id order.
 6. THE Optimizer SHALL never add, remove or change the amount of any transaction.
 7. THE Scenario SHALL allow at most 10 flexible transactions so that the search stays at or below 1,024 schedules.
+8. THE Optimizer SHALL never move a deposit (income transaction). Deposits never change day in any replay schedule.
+9. WHEN the ghost delay is greater than zero THE Engine SHALL shift every delayable deposit later by the delay, but the Optimizer does not move deposits regardless of their delayable flag.
 
 ## Requirement 4: Validation
 
@@ -62,6 +67,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 2. THE Validator SHALL reject a flexible transaction without an alternative day, or with an alternative day equal to its original day.
 3. THE Validator SHALL reject flexible deposits; only expenses can be flexible.
 4. WHEN validation fails THE API SHALL return a list of readable error messages instead of a result.
+5. THE Validator SHALL accept the delayable field only as a boolean true or false (or the strings "true" and "false") and SHALL reject any other value with a readable error.
 
 ## Requirement 5: Save files
 
@@ -73,6 +79,8 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 2. THE Interface SHALL import a save file and SHALL rerun the engine before showing any numbers.
 3. THE Interface SHALL store data in the browser only WHEN the user turns on the save slot switch.
 4. THE App SHALL send no financial data to any server.
+5. THE API SHALL expose a load_save function that accepts either a raw scenario object or a save envelope with format "payday-replay-save" and version 1, and SHALL reject other formats, unsupported versions, non-object roots, a missing or non-list transactions field, and input over 200 KB.
+6. THE API SHALL never use a stored replay summary from a save file; it SHALL always recompute results from the scenario data.
 
 ## Requirement 6: Retro interface
 
@@ -85,3 +93,10 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 3. THE Interface SHALL be fully usable with a keyboard and SHALL announce results to screen readers.
 4. THE Interface SHALL offer optional chiptune sound effects that start muted until the user turns them on.
 5. THE Interface SHALL load a fictional sample scenario with one click.
+6. THE Interface SHALL clear results and disable Replay and Save WHEN the register contains invalid input, and SHALL re-enable them only after all validation errors are resolved.
+7. THE Interface SHALL render all user-supplied text (labels, scenario names) as text content, never as HTML, so that no user input can alter the page structure.
+8. THE Interface SHALL require the user to explicitly authorize each alternative day before Replay can consider it, and SHALL make clear which day a move goes to before the user confirms.
+9. THE Interface SHALL show the replay preview (proposed new days) separately from the editable original days so the user can compare them without confusion.
+10. THE Interface SHALL start cleanly with no previous data visible WHEN local storage is empty, missing or corrupt.
+11. THE Interface SHALL present the financial assumptions (outflows before inflows on the same day, ghost mode shifts only delayable deposits, optimizer only moves flexible expenses) somewhere visible in the UI so users understand the model.
+12. THE Interface SHALL be usable on a mobile viewport of 375 pixels wide without horizontal scrolling or overlapping controls.

@@ -8,13 +8,18 @@ log="evidence/hook-runs.log"
 mkdir -p evidence
 stamp="$(date '+%Y-%m-%d %H:%M:%S %Z')"
 out="$($py -m pytest -q 2>&1 | tail -n 3)"
-code=$?
+pytest_code=$?
 sample="$($py scripts/check_sample.py 2>&1)"
+sample_code=$?
 {
   echo "== $stamp  hook=$label"
   echo "$out"
   echo "$sample"
+  echo "exit codes: pytest=$pytest_code sample=$sample_code"
 } >> "$log"
 echo "$out"
 echo "$sample"
-exit $code
+if [ $pytest_code -ne 0 ] || [ $sample_code -ne 0 ]; then
+  exit 1
+fi
+exit 0

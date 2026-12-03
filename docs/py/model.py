@@ -4,13 +4,38 @@ All money is stored as integer cents. Dollar input is parsed with Decimal.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 KINDS = ("income", "fixed", "flexible")
 MAX_FLEXIBLE = 10
+MAX_TRANSACTIONS = 200
 MIN_HORIZON, MAX_HORIZON = 7, 60
 MAX_GHOST_DELAY = 5
+# $10,000,000.00 expressed in cents
+MAX_AMOUNT_CENTS = 1_000_000_000
+
+# Accepts:
+#   optional leading minus, optional leading $,
+#   digits with optional correct thousands grouping (1,234,567),
+#   optional decimal point with 1 or 2 digits.
+# Explicitly forbids scientific notation (e/E) and embedded $ or extra commas.
+_AMOUNT_RE = re.compile(
+    r"""
+    ^
+    -?           # optional sign
+    \$?          # optional leading dollar sign
+    (?:
+        0            # bare zero …
+        | [1-9]\d{0,2}(?:,\d{3})*   # correctly grouped: 1 to 3 leading digits, then groups of 3
+        | \d+        # plain integer digits (no commas)
+    )
+    (?:\.\d{1,2})?  # optional decimal with 1 or 2 places
+    $
+    """,
+    re.VERBOSE,
+)
 
 
 class ValidationError(ValueError):
@@ -20,13 +45,27 @@ class ValidationError(ValueError):
 
 
 def to_cents(value) -> int:
-    """Convert a dollar amount (str, int or Decimal) to integer cents exactly."""
+    """Convert a dollar amount (str, int or Decimal) to integer cents exactly.
+
+    Accepts: optional leading minus, optional single leading $, plain integers,
+    correctly grouped thousands (1,234,567), and up to 2 decimal places.
+    Rejects: scientific notation, misplaced commas, embedded $, >2 dp, >$10,000,000.
+    """
     if isinstance(value, bool):
         raise ValueError("amount must be a number")
-    if isinstance(value, float):
-        value = repr(value)
+    if isinstance(value, (int, Decimal)):
+        # Numeric types: convert directly, no regex check needed.
+        raw = str(value)
+    elif isinstance(value, float):
+        raw = repr(value)
+    else:
+        raw = str(value).strip()
+        if not _AMOUNT_RE.match(raw):
+            raise ValueError(f"'{value}' is not a dollar amount")
+    # Strip formatting for Decimal conversion.
+    clean = raw.replace(",", "").replace("$", "")
     try:
-        d = Decimal(str(value).strip().replace(",", "").replace("$", ""))
+        d = Decimal(clean)
     except InvalidOperation:
         raise ValueError(f"'{value}' is not a dollar amount") from None
     if not d.is_finite():
@@ -34,7 +73,12 @@ def to_cents(value) -> int:
     cents = d * 100
     if cents != cents.to_integral_value():
         raise ValueError(f"'{value}' has more than two decimal places")
-    return int(cents)
+    result = int(cents)
+    if abs(result) > MAX_AMOUNT_CENTS:
+        raise ValueError(
+            f"'{value}' exceeds maximum allowed amount of $10,000,000.00"
+        )
+    return result
 
 
 def fmt(cents: int) -> str:
@@ -69,6 +113,16 @@ class Scenario:
     @property
     def flexible(self):
         return tuple(t for t in self.transactions if t.kind == "flexible")
+
+
+def _parse_delayable(value, name: str, errors: list) -> bool:
+    """Accept Python bool, or strings 'true'/'false'. Reject anything else."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.lower() in ("true", "false"):
+        return value.lower() == "true"
+    errors.append(f"{name}: delayable must be true or false")
+    return False
 
 
 def _int(value, name, errors):
@@ -108,6 +162,12 @@ def parse_scenario(data: dict) -> Scenario:
     raw = data.get("transactions", [])
     if not isinstance(raw, list):
         raise ValidationError(errors + ["transactions must be a list"])
+
+    if len(raw) > MAX_TRANSACTIONS:
+        errors.append(
+            f"at most {MAX_TRANSACTIONS} transactions are allowed; got {len(raw)}"
+        )
+        raise ValidationError(errors)
 
     seen = set()
     txs = []
@@ -158,7 +218,9 @@ def parse_scenario(data: dict) -> Scenario:
                         errors.append(f"{where}: alternative day must differ from the original day")
         else:
             alt = None
-        delayable = bool(r.get("delayable", kind == "income")) and kind == "income"
+        # Parse delayable: accept bool or strings "true"/"false"; only income can be delayable.
+        raw_delayable = r.get("delayable", kind == "income")
+        delayable = _parse_delayable(raw_delayable, where, errors) and kind == "income"
         txs.append(Transaction(tid, label[:40], cents, day or 1, kind, alt, delayable))
 
     if sum(1 for t in txs if t.kind == "flexible") > MAX_FLEXIBLE:

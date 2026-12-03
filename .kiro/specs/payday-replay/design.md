@@ -60,6 +60,8 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 2. Outflows before inflows on the same day. This is the conservative choice; a bill can clear before a deposit.
 3. One alternative day per flexible expense. It keeps the search exact and the advice easy to follow.
 4. Python in the browser. Judges can run it with a link; there is no server to pay for.
+5. Deposits never move in the optimizer. The optimizer enumerates schedules over flexible expenses only. Delayable deposits shift in Ghost Mode (the Engine adds the ghost delay to their posting day), but no replay schedule ever changes a deposit's day.
+6. Strict dollar parsing. Only plain amounts are accepted (optional sign, optional leading $, correct thousands grouping, up to two decimal places). Scientific notation, misplaced commas and embedded symbols are rejected. Any single amount above $10,000,000.00 is also rejected to stay within JavaScript's safe integer range.
 
 ## Correctness properties
 
@@ -73,7 +75,7 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 
 ## Error handling
 
-Validation returns all errors at once. The API never raises to JavaScript; it returns `{"ok": false, "errors": [...]}`. The UI shows errors in a red dialog and keeps the last good result.
+Validation returns all errors at once. The API never raises to JavaScript; it returns `{"ok": false, "errors": [...]}`. On invalid input the interface clears results and disables Replay and Save until the register is valid.
 
 ## Testing strategy
 

@@ -2,10 +2,15 @@ import pytest
 
 from model import ValidationError, fmt, parse_scenario, to_cents
 
+MAX_CENTS = 1_000_000_000  # $10,000,000.00
+
 
 @pytest.mark.parametrize("raw,cents", [
     ("540", 54000), ("540.00", 54000), ("-95.5", -9550), ("$1,234.56", 123456),
-    (12, 1200), ("0.01", 1), (0.1, 10),
+    (12, 1200), ("0.01", 1), ("1234567", 123456700),
+    ("$1,234,567.00", 123456700), ("-$1,234,567.00", -123456700),
+    ("$10000000.00", 1_000_000_000), ("-$10000000.00", -1_000_000_000),
+    ("10,000,000", 1_000_000_000),
 ])
 def test_to_cents_exact(raw, cents):
     assert to_cents(raw) == cents
@@ -15,6 +20,83 @@ def test_to_cents_exact(raw, cents):
 def test_to_cents_rejects(raw):
     with pytest.raises(ValueError):
         to_cents(raw)
+
+
+# --- Defect 2: strict parsing ---
+@pytest.mark.parametrize("raw", [
+    "1,2",          # misplaced comma
+    "1$2",          # embedded dollar sign
+    "1e100",        # scientific notation
+    "1e2",          # scientific notation short form
+    "1,23",         # comma but wrong grouping (not 3-digit group)
+    "1,23.00",      # misplaced comma with decimals
+    "1,2345",       # bad grouping
+    "$1,2",         # dollar + misplaced comma
+    "12,34,567",    # multiple bad groups
+    "--5",          # double minus
+    "1.2.3",        # two dots
+    " ",            # whitespace only
+    "$",            # dollar sign only
+    "1234,567",     # first group not ≤3 digits
+])
+def test_to_cents_rejects_malformed(raw):
+    with pytest.raises(ValueError, match="not a dollar amount"):
+        to_cents(raw)
+
+
+def test_to_cents_rejects_above_cap():
+    """Single amount cap is $10,000,000.00."""
+    with pytest.raises(ValueError, match="exceeds maximum"):
+        to_cents("10000000.01")
+    with pytest.raises(ValueError, match="exceeds maximum"):
+        to_cents("-10000000.01")
+    # Exactly at cap is fine.
+    assert to_cents("$10,000,000.00") == 1_000_000_000
+
+
+def test_parse_scenario_rejects_too_many_transactions():
+    """Transaction cap is 200."""
+    rows = [{"id": f"t{i}", "label": "X", "amount": "-1", "day": 1, "kind": "fixed"}
+            for i in range(201)]
+    with pytest.raises(ValidationError) as exc:
+        parse_scenario({"start_balance": "100", "transactions": rows})
+    assert any("200" in m for m in exc.value.errors)
+
+
+def test_delayable_accepts_booleans():
+    """delayable must be true/false (or the strings 'true'/'false')."""
+    base = {"start_balance": "100", "horizon_days": 30, "ghost_delay_days": 0,
+            "transactions": [{"id": "p", "label": "Pay", "amount": "100",
+                              "day": 1, "kind": "income", "delayable": True}]}
+    sc = parse_scenario(base)
+    assert sc.transactions[0].delayable is True
+
+    base2 = dict(base)
+    base2["transactions"] = [dict(base["transactions"][0], delayable="true")]
+    sc2 = parse_scenario(base2)
+    assert sc2.transactions[0].delayable is True
+
+    base3 = dict(base)
+    base3["transactions"] = [dict(base["transactions"][0], delayable="false")]
+    sc3 = parse_scenario(base3)
+    assert sc3.transactions[0].delayable is False
+
+
+def test_delayable_rejects_non_boolean():
+    """delayable must reject values that are not bool or 'true'/'false'."""
+    base = {"start_balance": "100", "transactions": [
+        {"id": "p", "label": "Pay", "amount": "100", "day": 1, "kind": "income",
+         "delayable": "yes"}]}
+    with pytest.raises(ValidationError) as exc:
+        parse_scenario(base)
+    assert any("delayable" in m for m in exc.value.errors)
+
+
+def test_start_balance_cap():
+    """Starting balance cap is also $10,000,000."""
+    with pytest.raises(ValidationError) as exc:
+        parse_scenario({"start_balance": "10000000.01", "transactions": []})
+    assert any("Starting balance" in m for m in exc.value.errors)
 
 
 def test_fmt():

@@ -18,3 +18,80 @@ sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.
 .............................................                            [100%]
 45 passed in 1.17s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:22:20 EST  hook=financial-agent-save
+FAILED tests/test_model.py::test_delayable_rejects_non_boolean - Failed: DID ...
+FAILED tests/test_model.py::test_start_balance_cap - Failed: DID NOT RAISE Va...
+15 failed, 54 passed in 1.03s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:22:37 EST  hook=financial-agent-save
+FAILED tests/test_model.py::test_delayable_accepts_booleans - AssertionError:...
+FAILED tests/test_model.py::test_delayable_rejects_non_boolean - Failed: DID ...
+3 failed, 66 passed in 0.99s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:22:41 EST  hook=financial-agent-save
+FAILED tests/test_properties.py::test_conservation_and_ordering - NameError: ...
+FAILED tests/test_properties.py::test_replay_properties - NameError: name '_i...
+28 failed, 41 passed in 0.46s
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/check_sample.py", line 11, in <module>
+    r = analyze(json.loads((ROOT / "docs" / "sample.json").read_text()))
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/api.py", line 21, in analyze
+    sc = parse_scenario(data)
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/model.py", line 149, in parse_scenario
+    horizon = _int(data.get("horizon_days", 30), "horizon_days", errors)
+              ^^^^
+NameError: name '_int' is not defined. Did you mean: 'int'?
+== 2026-12-03 17:22:49 EST  hook=financial-agent-save
+FAILED tests/test_model.py::test_delayable_accepts_booleans - AssertionError:...
+FAILED tests/test_model.py::test_delayable_rejects_non_boolean - Failed: DID ...
+3 failed, 66 passed in 1.00s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:22:53 EST  hook=financial-agent-save
+FAILED tests/test_properties.py::test_conservation_and_ordering - UnboundLoca...
+FAILED tests/test_properties.py::test_replay_properties - UnboundLocalError: ...
+28 failed, 41 passed in 0.48s
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/check_sample.py", line 11, in <module>
+    r = analyze(json.loads((ROOT / "docs" / "sample.json").read_text()))
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/api.py", line 21, in analyze
+    sc = parse_scenario(data)
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/model.py", line 151, in parse_scenario
+    if horizon is not None and not MIN_HORIZON <= horizon <= MAX_HORIZON:
+       ^^^^^^^
+UnboundLocalError: cannot access local variable 'horizon' where it is not associated with a value
+== 2026-12-03 17:23:05 EST  hook=financial-agent-save
+.....................................................................    [100%]
+69 passed in 1.03s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:23:43 EST  hook=financial-agent-save
+ERROR tests/test_api.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.27s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:24:01 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_api.py::test_load_save_rejects_missing_transactions - asser...
+1 failed, 78 passed in 1.03s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:24:08 EST  hook=financial-agent-save
+........................................................................ [ 91%]
+.......                                                                  [100%]
+79 passed in 1.17s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:24:38 EST  hook=financial-agent-save
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 1.64s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+== 2026-12-03 17:31:20 EST  hook=kiro-session-4
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 1.69s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-03 17:32:15 EST  hook=financial-agent-save
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 1.64s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0

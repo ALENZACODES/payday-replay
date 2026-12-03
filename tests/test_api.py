@@ -1,6 +1,6 @@
 import json
 
-from api import analyze, run
+from api import analyze, load_save, run, run_save
 
 
 def test_run_sample(sample):
@@ -100,3 +100,81 @@ def test_save_file_roundtrip_gives_fresh_numbers(sample):
     assert imported["replay"]["worst"] == fresh["replay"]["worst"]
     assert imported["replay"]["changes"] == fresh["replay"]["changes"]
     assert imported["replay"]["moves"] == fresh["replay"]["moves"]
+
+
+# ---------- Defect 3: load_save / run_save ----------
+
+def test_load_save_accepts_raw_scenario(sample):
+    result = load_save(json.dumps(sample))
+    assert result["ok"]
+    assert result["verdict"] == "REPLAY CLEAR"
+
+
+def test_load_save_accepts_save_object(sample):
+    save_obj = {
+        "format": "payday-replay-save",
+        "version": 1,
+        "saved": "2026-01-01T00:00:00Z",
+        "scenario": sample,
+        "replay": {"verdict": "WRONG", "worst": 0, "moves": []},
+    }
+    result = load_save(json.dumps(save_obj))
+    assert result["ok"]
+    # Must re-run engine, not trust stored replay.
+    assert result["verdict"] == "REPLAY CLEAR"
+
+
+def test_load_save_rejects_wrong_format(sample):
+    bad = {"format": "some-other-app", "version": 1, "scenario": sample}
+    result = load_save(json.dumps(bad))
+    assert result["ok"] is False
+    assert any("format" in e for e in result["errors"])
+
+
+def test_load_save_rejects_unsupported_version(sample):
+    bad = {"format": "payday-replay-save", "version": 2, "scenario": sample}
+    result = load_save(json.dumps(bad))
+    assert result["ok"] is False
+    assert any("version" in e for e in result["errors"])
+
+
+def test_load_save_rejects_non_object_root():
+    result = load_save(json.dumps([1, 2, 3]))
+    assert result["ok"] is False
+    assert any("object" in e for e in result["errors"])
+
+
+def test_load_save_rejects_missing_transactions():
+    result = load_save(json.dumps({"start_balance": "100"}))
+    assert result["ok"] is False
+
+
+def test_load_save_rejects_non_list_transactions():
+    result = load_save(json.dumps({"start_balance": "100", "transactions": "oops"}))
+    assert result["ok"] is False
+
+
+def test_load_save_rejects_oversized_text(sample):
+    text = json.dumps(sample)
+    big = text + " " * (201 * 1024)
+    result = load_save(big)
+    assert result["ok"] is False
+    assert any("200" in e or "KB" in e for e in result["errors"])
+
+
+def test_load_save_never_trusts_stored_replay(sample):
+    save_obj = {
+        "format": "payday-replay-save",
+        "version": 1,
+        "scenario": sample,
+        "replay": {"worst": 999_999_999, "verdict": "CLEAR", "moves": []},
+    }
+    result = load_save(json.dumps(save_obj))
+    assert result["ok"]
+    # real worst_before is -130.00 = -13000 cents
+    assert result["worst_before"] == -13000
+
+
+def test_run_save_returns_json_string(sample):
+    out = json.loads(run_save(json.dumps(sample)))
+    assert out["ok"]
