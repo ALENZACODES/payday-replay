@@ -74,10 +74,12 @@
 
 - [x] 18. Safe save-file import (Defect 3)
   - Add load_save(text) and run_save(text) to api.py. load_save accepts a raw scenario or a save envelope {format: "payday-replay-save", version: 1, scenario: {...}}, rejects other formats, unsupported versions, non-object roots, a missing or non-list transactions field, and input over 200 KB. Always re-runs the engine; never trusts the stored replay summary.
+  - tracked in .kiro/specs/untrusted-save-files
   - _Requirements: 5.5, 5.6_
 
-- [ ] 19. Safe rendering of user text
+- [x] 19. Safe rendering of user text
   - Ensure the interface renders all user-supplied labels and scenario names as text content (not innerHTML) so no input can alter the page structure.
+  - tracked in .kiro/specs/untrusted-save-files
   - _Requirements: 6.7_
 
 - [ ] 20. No stale results on invalid input

@@ -3,6 +3,8 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "api.py"];
 const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
+// All user-supplied strings go through esc() before touching innerHTML.
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const state = { scenario: null, result: null, mode: "original", sound: false, api: null };
 
@@ -95,13 +97,13 @@ function analyze() {
 function rowHtml(t, i) {
   const kinds = ["fixed", "flexible", "income"].map((k) =>
     `<option value="${k}" ${t.kind === k ? "selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("");
-  return `<tr class="${t.kind}" data-i="${i}" data-id="${t.id}">
-    <td class="day"><input aria-label="Day" data-f="day" type="number" min="1" value="${t.day}"></td>
-    <td><input aria-label="Description" data-f="label" value="${t.label.replace(/"/g, "&quot;")}"></td>
-    <td class="amt"><input aria-label="Amount in dollars" data-f="amount" inputmode="decimal" value="${t.amount}"></td>
+  return `<tr class="${esc(t.kind)}" data-i="${i}" data-id="${esc(t.id)}">
+    <td class="day"><input aria-label="Day" data-f="day" type="number" min="1" value="${esc(t.day)}"></td>
+    <td><input aria-label="Description" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
+    <td class="amt"><input aria-label="Amount in dollars" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
     <td><select aria-label="Type" data-f="kind">${kinds}</select></td>
-    <td class="alt"><input aria-label="Alternative day" data-f="alt_day" type="number" min="1" value="${t.kind === "flexible" ? (t.alt_day ?? "") : ""}" ${t.kind === "flexible" ? "" : "disabled"}></td>
-    <td><button class="del" type="button" aria-label="Remove ${t.label}" data-del="${i}">X</button></td></tr>`;
+    <td class="alt"><input aria-label="Alternative day" data-f="alt_day" type="number" min="1" value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}" ${t.kind === "flexible" ? "" : "disabled"}></td>
+    <td><button class="del" type="button" aria-label="Remove ${esc(t.label)}" data-del="${i}">X</button></td></tr>`;
 }
 function renderRegister() {
   const sc = state.scenario;
@@ -129,7 +131,7 @@ function onEdit(e) {
   const t = state.scenario.transactions[+tr.dataset.i];
   const f = el.dataset.f;
   const val = f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
-  if (f === "day" && state.mode === "replay" && state.result.replay.moves.some((m) => m.id === t.id && m.to_day === val)) return;
+  if (f === "day" && state.mode === "replay" && state.result && state.result.replay.moves.some((m) => m.id === t.id && m.to_day === val)) return;
   if (val === t[f]) return; // a change event after input already applied
   t[f] = val;
   if (f === "kind") {
@@ -244,7 +246,7 @@ function renderResult() {
   v.textContent = r.verdict;
   v.className = "verdict " + (rep.feasible ? "clear" : "bad");
   $("message").textContent = r.message;
-  moves.innerHTML = rep.moves.map((m) => `<li>${m.label}: Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</li>`).join("");
+  moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</li>`).join("");
   const sameEnd = rep.timelines[0].ending === on.ending;
   proof.textContent = `${rep.schedules_checked.toLocaleString("en-CA")} permitted schedule${rep.schedules_checked === 1 ? "" : "s"} checked. ` +
     `${rep.changes} authorized change${rep.changes === 1 ? "" : "s"}.` + (sameEnd ? " Same ending balance." : "");
@@ -270,10 +272,15 @@ function download() {
   a.click(); URL.revokeObjectURL(a.href); sfx.blip();
 }
 async function upload(file) {
-  try {
-    const data = JSON.parse(await file.text());
-    load(data.scenario || data);
-  } catch { showErrors(["That file is not a Payday Replay save."]); }
+  const text = await file.text();
+  let out;
+  try { out = JSON.parse(state.api.run_save(text)); }
+  catch (e) { showErrors(["That file is not a Payday Replay save."]); return; }
+  if (!out.ok) { showErrors(out.errors); return; }
+  let sc;
+  try { const raw = JSON.parse(text); sc = raw.scenario ?? raw; }
+  catch { showErrors(["That file is not a Payday Replay save."]); return; }
+  load(sc);
 }
 function saveSlot() { if ($("slot").checked) localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); }
 
@@ -290,7 +297,7 @@ function blank() {
 
 // ---------- errors ----------
 function showErrors(list) {
-  $("errors").innerHTML = `<b>CHECK YOUR REGISTER</b><ul>${list.map((e) => `<li>${e}</li>`).join("")}</ul>`;
+  $("errors").innerHTML = `<b>CHECK YOUR REGISTER</b><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
   $("errors").classList.remove("hidden");
 }
 function hideErrors() { $("errors").classList.add("hidden"); }
@@ -302,7 +309,12 @@ async function main() {
   sample = await (await fetch("sample.json")).json();
   await boot(py);
   const saved = localStorage.getItem(SLOT_KEY);
-  if (saved) { $("slot").checked = true; load(JSON.parse(saved)); } else load(sample);
+  if (saved) {
+    let slotOut;
+    try { slotOut = JSON.parse(state.api.run_save(saved)); } catch { slotOut = { ok: false }; }
+    if (slotOut.ok) { $("slot").checked = true; const slotData = JSON.parse(saved); load(slotData.scenario ?? slotData); }
+    else { localStorage.removeItem(SLOT_KEY); load(sample); }
+  } else load(sample);
 
   $("rows").addEventListener("input", onEdit);
   $("rows").addEventListener("change", onEdit);
@@ -332,7 +344,10 @@ async function main() {
   $("btn-sample").addEventListener("click", () => { load(sample); sfx.blip(); });
   $("btn-new").addEventListener("click", () => { load(blank()); sfx.blip(); });
   $("btn-save").addEventListener("click", download);
-  $("file-in").addEventListener("change", (e) => e.target.files[0] && upload(e.target.files[0]));
+  $("file-in").addEventListener("change", async (e) => {
+    if (e.target.files[0]) await upload(e.target.files[0]);
+    e.target.value = "";
+  });
   $("slot").addEventListener("change", (e) => { if (e.target.checked) saveSlot(); else localStorage.removeItem(SLOT_KEY); });
   $("btn-sound").addEventListener("click", (e) => {
     state.sound = !state.sound;

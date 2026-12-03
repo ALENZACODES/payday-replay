@@ -72,6 +72,45 @@ def main():
             os.unlink(save_path)
 
         print("save-file round-trip passed")
+
+        # --- XSS prevention: label with HTML special chars must not execute (bugfix A1-A3) ---
+        xss_payload = "<img src=x onerror=window.__pwned=1>"
+        # Reload sample to get a clean state before XSS test
+        page.click("#btn-sample")
+        page.wait_for_selector("body[data-ready='1']")
+        desc_input = page.locator('#rows tr:first-child input[data-f="label"]')
+        desc_input.click()
+        desc_input.click(click_count=3)
+        desc_input.fill(xss_payload)
+        desc_input.dispatch_event("change")
+        page.wait_for_timeout(400)
+        pwned = page.evaluate("window.__pwned")
+        assert pwned is None, f"XSS executed: window.__pwned = {pwned!r}"
+        val = desc_input.input_value()
+        assert "<" in val, f"special chars not preserved in input value: {val!r}"
+        print("XSS prevention passed")
+
+        # --- Corrupt upload guard: {} must not replace the register (bugfix B1) ---
+        # Reload sample so we have a known clean register
+        page.click("#btn-sample")
+        page.wait_for_selector("body[data-ready='1']")
+        row_count_before = page.locator("#rows tr").count()
+        with tempfile.NamedTemporaryFile(suffix=".json", mode="w", delete=False) as tf:
+            tf.write("{}")
+            corrupt_path = tf.name
+        try:
+            page.set_input_files("#file-in", corrupt_path)
+            page.wait_for_timeout(600)
+            errors_visible = page.locator("#errors").is_visible()
+            assert errors_visible, "Error panel not shown after corrupt upload"
+            row_count_after = page.locator("#rows tr").count()
+            assert row_count_after == row_count_before, (
+                f"Register rows changed after corrupt upload: {row_count_before} -> {row_count_after}"
+            )
+        finally:
+            os.unlink(corrupt_path)
+        print("Corrupt upload rejection passed")
+
         b.close()
 
 
