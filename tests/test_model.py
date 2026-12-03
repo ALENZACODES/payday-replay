@@ -127,8 +127,8 @@ def errors_for(**over):
 def test_rejects_bad_days_and_horizon():
     assert "day must be between" in errors_for(tx={"day": 31})
     assert "day must be between" in errors_for(tx={"day": 0})
-    assert "horizon_days" in errors_for(horizon_days=90)
-    assert "ghost_delay_days" in errors_for(ghost_delay_days=6)
+    assert "Days must be between" in errors_for(horizon_days=90)
+    assert "Ghost delay must be between" in errors_for(ghost_delay_days=6)
 
 
 def test_rejects_bad_rows():
@@ -164,3 +164,17 @@ def test_duplicate_ids_and_flex_cap():
 def test_all_errors_reported_at_once():
     msg = errors_for(start_balance="x", tx={"label": "", "day": 99})
     assert "Starting balance" in msg and "label is empty" in msg and "day must be" in msg
+
+
+def test_row_errors_name_the_entry_not_its_array_position():
+    rows = [{"id": "a", "label": "Rent", "amount": "-700", "day": 9, "kind": "fixed"},
+            {"id": "b", "label": "Entry 2", "amount": "0", "day": 1, "kind": "fixed"}]
+    with pytest.raises(ValidationError) as e:
+        parse_scenario({"start_balance": "1", "transactions": rows})
+    assert any("Entry 2 (day 1)" in m for m in e.value.errors)
+    assert any("amount cannot be zero" in m for m in e.value.errors)
+
+
+def test_horizon_and_delay_field_names_in_errors():
+    assert "Days must be between" in errors_for(horizon_days=90)
+    assert "Ghost delay must be between" in errors_for(ghost_delay_days=6)

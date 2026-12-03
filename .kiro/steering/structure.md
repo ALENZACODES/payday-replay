@@ -10,4 +10,4 @@ inclusion: always
 - `docs/app.js` interface only, never money math
 - `tests/` one test file per module plus `test_properties.py`
 - `scripts/` hook script, smoke test, asset and video tools
-- `evidence/` real hook and test output, appended by scripts only
+- `evidence/` Kiro session transcripts and notes, plus `hook-runs.log`, which only scripts append to

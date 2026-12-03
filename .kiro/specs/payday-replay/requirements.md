@@ -21,13 +21,12 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 ### Acceptance Criteria
 
 1. THE Engine SHALL store and compute every amount as an integer number of cents.
-2. WHEN an amount is supplied in dollars THE Engine SHALL convert it with decimal arithmetic and SHALL reject amounts with more than two decimal places.
+2. WHEN an amount is supplied in dollars THE Engine SHALL convert it with decimal arithmetic and SHALL reject amounts with more than two decimal places. THE Validator SHALL accept only plain dollar amounts: an optional leading minus, an optional single leading dollar sign, digits with optional correct thousands grouping (1,234,567 — first group one to three digits, subsequent groups exactly three digits), and an optional decimal point with one or two digits. It SHALL reject scientific notation, misplaced commas, embedded dollar signs and amounts above $10,000,000.00. THE Validator SHALL cap any single transaction amount and the starting balance at $10,000,000.00 and SHALL cap the number of transactions at 200.
 3. WHEN outflows and inflows share a day THE Engine SHALL post outflows first and inflows second, so the daily low is always at most the end of day balance for that day.
 4. THE Engine SHALL report for each day the daily low and the end of day balance.
 5. THE Engine SHALL report the worst balance, the first day it occurs, the number of shortfall days and the ending balance.
-6. THE Validator SHALL accept only plain dollar amounts: an optional leading minus, an optional single leading dollar sign, digits with optional correct thousands grouping (1,234,567), and an optional decimal point with one or two digits. It SHALL reject scientific notation, misplaced commas, embedded dollar signs and amounts above $10,000,000.00.
-7. THE Validator SHALL cap any single transaction amount at $10,000,000.00 and the starting balance at the same limit.
-8. THE Validator SHALL cap the number of transactions at 200.
+6. THE Validator SHALL accept the delayable field only as a boolean true or false (or the strings "true" and "false") and SHALL reject any other value with a readable error.
+7. THE Interface SHALL ensure the Type column decides the sign of every amount: income amounts are always stored positive and expense amounts (fixed and flexible) are always stored negative, regardless of what sign the user types.
 
 ## Requirement 2: Ghost Mode
 

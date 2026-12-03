@@ -27,6 +27,8 @@ def main():
     url = sys.argv[1] if len(sys.argv) > 1 else serve()
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
+
+        # --- standard 1440×900 checks ---
         page = b.new_page(viewport={"width": 1600, "height": 1000})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -41,9 +43,11 @@ def main():
         assert text("#s-replay b") == "$65.00"
         moves = text("#moves")
         assert "Headphones: Day 03 to Day 11" in moves and "Equipment: Day 05 to Day 12" in moves, moves
-        assert "4 permitted schedules checked. 2 authorized changes. Same ending balance." == text("#proof")
+        assert "4 permitted schedules checked. 1 feasible." in text("#proof"), text("#proof")
+        assert "2 authorized changes." in text("#proof"), text("#proof")
+        assert "Same ending balance." in text("#proof"), text("#proof")
         page.click("#btn-rewind")
-        assert text("#verdict") == "SHORTFALL AHEAD"
+        assert text("#verdict") == "SHORTFALL AHEAD", text("#verdict")
         page.click("[data-delay='0']")
         assert text("#s-ghost b") == "--"
         assert not errors, errors
@@ -64,7 +68,8 @@ def main():
             save_path = f.name
         try:
             page.set_input_files("#file-in", save_path)
-            page.wait_for_selector("body[data-ready='1']")
+            # Wait for the ghost score itself rather than a flag that is already set
+            page.wait_for_function("document.querySelector('#s-ghost b').textContent.trim() === '-$130.00'")
             # The engine must re-run from the scenario; we expect the real sample numbers.
             got2 = (text("#s-on b"), text("#s-ghost b"), text("#s-end b"))
             assert got2 == ("-$85.00", "-$130.00", "$470.00"), f"save-file load gave wrong scores: {got2}"
@@ -111,6 +116,86 @@ def main():
             os.unlink(corrupt_path)
         print("Corrupt upload rejection passed")
 
+        # --- Mobile 390×844: no horizontal scroll ---
+        mobile = b.new_page(viewport={"width": 390, "height": 844})
+        mobile.goto(url + "#fast")
+        mobile.click("#start", timeout=120000)
+        mobile.wait_for_selector("body[data-ready='1']")
+        scroll_w = mobile.evaluate("document.documentElement.scrollWidth")
+        assert scroll_w <= 390, f"Horizontal scroll at 390px: scrollWidth={scroll_w}"
+        print(f"Mobile 390×844: no horizontal scroll (scrollWidth={scroll_w})")
+        mobile.close()
+
+        # --- Keyboard-only path ---
+        kbpage = b.new_page(viewport={"width": 1440, "height": 900})
+        kbpage.goto(url + "#fast")
+        # Wait for START to be visible (boot sequence completes)
+        kbpage.wait_for_function("!document.getElementById('start').classList.contains('hidden')", timeout=120000)
+        # START already has focus when the boot screen finishes; press Enter
+        assert kbpage.evaluate("document.activeElement.id") == "start", "START should have focus"
+        kbpage.keyboard.press("Enter")
+        # Wait for app to be ready after boot
+        kbpage.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
+        # Navigate to Ghost 2-day button via Tab
+        for _ in range(120):
+            focused_delay = kbpage.evaluate(
+                "document.activeElement && document.activeElement.dataset.delay"
+            )
+            if focused_delay == "2":
+                break
+            kbpage.keyboard.press("Tab")
+            kbpage.wait_for_timeout(30)
+        assert focused_delay == "2", "Keyboard path: could not Tab to the +2 Ghost button"
+        kbpage.keyboard.press("Enter")
+        kbpage.wait_for_timeout(200)
+        # Tab to REPLAY
+        for _ in range(20):
+            focused_id = kbpage.evaluate("document.activeElement && document.activeElement.id")
+            if focused_id == "btn-replay":
+                break
+            kbpage.keyboard.press("Tab")
+            kbpage.wait_for_timeout(30)
+        assert focused_id == "btn-replay", "Keyboard path: could not Tab to REPLAY"
+        kbpage.keyboard.press("Enter")
+        kbpage.wait_for_function("document.querySelector('#s-replay b').textContent.trim() === '$65.00'", timeout=10000)
+        replay_worst = kbpage.inner_text("#s-replay b").strip()
+        assert replay_worst == "$65.00", f"Keyboard path: expected $65.00, got {replay_worst!r}"
+        print(f"Keyboard path passed: replay worst = {replay_worst}")
+        kbpage.close()
+
+        # --- axe-core accessibility check (if loadable from CDN) ---
+        axe_page = b.new_page(viewport={"width": 1440, "height": 900})
+        axe_page.goto(url + "#fast")
+        axe_page.click("#start", timeout=120000)
+        axe_page.wait_for_selector("body[data-ready='1']")
+        # Try to inject axe-core from a CDN
+        axe_loaded = False
+        try:
+            axe_page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.9.1/axe.min.js")
+            axe_page.wait_for_function("typeof window.axe !== 'undefined'", timeout=15000)
+            axe_loaded = True
+        except Exception as e:
+            print(f"axe-core not loaded (CDN unreachable?): {e}")
+
+        if axe_loaded:
+            results = axe_page.evaluate("""
+                async () => {
+                    const r = await axe.run(document, {runOnly: ['wcag2a', 'wcag2aa']});
+                    return {
+                        violations: r.violations.map(v => ({id: v.id, impact: v.impact, description: v.description, nodes: v.nodes.length}))
+                    };
+                }
+            """)
+            serious = [v for v in results["violations"] if v["impact"] in ("serious", "critical")]
+            if serious:
+                for v in serious:
+                    print(f"axe {v['impact']}: {v['id']} — {v['description']} ({v['nodes']} nodes)")
+                raise AssertionError(f"axe-core found {len(serious)} serious/critical violation(s)")
+            print(f"axe-core passed (0 serious/critical violations, {len(results['violations'])} total violations)")
+        else:
+            print("axe-core check skipped (CDN not reachable)")
+
+        axe_page.close()
         b.close()
 
 

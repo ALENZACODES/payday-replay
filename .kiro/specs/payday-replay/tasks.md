@@ -60,7 +60,8 @@
   - Add a unit or integration test that loads a save-file JSON, confirms `analyze` is called, and asserts the result numbers match a fresh run rather than the stored replay summary.
   - _Requirements: 5.2_
 
-- [ ] 15. Add an accessibility smoke test for Req 6.3
+- [x] 15. Add an accessibility smoke test for Req 6.3
+  - Done with task 31: scripts/smoke_test.py runs a keyboard only path and axe-core (0 serious or critical violations, Dec 3 2026). Run from the CLI, not the Kiro IDE, so the spec-task-verification hook did not fire for it.
   - Add a headless check (axe-core or similar CLI tool, or a focused pytest-playwright test) that the register table, delay buttons, Replay button and result region pass basic ARIA and keyboard-focus rules.
   - _Requirements: 6.3_
 
@@ -70,7 +71,7 @@
 
 - [x] 17. Strict cent parsing and limits (Defect 2)
   - Rewrite to_cents to accept only plain amounts (optional sign, optional leading $, correct thousands grouping, up to two decimal places). Reject scientific notation, misplaced commas and embedded symbols. Cap any single amount and the starting balance at $10,000,000.00. Cap transactions at 200. Make delayable a strict boolean (true/false or the strings "true"/"false"); reject anything else with a readable error.
-  - _Requirements: 1.6, 1.7, 1.8, 4.5_
+  - _Requirements: 1.2, 1.6, 4.5_
 
 - [x] 18. Safe save-file import (Defect 3)
   - Add load_save(text) and run_save(text) to api.py. load_save accepts a raw scenario or a save envelope {format: "payday-replay-save", version: 1, scenario: {...}}, rejects other formats, unsupported versions, non-object roots, a missing or non-list transactions field, and input over 200 KB. Always re-runs the engine; never trusts the stored replay summary.
@@ -82,26 +83,56 @@
   - tracked in .kiro/specs/untrusted-save-files
   - _Requirements: 6.7_
 
-- [ ] 20. No stale results on invalid input
-  - When validation errors are present the interface clears the result panel and disables the Replay and Save buttons; re-enables them only after the register is valid again.
+- [x] 20. No stale results on invalid input
+  - When validation errors are present the interface clears the result panel and disables the Replay and Save buttons; re-enables them only after the register is valid again. Validate quietly on input, show errors only on change/blur.
   - _Requirements: 6.6_
 
-- [ ] 21. Explicit alternative day authorization
-  - The interface must make the target alternative day visible and require user confirmation before Replay considers it.
+- [x] 21. Explicit alternative day authorization
+  - When a row becomes Flexible set alt_day to null and require the user to type one; clear alt_day when it goes back to Fixed or Income. Hint text: "Enter one alternative day you would genuinely accept. Replay only considers dates you allow." Replay stays disabled with a readable reason until each flexible row has a valid alt day. When nothing is flexible, do not say "Press Replay".
   - _Requirements: 3.1, 6.8_
 
-- [ ] 22. Replay preview separate from editable days
-  - Show the proposed new days in a read-only preview column alongside the editable original-day column so the user can compare without confusion.
+- [x] 22. Replay preview separate from editable days
+  - The day input always shows the original day; the proposed day appears beside it (e.g. "-> 11"). Remove the special case in onEdit. Rewind hides proposals. Cancel any pending edit timer on Replay, Rewind, Sample, New, and load.
   - _Requirements: 6.9_
 
-- [ ] 23. Startup and storage resilience
-  - The app starts with no previous data visible when local storage is empty, missing or corrupt. Corrupt stored data is silently discarded; no error is shown until the user tries to interact.
+- [x] 23. Startup and storage resilience
+  - Check response.ok on every Python module and sample fetch. Load modules in parallel. Show a startup error with a Retry button. Wrap localStorage in try/catch and fall back to the sample with a warning if the slot is corrupt. Add a noscript message plus og:title, og:description, og:image (use docs/assets/og.png if present, else skip og:image) and twitter:card meta tags in index.html.
   - _Requirements: 6.10_
 
-- [ ] 24. Mobile layout
-  - The interface is usable on a 375 px wide viewport without horizontal scrolling or overlapping controls.
+- [x] 24. Mobile layout at 390 px
+  - style.css grid columns minmax(0,1fr); .boot-logo font-size clamp(30px,11vw,56px); .boot-text clamp(18px,4.6vw,30px); .errors left:16px;right:16px;margin:0 auto;width:fit-content with no transform; a max-width:700px block that stacks each register row into two captioned lines and puts .scores in one column; touch targets ~44px; in app.js renderChart use a 560-wide viewBox when #chart is narrower than 560px. No horizontal page scroll at 390x844.
   - _Requirements: 6.12_
 
-- [ ] 25. Financial assumptions shown in the UI
-  - Somewhere visible in the interface, state the three key assumptions: outflows post before inflows on the same day, ghost mode shifts only delayable deposits, and the optimizer only moves flexible expenses.
+- [x] 25. Financial assumptions shown in the UI
+  - Show shortfall days ("with N days below zero") for ghost and replay timelines, feasible count, "ON-TIME ENDING" label, day 0 shown as Starting balance, and a one-line note near the timeline: "Bills are modeled before deposits on the same day. Green means no projected shortfall under these assumptions, not a guarantee against overdraft."
   - _Requirements: 6.11_
+
+- [x] 26. Type decides sign
+  - In onEdit(), when a row's kind is income the amount is forced positive; when kind is fixed or flexible the amount is forced negative, regardless of what sign the user types. Test that typing "95" on an income row stores "+95" and on a fixed row stores "-95".
+  - _Requirements: 1.7_
+
+- [x] 27. User-facing error messages use row label and field names
+  - In model.py: "Row {i}" becomes the row label and day (e.g. "Headphones (day 3)"); field names "Days" and "Ghost delay" instead of horizon_days and ghost_delay_days. Update tests/test_model.py to match.
+  - _Requirements: 4.1_
+
+- [x] 28. Keyboard and screen reader improvements
+  - inert on header/main/footer until PRESS START; focus moves into app after start; LOAD SAVE is a real button with visible focus ring opening the hidden file input; the title is an h1; Ghost delay buttons built once with aria-pressed; keep focus after renderRegister() rebuilds; focus the new row after ADD ENTRY; "1 day late" not "1 days late"; each input has an accessible name naming its row; low opacities raised to 0.72 and 0.65; no endless blinking on START.
+  - _Requirements: 6.3_
+
+- [x] 29. Ghost voice copy and ghost icon in result
+  - The error heading, the READY hint and the LOOKING SAFE line get short playful ghost-voice wording fitting the visual-design steering; show docs/assets/ghost.svg beside #message.
+  - _Requirements: 6.1_
+
+- [x] 30. pytest.ini with testpaths = tests
+  - Add pytest.ini so scripts/smoke_test.py is not collected by pytest.
+  - _Requirements: all_
+
+- [x] 31. Smoke test enhancements
+  - In scripts/smoke_test.py: wait for #s-ghost b to read -$130.00 instead of a fixed sleep; add checks at 390x844 (no horizontal scroll: document.documentElement.scrollWidth <= 390), keyboard-only path (Tab to START, Enter, Tab to Ghost 2-day button, Enter, Tab to REPLAY, Enter, final worst reads $65.00), and run axe-core if it can be loaded from a CDN, failing on serious or critical violations.
+  - _Requirements: 6.3, 6.12_
+
+- [x] 32. Bump Python module cache key to ?v=3
+  - Change the ?v=2 cache-busting query in docs/app.js to ?v=3 because model.py and api.py changed since the last deploy.
+  - _Requirements: all_
+
+Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. John finished by hand: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.

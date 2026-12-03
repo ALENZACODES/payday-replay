@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const state = { scenario: null, result: null, mode: "original", sound: false, api: null };
+const state = { scenario: null, result: null, mode: "original", sound: false, api: null, valid: false };
 
 // ---------- money display (formatting only, values come from Python as cents) ----------
 function money(c) {
@@ -72,39 +72,110 @@ async function boot(pyReady) {
 }
 
 // ---------- Python runtime ----------
+async function fetchModule(f) {
+  const r = await fetch(`py/${f}?v=3`);
+  if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
+  return r.text();
+}
 async function loadPython() {
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
   const py = await loadPyodide({ indexURL: PYODIDE });
   py.FS.mkdirTree("/home/pyodide/payday");
-  for (const f of PY_FILES) {
-    const src = await (await fetch(`py/${f}?v=2`)).text();
-    py.FS.writeFile(`/home/pyodide/payday/${f}`, src);
+  // Load all modules in parallel
+  const sources = await Promise.all(PY_FILES.map(fetchModule));
+  for (let i = 0; i < PY_FILES.length; i++) {
+    py.FS.writeFile(`/home/pyodide/payday/${PY_FILES[i]}`, sources[i]);
   }
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/payday')");
   state.api = py.pyimport("api");
   window.__paydayPython = py.runPython("import sys; sys.version.split()[0]");
 }
 
-function analyze() {
+// ---------- analyze (item 7: clear stale results when invalid) ----------
+function analyze(quiet = false) {
   const out = JSON.parse(state.api.run(JSON.stringify(state.scenario)));
-  if (!out.ok) { showErrors(out.errors); return false; }
+  state.valid = out.ok;
+  if (!out.ok) {
+    if (!quiet) showErrors(out.errors);
+    // Clear stale results when invalid (item 7)
+    state.result = null;
+    setReplayEnabled(false);
+    setSaveEnabled(false);
+    return false;
+  }
   hideErrors();
   state.result = out;
+  setReplayEnabled(canReplay());
+  setSaveEnabled(true);
   return true;
+}
+
+// Replay is only enabled when valid and every flexible row has an alt_day
+function canReplay() {
+  if (!state.valid || !state.scenario) return false;
+  for (const t of state.scenario.transactions) {
+    if (t.kind === "flexible" && !t.alt_day) return false;
+  }
+  return true;
+}
+function setReplayEnabled(on) {
+  const btn = $("btn-replay");
+  btn.disabled = !on;
+  if (!on) {
+    btn.title = !state.valid ? "Fix validation errors first"
+      : "Enter an alternative day for each flexible expense first";
+  } else {
+    btn.title = "";
+  }
+}
+function setSaveEnabled(on) {
+  $("btn-save").disabled = !on;
 }
 
 // ---------- register editor ----------
 function rowHtml(t, i) {
   const kinds = ["fixed", "flexible", "income"].map((k) =>
     `<option value="${k}" ${t.kind === k ? "selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("");
+  // accessible name includes the row label so each input is uniquely identified
+  const lbl = esc(t.label || `Row ${i + 1}`);
   return `<tr class="${esc(t.kind)}" data-i="${i}" data-id="${esc(t.id)}">
-    <td class="day"><input aria-label="Day" data-f="day" type="number" min="1" value="${esc(t.day)}"></td>
-    <td><input aria-label="Description" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
-    <td class="amt"><input aria-label="Amount in dollars" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
-    <td><select aria-label="Type" data-f="kind">${kinds}</select></td>
-    <td class="alt"><input aria-label="Alternative day" data-f="alt_day" type="number" min="1" value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}" ${t.kind === "flexible" ? "" : "disabled"}></td>
-    <td><button class="del" type="button" aria-label="Remove ${esc(t.label)}" data-del="${i}">X</button></td></tr>`;
+    <td class="day" data-th="DAY">
+      <input aria-label="Day for ${lbl}" data-f="day" type="number" min="1" value="${esc(t.day)}">
+      <span class="day-preview" aria-hidden="true"></span>
+    </td>
+    <td class="desc" data-th="DESCRIPTION"><input aria-label="Description for row ${i + 1}" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
+    <td class="amt" data-th="AMOUNT"><input aria-label="Amount for ${lbl}" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
+    <td class="kind" data-th="TYPE"><select aria-label="Type for ${lbl}" data-f="kind">${kinds}</select></td>
+    <td class="alt" data-th="MOVE TO"><input aria-label="Alternative day for ${lbl}" data-f="alt_day" type="number" min="1"
+      value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}"
+      placeholder="${t.kind === "flexible" ? "day?" : ""}"
+      ${t.kind === "flexible" ? "" : "disabled"}></td>
+    <td class="rm"><button class="del" type="button" aria-label="Remove ${lbl}" data-del="${i}">X</button></td></tr>`;
 }
+
+// Keep track of the focused element's data-i and data-f so we can restore focus after re-render
+let _focusKey = null;
+function saveFocus() {
+  const el = document.activeElement;
+  if (!el) return;
+  const tr = el.closest("#rows tr");
+  if (tr) {
+    _focusKey = { i: tr.dataset.i, f: el.dataset.f || el.dataset.del !== undefined ? "del" : null };
+  } else {
+    _focusKey = null;
+  }
+}
+function restoreFocus() {
+  if (!_focusKey) return;
+  const tr = document.querySelector(`#rows tr[data-i="${_focusKey.i}"]`);
+  if (!tr) return;
+  const el = _focusKey.f === "del"
+    ? tr.querySelector(".del")
+    : tr.querySelector(`[data-f="${_focusKey.f}"]`);
+  if (el) el.focus({ preventScroll: true });
+  _focusKey = null;
+}
+
 function renderRegister() {
   const sc = state.scenario;
   $("scenario-name").textContent = sc.name;
@@ -113,35 +184,100 @@ function renderRegister() {
   const order = sc.transactions.map((t, i) => [t, i]).sort((a, b) => a[0].day - b[0].day || a[1] - b[1]);
   $("rows").innerHTML = order.map(([t, i]) => rowHtml(t, i)).join("");
   markMoves();
+  updateReplayHint();
 }
 function markMoves() {
   const moves = state.mode === "replay" && state.result ? state.result.replay.moves : [];
   document.querySelectorAll("#rows tr").forEach((tr) => {
     const m = moves.find((x) => x.id === tr.dataset.id);
     tr.classList.toggle("moved", !!m);
-    const dayIn = tr.querySelector('[data-f="day"]');
+    // Day input always shows the original day (item 6)
     const t = state.scenario.transactions[+tr.dataset.i];
-    dayIn.value = m ? m.to_day : t.day;
+    const dayIn = tr.querySelector('[data-f="day"]');
+    dayIn.value = t.day;
+    // Proposed day shown as "-> NN" in the preview span (item 6)
+    const preview = tr.querySelector(".day-preview");
+    if (m) {
+      preview.textContent = `\u2192 ${dd(m.to_day)}`;
+    } else {
+      preview.textContent = "";
+    }
   });
 }
+
+// Update the hint and validate the replay button state (item 5)
+function updateReplayHint() {
+  if (!state.scenario) return;
+  const flexRows = state.scenario.transactions.filter((t) => t.kind === "flexible");
+  const needsAlt = flexRows.filter((t) => !t.alt_day);
+  const hint = $("register-hint");
+  if (needsAlt.length > 0) {
+    hint.innerHTML = `<b>&#9888;</b> Enter one alternative day for each flexible expense. Replay only considers dates you allow.`;
+  } else if (flexRows.length === 0) {
+    hint.innerHTML = `Mark a purchase <b>Flexible</b> and type the one day you would genuinely accept instead. Replay only considers dates you allow.`;
+  } else {
+    hint.textContent = `Mark a purchase Flexible and type the one day you would genuinely accept instead. Replay only considers dates you allow.`;
+  }
+  setReplayEnabled(canReplay() && state.valid);
+}
+
 let editTimer = null;
+
+// Sign formatting only (no arithmetic): expenses always carry a minus, income never does.
+function signed(raw, kind) {
+  const s = String(raw ?? "").trim().replace(/^\$/, "");
+  const bare = s.replace(/^[-+]/, "");
+  if (!bare) return raw;
+  return kind === "income" ? bare : bare.startsWith("-") ? "-" + bare.slice(1) : "-" + bare;
+}
+
 function onEdit(e) {
   const el = e.target, tr = el.closest("tr");
   if (!tr || !el.dataset.f) return;
   const t = state.scenario.transactions[+tr.dataset.i];
   const f = el.dataset.f;
-  const val = f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
-  if (f === "day" && state.mode === "replay" && state.result && state.result.replay.moves.some((m) => m.id === t.id && m.to_day === val)) return;
-  if (val === t[f]) return; // a change event after input already applied
-  t[f] = val;
-  if (f === "kind") {
-    if (t.kind === "income") { t.delayable = true; t.amount = String(t.amount).replace("-", ""); }
-    else { delete t.delayable; if (!String(t.amount).startsWith("-")) t.amount = "-" + t.amount; }
-    if (t.kind === "flexible" && !t.alt_day) t.alt_day = Math.min(t.day + 7, state.scenario.horizon_days);
-    renderRegister();
+  const done = e.type === "change"; // leaving the field — safe to show errors and tidy value
+
+  let val = f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
+
+  // Item 2: Type decides sign — enforce on amount field
+  if (f === "amount") {
+    val = signed(val, t.kind);
+    if (done) el.value = val; // tidy the displayed value on blur
   }
+
+  if (val === t[f]) {
+    // No change in stored value. If the user just left the field, run a validation pass now.
+    if (done) { clearTimeout(editTimer); state.mode = "original"; refresh(); }
+    return;
+  }
+
+  t[f] = val;
+
+  if (f === "kind") {
+    // Item 2: switching type adjusts the sign
+    t.amount = signed(t.amount, t.kind);
+    if (t.kind === "income") {
+      t.delayable = true;
+    } else {
+      delete t.delayable;
+    }
+    // Item 5: switching to flexible requires user to enter alt_day; clear it when leaving flexible
+    if (t.kind === "flexible") {
+      t.alt_day = null; // require explicit entry (item 5)
+    } else {
+      delete t.alt_day;
+    }
+    saveFocus();
+    renderRegister();
+    restoreFocus();
+  }
+
+  if (f === "alt_day" && t.kind !== "flexible") return; // defensive
+
   clearTimeout(editTimer);
-  editTimer = setTimeout(() => { state.mode = "original"; refresh(); }, 250);
+  // Item 4: on input, validate quietly (don't show errors); on change/blur show errors
+  editTimer = setTimeout(() => { state.mode = "original"; refresh(done ? false : true); }, done ? 0 : 250);
 }
 
 // ---------- chart ----------
@@ -153,13 +289,18 @@ function stepPath(tl, start, x, y) {
   return d;
 }
 function renderChart() {
-  const r = state.result, W = 960, H = 400, L = 92, R = 20, T = 24, B = 44;
+  // Item 1: use narrower viewBox when chart element is narrow (mobile)
+  const chartEl = $("chart");
+  const elWidth = chartEl.getBoundingClientRect().width || 960;
+  const W = elWidth < 560 ? 560 : 960;
+  const H = 400, L = 92, R = 20, T = 24, B = 44;
+  const r = state.result;
   const showReplay = state.mode === "replay";
   const lines = [];
   const [on, ghost] = r.baseline;
   const [ron, rghost] = r.replay.timelines;
   lines.push({ tl: on, color: "#F9DC89", dash: "", label: "On time", dim: showReplay });
-  if (ghost) lines.push({ tl: ghost, color: "#B6A4FF", dash: "10 6", label: `Ghost: paycheck ${r.ghost_delay} day${r.ghost_delay > 1 ? "s" : ""} late`, dim: showReplay });
+  if (ghost) lines.push({ tl: ghost, color: "#B6A4FF", dash: "10 6", label: `Ghost: paycheck ${r.ghost_delay} day${r.ghost_delay !== 1 ? "s" : ""} late`, dim: showReplay });
   if (showReplay) {
     lines.push({ tl: ron, color: "#72E0B4", dash: "", label: "Replay on time" });
     if (rghost) lines.push({ tl: rghost, color: "#72E0B4", dash: "10 6", label: "Replay ghost" });
@@ -174,6 +315,8 @@ function renderChart() {
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
   for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="22" text-anchor="middle">D${dd(d)}</text>`;
+  // Item 8: Day 0 labeled as "Start"
+  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="18" text-anchor="middle">Start</text>`;
   const step = niceStep((hi - lo) / 5);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
     s += `<rect x="${L}" y="${y(v)}" width="${W - L - R}" height="1" fill="#2a3452"/>`;
@@ -182,7 +325,8 @@ function renderChart() {
   s += `<rect x="${L}" y="${y(0) - 2}" width="${W - L - R}" height="4" fill="#FF8994"/>`;
   s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="Press Start 2P" font-size="11" text-anchor="end">ZERO</text>`;
   lines.forEach((l) => {
-    s += `<path d="${stepPath(l.tl, r.start, x, y)}" fill="none" stroke="${l.color}" stroke-width="5" stroke-dasharray="${l.dash}" opacity="${l.dim ? 0.28 : 1}"/>`;
+    // Item 9: dim opacity raised from 0.28 to 0.65 for legibility
+    s += `<path d="${stepPath(l.tl, r.start, x, y)}" fill="none" stroke="${l.color}" stroke-width="5" stroke-dasharray="${l.dash}" opacity="${l.dim ? 0.65 : 1}"/>`;
   });
   lines.filter((l) => !l.dim).forEach((l) => {
     const wd = l.tl.worst_day, cx = x(Math.max(wd - 0.75, 0)), cy = y(l.tl.worst);
@@ -211,16 +355,31 @@ function setScore(id, cents, dim = false) {
   b.textContent = money(cents);
   b.className = cents < 0 ? "neg" : "pos";
 }
+
+// Item 8: shortfall days count — used in proof line
+function shortfallNote(tl) {
+  if (!tl || !tl.shortfall_days) return "";
+  return ` with ${tl.shortfall_days} day${tl.shortfall_days !== 1 ? "s" : ""} below zero`;
+}
+
 function renderResult() {
   const r = state.result, [on, ghost] = r.baseline, rep = r.replay;
   setScore("s-on", on.worst, state.mode === "replay");
   setScore("s-ghost", ghost ? ghost.worst : null, state.mode === "replay");
   setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay");
+
+  // Item 8: ON-TIME ENDING label; starting balance shown in s-on span as day 0
   $("s-end").querySelector("b").textContent = money(on.ending);
   $("s-end").querySelector("b").className = "";
+
+  // Item 8: update score labels — keep them short, put shortfall detail in proof/message
+  $("s-on").querySelector("span").textContent = "ON-TIME LOW";
+  $("s-ghost").querySelector("span").textContent = "GHOST LOW";
+  $("s-replay").querySelector("span").textContent = "REPLAY LOW";
+
   const v = $("verdict"), moves = $("moves"), proof = $("proof");
 
-  // Outside-window note (req 2.5): name any deposit the ghost delay pushed past the horizon.
+  // Outside-window note (req 2.5)
   const owNote = $("outside-window-note");
   const owLabels = ghost ? (ghost.outside_window_labels || []) : [];
   if (owLabels.length > 0) {
@@ -234,37 +393,80 @@ function renderResult() {
 
   if (state.mode !== "replay") {
     const short = r.worst_before < 0;
-    v.textContent = short ? "SHORTFALL AHEAD" : "LOOKING SAFE";
+    // Item 11: ghost-voice copy for LOOKING SAFE and READY
+    v.textContent = short ? "SHORTFALL AHEAD" : "LOOKING SAFE... FOR NOW";
     v.className = "verdict " + (short ? "bad" : "clear");
     const worstTl = ghost && ghost.worst < on.worst ? ghost : on;
+    // Item 8: shortfall days in message
+    const sfDays = worstTl.shortfall_days > 0 ? ` with ${worstTl.shortfall_days} day${worstTl.shortfall_days !== 1 ? "s" : ""} below zero` : "";
     $("message").textContent = short
-      ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}. Press Replay to search every schedule you allowed.`
-      : "Every timeline stays at or above zero. Try Ghost Mode to test a late paycheck.";
+      ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${sfDays}${worstTl === ghost ? " if the paycheck is late" : ""}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
+      : "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.";
     moves.innerHTML = ""; proof.textContent = "";
     return;
   }
+
   v.textContent = r.verdict;
   v.className = "verdict " + (rep.feasible ? "clear" : "bad");
   $("message").textContent = r.message;
   moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</li>`).join("");
+
+  // Item 8: feasible_count and shortfall days in proof line
   const sameEnd = rep.timelines[0].ending === on.ending;
-  proof.textContent = `${rep.schedules_checked.toLocaleString("en-CA")} permitted schedule${rep.schedules_checked === 1 ? "" : "s"} checked. ` +
-    `${rep.changes} authorized change${rep.changes === 1 ? "" : "s"}.` + (sameEnd ? " Same ending balance." : "");
+  const repShortDays = rep.timelines.reduce((s, tl) => s + (tl.shortfall_days || 0), 0);
+  const feasNote = rep.feasible_count !== undefined ? ` ${rep.feasible_count} feasible.` : "";
+  const shortNote = repShortDays > 0 ? ` Replay has ${repShortDays} day${repShortDays !== 1 ? "s" : ""} below zero.` : "";
+  proof.textContent =
+    `${rep.schedules_checked.toLocaleString("en-CA")} permitted schedule${rep.schedules_checked === 1 ? "" : "s"} checked.${feasNote} ` +
+    `${rep.changes} authorized change${rep.changes === 1 ? "" : "s"}.` +
+    (sameEnd ? " Same ending balance." : "") + shortNote;
 }
 
-function refresh() {
-  if (!analyze()) return;
+// Item 7 + item 20: clear result panel when invalid
+function clearResult() {
+  $("verdict").textContent = "READY";
+  $("verdict").className = "verdict";
+  // Item 11: ghost-voice READY hint
+  $("message").textContent = "The ghost is waiting. Load the sample or type your month.";
+  $("moves").innerHTML = "";
+  $("proof").textContent = "";
+  $("outside-window-note").classList.add("hidden");
+  $("chart").innerHTML = "";
+  $("legend").innerHTML = "";
+  setScore("s-on", null); setScore("s-ghost", null); setScore("s-replay", null);
+  $("s-end").querySelector("b").textContent = "--";
+  $("s-end").querySelector("b").className = "";
+}
+
+function refresh(quiet = false) {
+  if (!analyze(quiet)) {
+    clearResult();
+    return false;
+  }
   renderChart(); renderResult(); markMoves(); saveSlot();
+  return true;
 }
 
-// ---------- ghost delay buttons ----------
+// ---------- ghost delay buttons — built once, updated with aria-pressed (item 9) ----------
 function renderDelay() {
-  $("delay-btns").innerHTML = [0, 1, 2, 3, 4, 5].map((d) =>
-    `<button type="button" data-delay="${d}" aria-pressed="${state.scenario.ghost_delay_days === d}" aria-label="${d === 0 ? "Off" : d + " days late"}">${d === 0 ? "OFF" : "+" + d}</button>`).join("");
+  const container = $("delay-btns");
+  const current = state.scenario.ghost_delay_days;
+  // If buttons already exist, just update aria-pressed (keep DOM stable for keyboard focus)
+  const existing = container.querySelectorAll("button");
+  if (existing.length === 6) {
+    existing.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.delay) === current));
+    });
+    return;
+  }
+  // Build once
+  container.innerHTML = [0, 1, 2, 3, 4, 5].map((d) =>
+    `<button type="button" data-delay="${d}" aria-pressed="${current === d}" aria-label="${d === 0 ? "Off" : d === 1 ? "1 day late" : d + " days late"}">${d === 0 ? "OFF" : "+" + d}</button>`).join("");
 }
 
 // ---------- save files and slot ----------
 function download() {
+  if (!state.result) return;
   const save = { format: "payday-replay-save", version: 1, saved: new Date().toISOString(), scenario: state.scenario,
     replay: state.result ? { verdict: state.result.verdict, moves: state.result.replay.moves, worst: state.result.replay.worst } : null };
   const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
@@ -282,9 +484,15 @@ async function upload(file) {
   catch { showErrors(["That file is not a Payday Replay save."]); return; }
   load(sc);
 }
-function saveSlot() { if ($("slot").checked) localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); }
+
+// Item 10: wrap localStorage in try/catch
+function saveSlot() {
+  if (!$("slot").checked) return;
+  try { localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); } catch { /* storage blocked */ }
+}
 
 function load(sc) {
+  clearTimeout(editTimer);  // Item 6: cancel any pending edit timer
   state.scenario = JSON.parse(JSON.stringify(sc));
   state.mode = "original";
   renderRegister(); renderDelay(); refresh();
@@ -297,7 +505,8 @@ function blank() {
 
 // ---------- errors ----------
 function showErrors(list) {
-  $("errors").innerHTML = `<b>CHECK YOUR REGISTER</b><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
+  // Item 11: ghost-voice error heading
+  $("errors").innerHTML = `<b>BOO! THE REGISTER HAS A PROBLEM</b><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
   $("errors").classList.remove("hidden");
 }
 function hideErrors() { $("errors").classList.add("hidden"); }
@@ -305,54 +514,124 @@ function hideErrors() { $("errors").classList.add("hidden"); }
 // ---------- wire up ----------
 let sample = null;
 async function main() {
-  const py = loadPython();
-  sample = await (await fetch("sample.json")).json();
-  await boot(py);
-  const saved = localStorage.getItem(SLOT_KEY);
-  if (saved) {
-    let slotOut;
-    try { slotOut = JSON.parse(state.api.run_save(saved)); } catch { slotOut = { ok: false }; }
-    if (slotOut.ok) { $("slot").checked = true; const slotData = JSON.parse(saved); load(slotData.scenario ?? slotData); }
-    else { localStorage.removeItem(SLOT_KEY); load(sample); }
-  } else load(sample);
+  // Item 10: parallel fetch with response.ok checks
+  const pyPromise = loadPython().catch((err) => { throw new Error(`Python failed to load: ${err.message}`); });
+  let sampleData;
+  try {
+    const r = await fetch("sample.json");
+    if (!r.ok) throw new Error(`sample.json: ${r.status}`);
+    sampleData = await r.json();
+  } catch (e) {
+    sampleData = blank(); // fallback so the app still starts
+  }
+  sample = sampleData;
+
+  try {
+    await boot(pyPromise);
+  } catch (err) {
+    // Item 10: startup error with Retry button
+    $("boot-text").textContent += `\n\nCOULD NOT START:\n${err.message}`;
+    const retry = document.createElement("button");
+    retry.className = "btn btn-gold";
+    retry.textContent = "RETRY";
+    retry.style.marginTop = "20px";
+    retry.addEventListener("click", () => location.reload());
+    $("boot").querySelector(".crt").appendChild(retry);
+    return;
+  }
+
+  // Unlock header/main/footer (item 9 — inert until PRESS START)
+  document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
+
+  // Item 10: safe localStorage read
+  let first = sample;
+  try {
+    const saved = localStorage.getItem(SLOT_KEY);
+    if (saved) {
+      let slotOut;
+      try { slotOut = JSON.parse(state.api.run_save(saved)); } catch { slotOut = { ok: false }; }
+      if (slotOut.ok) {
+        $("slot").checked = true;
+        const slotData = JSON.parse(saved);
+        first = slotData.scenario ?? slotData;
+      } else {
+        try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ }
+        // Item 10: show a warning (not an error) so the user knows the slot was cleared
+        const warn = document.createElement("p");
+        warn.className = "hint";
+        warn.textContent = "\u26A0 Saved slot was unreadable and has been cleared. Loaded the sample instead.";
+        $("result").prepend(warn);
+        setTimeout(() => warn.remove(), 8000);
+      }
+    }
+  } catch { /* localStorage blocked entirely — ignore */ }
+  load(first);
+
+  // Item 9: focus moves into app after start
+  $("btn-sample").focus({ preventScroll: true });
 
   $("rows").addEventListener("input", onEdit);
   $("rows").addEventListener("change", onEdit);
   $("rows").addEventListener("click", (e) => {
     const i = e.target.dataset.del;
     if (i === undefined) return;
+    // Remember position so focus lands somewhere sensible after the row disappears
+    const pos = [...document.querySelectorAll("#rows .del")].indexOf(e.target);
     state.scenario.transactions.splice(+i, 1); state.mode = "original"; renderRegister(); refresh(); sfx.blip();
+    const dels = document.querySelectorAll("#rows .del");
+    (dels[Math.min(pos, dels.length - 1)] || $("btn-add")).focus();
   });
   $("start-bal").addEventListener("change", (e) => { state.scenario.start_balance = e.target.value; state.mode = "original"; refresh(); });
   $("horizon").addEventListener("change", (e) => { state.scenario.horizon_days = Number(e.target.value); state.mode = "original"; refresh(); });
   $("btn-add").addEventListener("click", () => {
-    const n = state.scenario.transactions.length + 1;
-    state.scenario.transactions.push({ id: `e${Date.now()}`, label: `Entry ${n}`, amount: "-10.00", day: 1, kind: "fixed" });
+    const n = state.scenario.transactions.length;
+    const newId = `e${Date.now()}`;
+    state.scenario.transactions.push({ id: newId, label: `Entry ${n + 1}`, amount: "-10.00", day: 1, kind: "fixed" });
     renderRegister(); refresh(); sfx.blip();
+    // Item 9: focus the new row's label input after ADD ENTRY
+    const newTr = document.querySelector(`#rows tr[data-id="${CSS.escape(newId)}"]`);
+    const labelIn = newTr?.querySelector('[data-f="label"]');
+    if (labelIn) { labelIn.focus(); labelIn.select(); }
   });
   $("delay-btns").addEventListener("click", (e) => {
-    const d = e.target.closest("button")?.dataset.delay;
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const d = btn.dataset.delay;
     if (d === undefined) return;
+    clearTimeout(editTimer); // Item 6: cancel pending edit timer
     state.scenario.ghost_delay_days = Number(d); state.mode = "original";
-    renderDelay(); refresh(); d > 0 ? sfx.ghost() : sfx.blip();
+    renderDelay(); refresh(); Number(d) > 0 ? sfx.ghost() : sfx.blip();
   });
   $("btn-replay").addEventListener("click", () => {
-    state.mode = "replay"; refresh();
+    clearTimeout(editTimer); // Item 6: cancel pending edit timer
+    state.mode = "replay";
+    if (!refresh()) { state.mode = "original"; return; }
     state.result.replay.feasible ? sfx.clear() : sfx.bad();
   });
-  $("btn-rewind").addEventListener("click", () => { state.mode = "original"; refresh(); sfx.rewind(); });
-  $("btn-sample").addEventListener("click", () => { load(sample); sfx.blip(); });
-  $("btn-new").addEventListener("click", () => { load(blank()); sfx.blip(); });
+  $("btn-rewind").addEventListener("click", () => {
+    clearTimeout(editTimer); // Item 6
+    state.mode = "original"; refresh(); sfx.rewind();
+  });
+  $("btn-sample").addEventListener("click", () => { clearTimeout(editTimer); load(sample); sfx.blip(); });
+  $("btn-new").addEventListener("click", () => { clearTimeout(editTimer); load(blank()); sfx.blip(); });
   $("btn-save").addEventListener("click", download);
+  // Item 9: LOAD SAVE is a real button (not a label) that opens the file input
+  $("btn-load").addEventListener("click", () => $("file-in").click());
   $("file-in").addEventListener("change", async (e) => {
     if (e.target.files[0]) await upload(e.target.files[0]);
     e.target.value = "";
   });
-  $("slot").addEventListener("change", (e) => { if (e.target.checked) saveSlot(); else localStorage.removeItem(SLOT_KEY); });
+  $("slot").addEventListener("change", (e) => {
+    if (e.target.checked) saveSlot();
+    else { try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ } }
+  });
   $("btn-sound").addEventListener("click", (e) => {
     state.sound = !state.sound;
     e.target.setAttribute("aria-pressed", state.sound); e.target.textContent = state.sound ? "SOUND ON" : "SOUND OFF"; sfx.blip();
   });
+  // Re-render chart on resize so the viewBox adapts (item 1)
+  let resizeTimer = null;
+  addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.result && renderChart(), 150); });
   window.__payday = { state, load, refresh };
   document.body.dataset.ready = "1";
 }

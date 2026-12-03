@@ -149,14 +149,14 @@ def parse_scenario(data: dict) -> Scenario:
         errors.append(f"Starting balance: {e}")
         start = 0
 
-    horizon = _int(data.get("horizon_days", 30), "horizon_days", errors)
+    horizon = _int(data.get("horizon_days", 30), "Days", errors)
     if horizon is not None and not MIN_HORIZON <= horizon <= MAX_HORIZON:
-        errors.append(f"horizon_days must be between {MIN_HORIZON} and {MAX_HORIZON}")
+        errors.append(f"Days must be between {MIN_HORIZON} and {MAX_HORIZON}")
     horizon = horizon or 30
 
-    delay = _int(data.get("ghost_delay_days", 0), "ghost_delay_days", errors)
+    delay = _int(data.get("ghost_delay_days", 0), "Ghost delay", errors)
     if delay is not None and not 0 <= delay <= MAX_GHOST_DELAY:
-        errors.append(f"ghost_delay_days must be between 0 and {MAX_GHOST_DELAY}")
+        errors.append(f"Ghost delay must be between 0 and {MAX_GHOST_DELAY} days")
     delay = delay or 0
 
     raw = data.get("transactions", [])
@@ -172,7 +172,17 @@ def parse_scenario(data: dict) -> Scenario:
     seen = set()
     txs = []
     for i, r in enumerate(raw, 1):
-        where = f"Row {i}"
+        # Build a human-readable prefix using the row's own label and day before
+        # any validation, so error messages name the entry the user recognises.
+        if isinstance(r, dict):
+            _lbl = str(r.get("label") or "").strip()
+            _day = r.get("day")
+            if _lbl:
+                where = f"{_lbl[:40]} (day {_day})" if _day not in (None, "") else _lbl[:40]
+            else:
+                where = f"Row {i}"
+        else:
+            where = f"Row {i}"
         if not isinstance(r, dict):
             errors.append(f"{where}: must be an object")
             continue

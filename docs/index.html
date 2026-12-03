@@ -6,15 +6,21 @@
 <title>Payday Replay</title>
 <meta name="description" content="The old electronic check register, back as a cash flow arcade. Play through the next 30 days before they happen.">
 <meta name="author" content="John Khan">
+<meta property="og:title" content="Payday Replay">
+<meta property="og:description" content="The 1980s check register, back as a cash flow arcade. Play the next 30 days before they happen.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
 <div id="boot" class="boot" role="dialog" aria-modal="true" aria-labelledby="boot-title">
   <div class="crt">
     <pre id="boot-text" class="boot-text" aria-live="polite"></pre>
     <div class="boot-bar" aria-hidden="true"><div id="boot-fill"></div></div>
-    <h1 id="boot-title" class="boot-logo hidden">PAYDAY<br>REPLAY</h1>
+    <p id="boot-title" class="boot-logo hidden">PAYDAY<br>REPLAY</p>
     <div id="title-art" class="title-art hidden" aria-hidden="true">
       <img src="assets/coin.svg" width="72" height="72" alt=""><img src="assets/ghost.svg" width="96" height="96" alt=""><img src="assets/disk.svg" width="72" height="72" alt="">
       <p>THE CHECK REGISTER THAT PLAYS THE FUTURE</p>
@@ -23,25 +29,25 @@
   </div>
 </div>
 
-<header class="top">
+<header class="top" inert>
   <div class="brand">
     <img src="assets/ghost.svg" width="56" height="56" alt="">
     <div>
-      <p class="title">PAYDAY REPLAY</p>
+      <h1 class="title" tabindex="-1">PAYDAY REPLAY</h1>
       <p class="tag">Life has no reset button. Your budget can.</p>
     </div>
   </div>
   <nav class="tools" aria-label="File">
     <button id="btn-sample" class="btn" type="button">SAMPLE</button>
     <button id="btn-new" class="btn" type="button">NEW</button>
-    <label class="btn" for="file-in">LOAD SAVE</label>
-    <input id="file-in" type="file" accept="application/json,.json" class="sr-only">
+    <button id="btn-load" class="btn" type="button">LOAD SAVE</button>
+    <input id="file-in" type="file" accept="application/json,.json" hidden>
     <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg" width="20" height="20" alt=""> SAVE</button>
     <button id="btn-sound" class="btn" type="button" aria-pressed="false">SOUND OFF</button>
   </nav>
 </header>
 
-<main class="grid">
+<main class="grid" inert>
   <section class="panel register" aria-labelledby="reg-h">
     <div class="panel-head">
       <h2 id="reg-h">CHECK REGISTER</h2>
@@ -53,12 +59,12 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Can move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
     <button id="btn-add" class="btn btn-small" type="button">+ ADD ENTRY</button>
-    <p class="hint">Mark a purchase <b>Flexible</b> and give it the one day you would accept instead. Fixed bills and paychecks never move.</p>
+    <p class="hint" id="register-hint">Mark a purchase <b>Flexible</b> and type the one day you would genuinely accept instead. Replay only considers dates you allow.</p>
   </section>
 
   <section class="panel play" aria-labelledby="tl-h">
@@ -70,13 +76,14 @@
       </div>
     </div>
     <div id="chart" class="chart" role="img" aria-label="Daily balance chart"></div>
+    <p class="assumption-note">Bills are modeled before deposits on the same day. Green means no projected shortfall under these assumptions, not a guarantee against overdraft.</p>
     <div class="legend" id="legend"></div>
 
     <div class="scores">
-      <div class="score" id="s-on"><span>ON TIME LOW</span><b>--</b></div>
+      <div class="score" id="s-on"><span>ON-TIME LOW</span><b>--</b></div>
       <div class="score ghost" id="s-ghost"><span>GHOST LOW</span><b>--</b></div>
       <div class="score replay" id="s-replay"><span>REPLAY LOW</span><b>--</b></div>
-      <div class="score" id="s-end"><span>ENDING BALANCE</span><b>--</b></div>
+      <div class="score" id="s-end"><span>ON-TIME ENDING</span><b>--</b></div>
     </div>
 
     <div class="controls">
@@ -87,7 +94,10 @@
     <div id="result" class="result" aria-live="polite">
       <p id="outside-window-note" class="ow-note hidden"></p>
       <p class="verdict" id="verdict">READY</p>
-      <p id="message">Load the sample or enter your month, then press Replay.</p>
+      <div class="message-row">
+        <img src="assets/ghost.svg" width="32" height="32" alt="" class="msg-ghost" aria-hidden="true">
+        <p id="message">Enter your month or load the sample, then hit Replay when you&#8217;re ready.</p>
+      </div>
       <ul id="moves" class="moves"></ul>
       <p id="proof" class="proof"></p>
     </div>
@@ -97,7 +107,7 @@
 
 <div id="errors" class="errors hidden" role="alert"></div>
 
-<footer class="foot">
+<footer class="foot" inert>
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
   <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a></p>
 </footer>

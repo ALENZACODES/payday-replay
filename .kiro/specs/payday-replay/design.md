@@ -66,12 +66,19 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 ## Correctness properties
 
 1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.
+   Validates: Requirements 1.1, 1.3, 1.5. Test: `tests/test_properties.py::test_conservation_and_ordering` (assert marked `# property 1`).
 2. **Ordering.** Every daily low is at most the end of day balance of that day.
+   Validates: Requirements 1.3, 1.4. Test: `tests/test_properties.py::test_conservation_and_ordering` (assert marked `# property 2`).
 3. **Fixed stays fixed.** No replay moves a fixed expense or any deposit.
+   Validates: Requirements 3.1, 3.6, 3.8. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 3`).
 4. **Authorized only.** Every move goes to the user's alternative day and nowhere else.
+   Validates: Requirements 3.1. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 4`).
 5. **Feasible means safe.** A feasible replay has worst balance at or above zero in every timeline.
+   Validates: Requirements 3.2, 3.3. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 5`).
 6. **Minimality.** No feasible schedule exists with fewer changes than the one returned (checked against an independent brute force oracle).
+   Validates: Requirements 3.4, 3.5. Test: `tests/test_properties.py::test_replay_properties and test_optimizer_exact_winning_move_set` (assert marked `# property 6`).
 7. **Same money.** Within the horizon, the replay ending balance equals the original ending balance for any timeline where no transactions fall outside the window.
+   Validates: Requirements 3.6. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 7`).
 
 ## Error handling
 

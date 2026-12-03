@@ -6,7 +6,7 @@ fileMatchPattern: ["docs/**/*.html", "docs/**/*.css", "docs/**/*.js", "docs/asse
 
 Look: a fictional late 1980s home finance cartridge on a 16 bit console. Hard edges, pixel shadows, stepped charts.
 
-Palette (use these hex values only):
+Palette (use these hex values only; the shades table below lists every extra hex in the code):
 
 | Name | Hex | Use |
 | --- | --- | --- |
@@ -19,6 +19,26 @@ Palette (use these hex values only):
 | Replay | #72E0B4 | replay timeline, success |
 | Danger | #FF8994 | shortfalls |
 | Shadow | #070A14 | pixel shadows |
+
+Shades (each one is a lighter or darker step of a palette colour above):
+
+| Name | Hex | Shade of | Use |
+| --- | --- | --- | --- |
+| Mist | #CFD6EA | Cream | hints and secondary text |
+| Rule | #2A3452 | Panel | dashed register row lines |
+| Dot | #1F2742 | Midnight | page dot grid |
+| Steel Light | #6378A0 | Steel | button top bevel |
+| Ink Steel | #2E3B5C | Steel | sprite outlines |
+| Ghost Dark | #7C68D9 | Ghost | pressed Ghost Mode bevel |
+| Ghost Deep | #6A58C4 | Ghost | pressed toggle buttons |
+| Replay Deep | #1F6E52 | Replay | Replay button face |
+| Replay Shadow | #145A40 | Replay | Replay button bevel |
+| Phosphor | #8CF5A6 | Replay | boot screen text |
+| Gold Light | #FFF3C4 | Gold | gold button top bevel |
+| Gold Dark | #B8922E | Gold | gold button bottom bevel |
+| Coin Edge | #D9A441 | Gold | coin sprite edge |
+| Danger Deep | #4A1620 | Danger | error panel background |
+| Boot Black | #050806 | Shadow | boot screen background |
 
 Rules:
 - All sprites are original and drawn on a pixel grid in `scripts/make_assets.py`.

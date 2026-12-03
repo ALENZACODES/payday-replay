@@ -101,3 +101,33 @@ exit codes: pytest=0 sample=0
 84 passed in 1.68s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=0 sample=0
+== 2026-12-03 17:57:54 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_model.py::test_rejects_bad_days_and_horizon - AssertionErro...
+1 failed, 83 passed in 1.39s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-03 17:58:07 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_model.py::test_rejects_bad_days_and_horizon - AssertionErro...
+1 failed, 83 passed in 1.65s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-03 17:58:12 EST  hook=financial-agent-save
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 1.63s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-03 17:58:18 EST  hook=financial-agent-save
+........................................................................ [ 83%]
+..............                                                           [100%]
+86 passed in 1.58s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-03 18:27:20 EST  hook=manual-after-session-6
+........................................................................ [ 83%]
+..............                                                           [100%]
+86 passed in 1.55s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
