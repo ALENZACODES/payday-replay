@@ -1,66 +1,70 @@
 # How Payday Replay uses Kiro
 
-Payday Replay was built spec first. The `.kiro` folder at the root of this repo is the plan the code follows, and the commit history shows the order: the spec, steering and hooks were committed before any application code. After the first release I ran Kiro CLI 3.8.1 (free tier, headless `kiro-cli chat --no-interactive`) on the repo to review the spec against the code and to build the next open tasks. The full prompts and transcripts are in [`evidence/kiro-sessions/`](evidence/kiro-sessions/).
+**Honest summary.** Tasks 1 to 12 (the engine, the 40 first tests and the first interface) were written by hand against the spec on the afternoon of Dec 3 2026, before Kiro CLI was set up on this machine. From then on Kiro did the work: seven headless Kiro CLI 3.8.1 sessions reviewed the spec, wrote a Bugfix Spec, and built tasks 13 to 32, about 750 changed lines of app, engine and script code and 46 new tests, plus the separate [Kiro Crew app](https://github.com/ALENZACODES/payday-replay-crew). Every prompt and transcript is in [`evidence/kiro-sessions/`](evidence/kiro-sessions/). Session 6 stopped when the Kiro free plan hit its monthly limit; what was finished by hand after that is listed at the end of [`tasks.md`](.kiro/specs/payday-replay/tasks.md).
 
-## Specs
+## The moment Kiro surprised me
 
-`.kiro/specs/payday-replay/` holds the three spec files.
+In session 1 Kiro told me two of my hook trigger names were wrong and rewrote them. I tested it instead of trusting it. A scratch workspace with one probe hook per candidate name showed Kiro 3.8.1 fires `PostFileSave`, `PostFileCreate` and `Stop`, and never fires Kiro's suggested `FileSave` or `AgentStop`. Reading the trigger list in the installed agent showed my own `PostTaskExecution` was wrong too: the real name is `PostTaskExec`. So Kiro was wrong about two names and right that something was off. The probe and the fix are in [`hook-trigger-check.md`](evidence/kiro-sessions/hook-trigger-check.md) and commit [bc4e4a4](https://github.com/ALENZACODES/payday-replay/commit/bc4e4a4b66bd5da552be3f30a363db7ad8105ba9). After the fix, the save hook fired on its own 17 times across sessions 2, 4, 5 and 6 ([`hook-runs.log`](evidence/hook-runs.log), entries tagged `financial-agent-save`).
 
-* `requirements.md` has six requirement groups with EARS style acceptance criteria: exact accounting, Ghost Mode, the Replay optimizer, validation, save files and the retro interface.
-* `design.md` fixes the architecture, the JSON contract, the algorithms and seven correctness properties.
-* `tasks.md` breaks the build into twelve tasks, each tied to the requirements it covers.
+## Five gaps Kiro found in my spec
 
-Settling the money rules in the spec before writing code mattered most. Three questions could have produced quietly wrong answers, and the spec answers each one:
+Session 1 ([transcript](evidence/kiro-sessions/session-1-spec-review.md)) read the spec, steering, code and tests and found:
 
-1. **Same day order.** If rent and a paycheck land on the same day, which posts first? Requirement 1.3 says bills first. It is the cautious choice, and it is why the sample month shows day 8 as a short day.
-2. **What can move.** Requirement 3.1 limits the optimizer to purchases the user marked flexible, and only to the one day they allowed. That keeps advice honest and keeps the search exact.
-3. **Late deposits at the end of the month.** Requirement 2.3 says a paycheck pushed past the last day is left out and reported, not silently counted.
+1. Requirement 2.3 promised to report deposits pushed past the last day, but nothing on screen showed them. Kiro added requirement 2.5 and later built it (task 13).
+2. The rule for which timelines count toward "safe" was never defined. Kiro tightened requirement 3.2.
+3. The code had a tie break for the closest option that the spec never stated. Kiro wrote it into requirement 3.5 and added a test.
+4. Property 7 was worded more strongly than the test checks. Kiro corrected it.
+5. Requirement 4.3 (no flexible deposits) had no test. Kiro added one.
 
-## Property based tests
+## Spec driven work compared with plain prompting
 
-The seven correctness properties in `design.md` map one to one onto `tests/test_properties.py`. Hypothesis generates 250 random months per property test and checks:
+The spec mattered most for the money rules. Three questions could have produced quietly wrong answers and the spec answers each: bills post before paychecks on the same day (1.3), only purchases the user marked flexible can move, and only to the one day they allowed (3.1), and a paycheck delayed past the last day is left out and reported (2.3). When the first test run failed three times, all three failures were wrong test expectations that the spec settled ([`development-log.md`](evidence/development-log.md)).
 
-1. money is conserved,
-2. each daily low is at or below that day's closing balance,
-3. fixed bills and paychecks never move,
-4. flexible purchases only move to their allowed day,
-5. a plan marked safe stays at or above zero in every timeline,
-6. no safe plan with fewer changes exists, checked against a separate brute force oracle,
-7. the ending balance does not change when nothing leaves the window.
+For the later fixes I used both spec styles Kiro offers:
 
-## Steering
+* **Feature spec tasks.** Session 4 turned a review's fix list into requirements and tasks 16 to 25 before touching code, then built the Python ones. Session 6 edited requirement 1.2 (the exact amount grammar) and added 1.7 (the Type column decides the sign) before building tasks 20 to 32.
+* **Bugfix Spec.** Session 5 ran with `--mode spec` and Kiro's bugfix workflow subagent wrote [`.kiro/specs/untrusted-save-files/`](.kiro/specs/untrusted-save-files/): `bugfix.md` with current, expected and unchanged behaviour, `design.md` with the root cause by line, and `tasks.md` starting with tests that reproduce the bug. It then fixed HTML injection through descriptions and a wrong save file wiping the register.
 
-`.kiro/steering/` keeps the rules in front of every change.
+An external reviewer's scratch patch for several of these fixes was given to Kiro as a reference answer key in sessions 5 and 6. It was not applied; Kiro wrote its own code, and the session 5 summary lists where it differs (for example it kept its own $10,000,000 cap instead of the patch's).
 
-* `product.md`, `tech.md` and `structure.md` are always included.
-* `financial-correctness.md` loads only for Python files and tests (`fileMatch`). It holds the integer cents rule, the posting order and the authorized day rule.
-* `visual-design.md` loads only for the web files. It holds the exact palette, the font sizes, the contrast target and the original art rule.
-* `release-review.md` is a manual checklist for release.
+## Steering that mattered
+
+`.kiro/steering/` has six files. `product.md`, `tech.md` and `structure.md` are always included. `financial-correctness.md` loads for Python and tests (`fileMatch`) and holds the integer cents rule, the posting order and the authorized day rule; it is why every Kiro session checked "money is integer cents" and "optimizer uses only alt_day" in its closing review. `visual-design.md` loads for web files and holds the palette (with every shade used in the code), the fonts and the contrast target. `release-review.md` is a manual checklist.
 
 ## Hooks
 
-`.kiro/hooks/` has three hooks in the v1 JSON format.
+| Hook | Trigger | Action | Fired by Kiro? |
+| --- | --- | --- | --- |
+| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | `scripts/hook-check.sh` | yes, 17 times |
+| `requirement-coverage-review.json` | `Stop` | agent checks its changes against `requirements.md` | yes, it closes sessions 2, 4 and 5 |
+| `spec-task-verification.json` | `PostTaskExec` | `scripts/hook-check.sh` | no: this fires from the Kiro IDE task runner, and these sessions ran in the CLI |
 
-| Hook | Trigger | Action |
+`scripts/hook-check.sh` runs the tests and `scripts/check_sample.py`, and exits 1 if either fails (session 4 fixed a bug where a sample regression passed silently). The first two entries in `hook-runs.log` (15:00 and 15:04) were run by hand before the hooks were wired up, and the last one is tagged `manual-after-session-6`.
+
+## MCP
+
+Session 6 used the Playwright MCP server from [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) to open the app at 390 by 844 and 1440 by 900, take screenshots and click through it while it fixed the phone layout and keyboard focus. That is in the session 6 transcript as `@playwright/browser_*` tool calls.
+
+## Custom agents and powers
+
+Not used. A read-only release reviewer agent was planned for session 7, which did not run because the free plan limit was reached.
+
+## Did the property tests catch anything?
+
+Seven correctness properties in [`design.md`](.kiro/specs/payday-replay/design.md) each list the requirements they validate and the test that checks them in [`tests/test_properties.py`](tests/test_properties.py). Hypothesis runs 250 random months per test. Session 4 rebuilt the generator from integer cents (it had used float division) and added an independent oracle that ranks every schedule by the documented rules and must pick the same move set as the optimizer, plus boundary tests for 7 and 60 day months and all 10 flexible purchases. So far they have not caught a bug in the engine itself; the bugs found in this project came from the spec review, the hook probe and the external reviews.
+
+## Sessions
+
+| Session | What Kiro did | Transcript |
 | --- | --- | --- |
-| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | runs `scripts/hook-check.sh` |
-| `spec-task-verification.json` | `PostTaskExec` | runs `scripts/hook-check.sh` |
-| `requirement-coverage-review.json` | `Stop` | asks the agent to check its changes against `requirements.md` |
+| 1 | spec review, five gaps, tasks 13 to 15 | [session-1](evidence/kiro-sessions/session-1-spec-review.md) |
+| 2 | tasks 13 and 14 | [session-2](evidence/kiro-sessions/session-2-tasks-13-14.md) |
+| 3 | the Kiro Crew app, spec first, in its own repo | [crew session 3](https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/kiro-session-3.md) |
+| 4 | hook exit fix, strict cent parsing, save file loader, oracle, tasks 16 to 25 | [session-4](evidence/kiro-sessions/session-4-python-fixes.md) |
+| 5 | Bugfix Spec untrusted-save-files | [session-5](evidence/kiro-sessions/session-5-bugfix-spec.md) |
+| crew 2 | Crew repo stands alone, engine re-synced | [crew session 2](https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/kiro-session-crew-2.md) |
+| 6 | tasks 20 to 32: phone layout, keyboard, axe, no stale results | [session-6](evidence/kiro-sessions/session-6-interface.md) |
 
-`scripts/hook-check.sh` runs the full test suite and `scripts/check_sample.py`, which fails unless the sample month still shows -$85.00, -$130.00, $65.00 and $470.00. Each run appends its real output with a timestamp to `evidence/hook-runs.log`.
+## Kiro Crew app
 
-## What the workflow caught
-
-The first full test run had three failures. All three were wrong expectations in the tests, and each one came straight from a rule in the spec. The details are in `evidence/development-log.md`. The short version: the bills first rule makes day 8 a short day, moving a purchase that only shifts the low does not count as an improvement, and when two plans tie the id order decides. The tests were corrected to state those rules directly.
-
-## Kiro sessions on this repo
-
-**Session 1: spec review** ([transcript](evidence/kiro-sessions/session-1-spec-review.md)). Kiro read the spec, steering, code and tests and listed the gaps between them. It found that requirement 2.3 promised to report deposits pushed past the last day, but nothing in the interface showed them; that the rule for which timelines count was never defined; that the code had a tie break for the closest option that the spec never stated; that property 7 was worded more strongly than the test actually checks; and that requirement 4.3 (no flexible deposits) had no test. It tightened requirements 1.3, 3.2 and 3.5, added requirement 2.5, corrected property 7, added two tests and opened tasks 13, 14 and 15.
-
-**Hook check** ([notes](evidence/kiro-sessions/hook-trigger-check.md)). In session 1 Kiro also claimed `PostFileSave` and `Stop` were invalid trigger names and changed them. I tested that instead of trusting it: a scratch workspace with one probe hook per candidate name showed Kiro fires `PostFileSave`, `PostFileCreate` and `Stop`, and never fires `FileSave` or `AgentStop`. The task trigger name comes from the trigger list inside the installed Kiro agent, which has `PostTaskExec` and not `PostTaskExecution`. So two of Kiro's edits were reverted and my own original `PostTaskExecution` was wrong and is now `PostTaskExec`.
-
-**Session 2: tasks 13 and 14** ([transcript](evidence/kiro-sessions/session-2-tasks-13-14.md)). With the corrected hooks in place, Kiro built task 13: `api.py` now returns the labels of deposits a ghost delay pushes past the last day, and the result panel names them. It built task 14: a test that a save file with a wrong stored replay still produces fresh numbers, and a browser step in `scripts/smoke_test.py` that loads a save file through the file input. It also fixed a wrong comment in one of its own session 1 tests. The `PostFileSave` hook fired on its own after each Python save and logged real runs to [`evidence/hook-runs.log`](evidence/hook-runs.log) (entries tagged `financial-agent-save`), and the `Stop` hook made Kiro finish with a requirement coverage review, which pointed out that the new interface note still has no browser assertion. That is task 15, left open.
-
-The suite went from 40 to 45 tests, all passing, and the browser smoke test passes with the new save file step.
-
-**Session 3: a Kiro Crew app** ([repo](https://github.com/ALENZACODES/payday-replay-crew), [transcript](https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/kiro-session-3.md)). In a new, separate repo Kiro wrote its own spec and steering first, then built Payday Replay Crew: an `app.json` manifest, a payday coach agent, a replay skill with a standard library command line tool that runs this repo's engine (the four modules are byte for byte copies of `docs/py`), and a Cmd+K command that opens a chat to check a month. It wrote 46 tests, including checks of `app.json` against the documented Crew manifest rules. I have not installed it into a running Crew gateway; the manifest is checked by those tests only.
+[Payday Replay Crew](https://github.com/ALENZACODES/payday-replay-crew) puts the same check into a Crew chat: an `app.json` manifest, a payday coach agent, a replay skill whose command line tool runs this repo's engine, and a Cmd+K "Check a month" command. Its 46 tests pass when that repo is cloned on its own. It has not been installed in a running Crew gateway; the manifest is checked by its tests only.

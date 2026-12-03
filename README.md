@@ -4,9 +4,18 @@
 
 Payday Replay brings back the electronic check register from the 1980s and gives it a new job. The old register told you where your money went. This one lets you play through the next 30 days before they happen, see the exact day you run short, test what happens if your paycheck is late, and get the smallest change that fixes it.
 
-**Play it:** https://alenza.dev/payday-replay/
+**Play it:** https://alenza.dev/payday-replay/ · **Demo video:** VIDEO_URL_PLACEHOLDER · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html)
+
+MIT licensed. No server, no account, no bank link: the Python runs in your browser and nothing you type leaves it.
 
 Kiroween 2026 entry, Resurrection category.
+
+## Judge it in 60 seconds
+
+1. Open the [live app](https://alenza.dev/payday-replay/) and press PRESS START. The sample month loads with the paycheck two days late: on time low -$85.00, ghost low -$130.00, ending $470.00, SHORTFALL AHEAD.
+2. Press REPLAY. It says REPLAY CLEAR, the low becomes $65.00, the headphones move from day 3 to day 11 and the equipment from day 5 to day 12, and the month still ends at $470.00.
+3. Press REWIND, then +3 and REPLAY. With a three day delay no allowed schedule is safe, so it says NO SAFE REPLAY and shows the closest option, a low of -$30.00.
+4. Read [KIRO.md](KIRO.md) for how Kiro built and checked it.
 
 ![Payday Replay after a replay: the worst balance goes from -$130 to $65](media/still-2-replay.png)
 
@@ -63,13 +72,17 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-There are 45 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists.
+There are 86 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists. A second, independent oracle ranks every schedule by the documented rules and must pick the same moves.
 
-A real browser check lives in `scripts/smoke_test.py`. It boots the site in headless Chrome, runs the sample month, presses Replay and checks the numbers on screen. It needs `pip install playwright` and a Chrome or Chromium install.
+A real browser check lives in `scripts/smoke_test.py`. It boots the site in headless Chrome, runs the sample month, presses Replay and checks the numbers on screen. It also checks that HTML typed into a description stays text, that a bad save file leaves the register alone, that a 390 pixel phone screen has no sideways scroll, a keyboard only run from START to REPLAY, and axe-core with no serious or critical issues. Running `pytest` does not pick it up (see `pytest.ini`). It needs `pip install playwright` and a Chrome or Chromium install.
 
 ## Built with Kiro
 
-The `.kiro` folder holds the spec, steering and hooks this project was built from. See [KIRO.md](KIRO.md) for how they shaped the work.
+The `.kiro` folder holds two specs (the main feature spec and a Bugfix Spec for untrusted save files), six steering files, three hooks and a Playwright MCP config. Kiro CLI sessions built tasks 13 to 32 and the Kiro Crew companion app; every transcript is in `evidence/kiro-sessions/`. See [KIRO.md](KIRO.md) for what Kiro did, what it got wrong and what was done by hand.
+
+## Reuse the engine
+
+The engine is four plain Python files in `docs/py/` (`model.py`, `engine.py`, `optimizer.py`, `api.py`) with no dependencies outside the standard library. Copy them into any project and call `api.run(json_text)`. The [Crew app](https://github.com/ALENZACODES/payday-replay-crew) does exactly that.
 
 ## Limits
 
