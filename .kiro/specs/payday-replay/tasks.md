@@ -51,3 +51,15 @@
 - [x] 12. Release checks
   - Headless browser smoke test, link check, GitHub Pages deploy
   - _Requirements: all_
+
+- [ ] 13. Surface outside-window deposits in the interface
+  - Read `outside_window` from each timeline in the API result and display a warning in the result panel naming any deposit the ghost delay pushed past the horizon.
+  - _Requirements: 2.3, 2.5_
+
+- [ ] 14. Add a test for Req 5.2 (import re-runs the engine)
+  - Add a unit or integration test that loads a save-file JSON, confirms `analyze` is called, and asserts the result numbers match a fresh run rather than the stored replay summary.
+  - _Requirements: 5.2_
+
+- [ ] 15. Add an accessibility smoke test for Req 6.3
+  - Add a headless check (axe-core or similar CLI tool, or a focused pytest-playwright test) that the register table, delay buttons, Replay button and result region pass basic ARIA and keyboard-focus rules.
+  - _Requirements: 6.3_

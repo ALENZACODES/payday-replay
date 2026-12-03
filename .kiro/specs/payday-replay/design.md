@@ -69,7 +69,7 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 4. **Authorized only.** Every move goes to the user's alternative day and nowhere else.
 5. **Feasible means safe.** A feasible replay has worst balance at or above zero in every timeline.
 6. **Minimality.** No feasible schedule exists with fewer changes than the one returned (checked against an independent brute force oracle).
-7. **Same money.** Within the horizon, the replay ending balance equals the original ending balance.
+7. **Same money.** Within the horizon, the replay ending balance equals the original ending balance for any timeline where no transactions fall outside the window.
 
 ## Error handling
 

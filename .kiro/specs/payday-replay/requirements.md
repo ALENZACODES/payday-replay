@@ -22,7 +22,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 
 1. THE Engine SHALL store and compute every amount as an integer number of cents.
 2. WHEN an amount is supplied in dollars THE Engine SHALL convert it with decimal arithmetic and SHALL reject amounts with more than two decimal places.
-3. WHEN outflows and inflows share a day THE Engine SHALL post outflows first and inflows second.
+3. WHEN outflows and inflows share a day THE Engine SHALL post outflows first and inflows second, so the daily low is always at most the end of day balance for that day.
 4. THE Engine SHALL report for each day the daily low and the end of day balance.
 5. THE Engine SHALL report the worst balance, the first day it occurs, the number of shortfall days and the ending balance.
 
@@ -36,6 +36,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 2. WHEN the ghost delay is greater than 0 THE Engine SHALL simulate a second timeline where every delayable deposit posts that many days later.
 3. IF a delayed deposit would land after the horizon THEN THE Engine SHALL leave it out of the ghost timeline and SHALL report it as outside the window.
 4. THE Interface SHALL show the on time and ghost timelines together with clear labels and colors that do not rely on color alone.
+5. THE Interface SHALL surface any deposits the ghost delay pushed outside the window so the user knows they were excluded.
 
 ## Requirement 3: Replay optimizer
 
@@ -44,10 +45,10 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 ### Acceptance Criteria
 
 1. THE Optimizer SHALL consider only flexible transactions and only the single alternative day the user authorized for each.
-2. THE Optimizer SHALL evaluate every schedule (2 to the power of the flexible count) against every selected timeline.
+2. THE Optimizer SHALL evaluate every schedule (2 to the power of the flexible count) against every selected timeline, where a timeline is selected when the ghost delay is greater than zero.
 3. A schedule SHALL be feasible only WHEN its worst balance is at or above zero in every selected timeline.
 4. THE Optimizer SHALL rank feasible schedules by fewest changes, then highest worst balance, then smallest total days moved, then a deterministic id order.
-5. IF no schedule is feasible THEN THE Optimizer SHALL say so plainly and SHALL show the schedule with the highest worst balance as the closest option.
+5. IF no schedule is feasible THEN THE Optimizer SHALL say so plainly and SHALL show the schedule with the highest worst balance as the closest option, breaking ties by fewest changes, then smallest total days moved, then id order.
 6. THE Optimizer SHALL never add, remove or change the amount of any transaction.
 7. THE Scenario SHALL allow at most 10 flexible transactions so that the search stays at or below 1,024 schedules.
 

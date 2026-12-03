@@ -61,6 +61,10 @@ def test_flexible_rules():
     assert "needs an alternative day" in errors_for(tx={"kind": "flexible"})
     assert "must differ" in errors_for(tx={"kind": "flexible", "alt_day": 3})
     assert "alternative day must be between" in errors_for(tx={"kind": "flexible", "alt_day": 40})
+    # Req 4.3: flexible deposits (positive amounts) are rejected
+    assert "only expenses can be flexible" in errors_for(
+        tx={"kind": "flexible", "amount": "10", "alt_day": 5}
+    )
 
 
 def test_duplicate_ids_and_flex_cap():
