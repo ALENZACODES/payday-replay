@@ -4,7 +4,7 @@
 
 Payday Replay brings back the electronic check register from the 1980s and gives it a new job. The old register told you where your money went. This one lets you play through the next 30 days before they happen, see the exact day you run short, test what happens if your paycheck is late, and get the smallest change that fixes it.
 
-**Play it:** https://alenzacodes.github.io/payday-replay/
+**Play it:** https://alenza.dev/payday-replay/
 
 Kiroween 2026 entry, Resurrection category.
 
