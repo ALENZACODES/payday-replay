@@ -17,3 +17,5 @@ After those fixes the suite passed: 40 tests, including 250 generated scenarios 
 **Tasks 9 to 11.** Built the interface in `docs/` with no framework: boot screen, register editor, Ghost Mode delay buttons, a stepped pixel chart drawn as SVG, score cards, Rewind and Replay, save files and the opt in browser save slot. All sprites come from character grids in `scripts/make_assets.py`. Money math stays in Python; `app.js` only formats cents for display.
 
 **Task 12.** `scripts/smoke_test.py` drives a real headless Chrome: it boots Pyodide 0.27.7 (Python 3.12.7), checks the sample scores, presses Replay, checks both moves and the proof line, then Rewind and Ghost off. It passed on the first browser run.
+
+**Kiro sessions, Dec 3 afternoon.** Signed Kiro CLI in with a Builder ID and ran two headless sessions on the repo, then checked the hook trigger names with a live probe. Details and transcripts are in `kiro-sessions/`. After session 2 I bumped the cache key on the Python module fetch in `app.js` from `v=1` to `v=2` so browsers pick up the new `api.py`.

@@ -63,7 +63,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-There are 40 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists.
+There are 45 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists.
 
 A real browser check lives in `scripts/smoke_test.py`. It boots the site in headless Chrome, runs the sample month, presses Replay and checks the numbers on screen. It needs `pip install playwright` and a Chrome or Chromium install.
 
