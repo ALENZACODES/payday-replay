@@ -1,0 +1,80 @@
+# Design Document
+
+## Overview
+
+Payday Replay is a static site in `docs/` served by GitHub Pages. Python modules in `docs/py/` hold all financial logic. The browser loads a pinned Pyodide release, copies the Python modules into the Pyodide file system and calls one JSON function. JavaScript only draws the interface and never does money math.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[index.html + app.js] -->|scenario JSON| API[api.py run]
+  API --> M[model.py validate]
+  M --> E[engine.py simulate]
+  M --> O[optimizer.py replay]
+  O --> E
+  API -->|result JSON| UI
+  UI --> S[Save file / browser slot]
+```
+
+## Components
+
+| Module | Responsibility |
+| --- | --- |
+| `model.py` | Frozen dataclasses, dollar to cent parsing, validation |
+| `engine.py` | Day by day simulation, outflows before inflows, ghost delay |
+| `optimizer.py` | Exhaustive search over authorized schedules and ranking |
+| `api.py` | JSON in, JSON out, error list on invalid input |
+| `app.js` | Register editor, chart, controls, save files, sound |
+
+## Data contract
+
+Input scenario:
+
+```json
+{
+  "name": "Student month",
+  "start_balance": "540.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 2,
+  "transactions": [
+    {"id": "pay", "label": "Paycheck", "amount": "600.00", "day": 8, "kind": "income", "delayable": true},
+    {"id": "phones", "label": "Headphones", "amount": "-95.00", "day": 3, "kind": "flexible", "alt_day": 11}
+  ]
+}
+```
+
+Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feasible flag, schedules checked, moves, replayed timelines, ending balances).
+
+## Algorithms
+
+**Simulation.** Bucket transactions by day. For each day d from 1 to the horizon: balance plus outflows of d gives the daily low, then plus inflows of d gives the end of day balance. Worst balance is the minimum of the start balance and all daily lows.
+
+**Ghost.** Copy the register, add the delay to every delayable deposit. Deposits pushed past the horizon are listed in `outside_window` and do not post.
+
+**Replay.** For k flexible expenses, enumerate all 2^k bitmasks with `itertools.product`. For each, apply moves and simulate every selected timeline. Rank key: `(changes, -min_worst, total_shift, moved_ids)`. Exact, deterministic, at most 1,024 schedules times 2 timelines times 60 days.
+
+## Design decisions
+
+1. Integer cents everywhere. Floats never touch money.
+2. Outflows before inflows on the same day. This is the conservative choice; a bill can clear before a deposit.
+3. One alternative day per flexible expense. It keeps the search exact and the advice easy to follow.
+4. Python in the browser. Judges can run it with a link; there is no server to pay for.
+
+## Correctness properties
+
+1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.
+2. **Ordering.** Every daily low is at most the end of day balance of that day.
+3. **Fixed stays fixed.** No replay moves a fixed expense or any deposit.
+4. **Authorized only.** Every move goes to the user's alternative day and nowhere else.
+5. **Feasible means safe.** A feasible replay has worst balance at or above zero in every timeline.
+6. **Minimality.** No feasible schedule exists with fewer changes than the one returned (checked against an independent brute force oracle).
+7. **Same money.** Within the horizon, the replay ending balance equals the original ending balance.
+
+## Error handling
+
+Validation returns all errors at once. The API never raises to JavaScript; it returns `{"ok": false, "errors": [...]}`. The UI shows errors in a red dialog and keeps the last good result.
+
+## Testing strategy
+
+Pytest unit tests for each module, Hypothesis property tests for the seven properties above, a sample scenario test that pins the demo numbers, and a headless browser smoke test against the built site.

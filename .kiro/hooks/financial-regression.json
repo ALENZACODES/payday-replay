@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Financial regression on agent save",
+      "description": "Runs the accounting and optimizer tests whenever the agent saves engine code or tests.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(docs/py/[^/]+\\.py|tests/[^/]+\\.py)$",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/hook-check.sh financial-agent-save"
+      },
+      "timeout": 120
+    }
+  ]
+}

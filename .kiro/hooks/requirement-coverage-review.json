@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Requirement coverage review",
+      "description": "When the agent finishes a turn, asks it to check its changes against the spec.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Compare the files you changed with .kiro/specs/payday-replay/requirements.md. List any acceptance criterion your change touches that has no test in tests/. Check money is integer cents and that the optimizer only uses authorized alt_day values. If something is missing, say which task in tasks.md it belongs to."
+      }
+    }
+  ]
+}

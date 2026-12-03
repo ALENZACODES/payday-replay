@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify after each spec task",
+      "description": "After a task in tasks.md completes, runs the full test suite and the sample scenario check.",
+      "trigger": "PostTaskExecution",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/hook-check.sh spec-task"
+      },
+      "timeout": 180
+    }
+  ]
+}
