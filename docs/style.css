@@ -108,3 +108,8 @@ tr.moved td.day input { color: var(--replay); }
 @keyframes blink { 50% { opacity: 0; } }
 #start { font-size: 18px; animation: blink 1s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) { #start { animation: none; } #boot-fill { transition: none; } }
+.boot.color .crt { text-align: center; }
+.title-art { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 28px; margin: 0 0 30px; }
+.title-art img { image-rendering: pixelated; }
+.title-art p { flex-basis: 100%; font-family: var(--px); font-size: 14px; color: var(--ghost); margin: 8px 0 0; letter-spacing: 1px; }
+.boot.color { background: var(--midnight) radial-gradient(#2a3452 2px, transparent 2px) 0 0 / 16px 16px; }

@@ -60,6 +60,7 @@ async function boot(pyReady) {
   el.classList.add("hidden");
   document.querySelector(".boot-bar").classList.add("hidden");
   $("boot-title").classList.remove("hidden");
+  $("title-art").classList.remove("hidden");
   const start = $("start");
   start.classList.remove("hidden");
   start.focus();
@@ -127,8 +128,10 @@ function onEdit(e) {
   if (!tr || !el.dataset.f) return;
   const t = state.scenario.transactions[+tr.dataset.i];
   const f = el.dataset.f;
-  if (f === "day" || f === "alt_day") t[f] = el.value === "" ? null : Number(el.value);
-  else t[f] = el.value;
+  const val = f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
+  if (f === "day" && state.mode === "replay" && state.result.replay.moves.some((m) => m.id === t.id && m.to_day === val)) return;
+  if (val === t[f]) return; // a change event after input already applied
+  t[f] = val;
   if (f === "kind") {
     if (t.kind === "income") { t.delayable = true; t.amount = String(t.amount).replace("-", ""); }
     else { delete t.delayable; if (!String(t.amount).startsWith("-")) t.amount = "-" + t.amount; }
