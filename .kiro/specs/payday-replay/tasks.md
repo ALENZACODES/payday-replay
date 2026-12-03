@@ -52,11 +52,11 @@
   - Headless browser smoke test, link check, GitHub Pages deploy
   - _Requirements: all_
 
-- [ ] 13. Surface outside-window deposits in the interface
+- [x] 13. Surface outside-window deposits in the interface
   - Read `outside_window` from each timeline in the API result and display a warning in the result panel naming any deposit the ghost delay pushed past the horizon.
   - _Requirements: 2.3, 2.5_
 
-- [ ] 14. Add a test for Req 5.2 (import re-runs the engine)
+- [x] 14. Add a test for Req 5.2 (import re-runs the engine)
   - Add a unit or integration test that loads a save-file JSON, confirms `analyze` is called, and asserts the result numbers match a fresh run rather than the stored replay summary.
   - _Requirements: 5.2_
 

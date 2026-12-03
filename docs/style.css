@@ -92,6 +92,7 @@ tr.moved td.day input { color: var(--replay); }
 
 .errors { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #4a1620; border: 4px solid var(--danger); padding: 12px 20px; max-width: 700px; z-index: 5; box-shadow: 8px 8px 0 var(--shadow); }
 .errors ul { margin: 6px 0; padding-left: 22px; }
+.ow-note { font-size: 20px; color: var(--cream); border-left: 4px solid var(--ghost); padding: 4px 10px; margin: 0 0 8px; background: rgba(182, 164, 255, 0.10); }
 .foot { padding: 10px 24px 30px; color: #cfd6ea; font-size: 20px; }
 .foot p { margin: 4px 0; }
 

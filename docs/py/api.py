@@ -10,6 +10,12 @@ from optimizer import replay
 VERSION = "1.0.0"
 
 
+def _outside_window_labels(tl, sc) -> list[str]:
+    """Return the labels of transactions pushed outside the horizon in a timeline."""
+    by_id = {t.id: t for t in sc.transactions}
+    return [by_id[tid].label for tid in tl.outside_window if tid in by_id]
+
+
 def analyze(data: dict) -> dict:
     try:
         sc = parse_scenario(data)
@@ -29,6 +35,15 @@ def analyze(data: dict) -> dict:
         verdict = "NO SAFE REPLAY"
         message = (f"No authorized schedule keeps every timeline at or above zero. "
                    f"The closest option reaches {fmt(rep.worst)}.")
+
+    # Attach outside_window_labels to each baseline timeline dict so the
+    # browser can name the excluded deposits without doing any money math.
+    baseline_dicts = []
+    for tl in base:
+        d = tl.to_dict()
+        d["outside_window_labels"] = _outside_window_labels(tl, sc)
+        baseline_dicts.append(d)
+
     return {
         "ok": True,
         "version": VERSION,
@@ -36,7 +51,7 @@ def analyze(data: dict) -> dict:
         "horizon": sc.horizon,
         "ghost_delay": sc.ghost_delay,
         "start": sc.start_cents,
-        "baseline": [t.to_dict() for t in base],
+        "baseline": baseline_dicts,
         "worst_before": worst_before,
         "replay": rep.to_dict(),
         "verdict": verdict,

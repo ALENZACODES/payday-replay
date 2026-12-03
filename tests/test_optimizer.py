@@ -44,8 +44,9 @@ def test_infeasible_closest_tie_break_by_fewest_changes():
         {"id": "a", "label": "A", "amount": "-10", "day": 2, "kind": "flexible", "alt_day": 14},
     ]
     r = replay(base(rows, start="0"))
-    # Moving A shifts the low by $10 but balance is still negative at day 1 (rent).
-    # The no-move schedule has the same worst (-200) as moving A (-200), so fewest changes wins.
+    # No-move schedule: rent on day 1 (-$200), A on day 2 (-$210). Worst = -$210.
+    # Moving A to day 14: rent on day 1 (-$200), A on day 14 (-$210). Worst = -$210.
+    # Both reach -$210; fewest changes (no moves) wins.
     assert not r.feasible
     assert r.moves == ()
 

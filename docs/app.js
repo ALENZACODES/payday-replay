@@ -75,7 +75,7 @@ async function loadPython() {
   const py = await loadPyodide({ indexURL: PYODIDE });
   py.FS.mkdirTree("/home/pyodide/payday");
   for (const f of PY_FILES) {
-    const src = await (await fetch(`py/${f}?v=1`)).text();
+    const src = await (await fetch(`py/${f}?v=2`)).text();
     py.FS.writeFile(`/home/pyodide/payday/${f}`, src);
   }
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/payday')");
@@ -217,6 +217,19 @@ function renderResult() {
   $("s-end").querySelector("b").textContent = money(on.ending);
   $("s-end").querySelector("b").className = "";
   const v = $("verdict"), moves = $("moves"), proof = $("proof");
+
+  // Outside-window note (req 2.5): name any deposit the ghost delay pushed past the horizon.
+  const owNote = $("outside-window-note");
+  const owLabels = ghost ? (ghost.outside_window_labels || []) : [];
+  if (owLabels.length > 0) {
+    const names = owLabels.map((l) => `"${l}"`).join(", ");
+    const plural = owLabels.length === 1 ? "deposit was" : "deposits were";
+    owNote.textContent = `\u26A0 Ghost timeline: ${names} ${plural} delayed past day ${r.horizon} and left out.`;
+    owNote.classList.remove("hidden");
+  } else {
+    owNote.classList.add("hidden");
+  }
+
   if (state.mode !== "replay") {
     const short = r.worst_before < 0;
     v.textContent = short ? "SHORTFALL AHEAD" : "LOOKING SAFE";
