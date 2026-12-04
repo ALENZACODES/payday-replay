@@ -25,6 +25,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ALENZACODES/payday-replay-crew
+          # Pinned to the Crew commit that copied this engine (Build 14). The Crew repo's own CI pins this
+          # repository to 38ccd21 in the same way, so both checks compare the same two fixed versions.
+          ref: efceab8e367f73066b8130a8295c576d158b2307
           path: payday-replay-crew
       - uses: actions/setup-python@v5
         with:

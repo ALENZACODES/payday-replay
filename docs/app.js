@@ -534,14 +534,18 @@ function renderResult() {
   const sf = r.shortfall;
   const sfBox = $("shortfall");
   if (sf && !rep.feasible) {
-    const cushion = money(sf.buffer);
+    // With no cushion the line is "below zero"; with one it names the cushion.
+    const line = sf.buffer > 0 ? `your ${esc(money(sf.buffer))} cushion` : "zero";
+    const head = sf.buffer > 0
+      ? `With a ${esc(money(sf.buffer))} cushion, no schedule you allow stays at or above it. The closest option:`
+      : "No schedule you allow stays at or above zero. The closest option:";
     sfBox.innerHTML =
-      `<p class="sf-head">Under your ${esc(cushion)} cushion, no schedule you allow stays safe. The closest option:</p>` +
+      `<p class="sf-head">${head}</p>` +
       `<ul class="sf-list">` +
       `<li>Lowest achievable balance: <b>${esc(money(sf.lowest))}</b></li>` +
-      `<li>First day below your cushion: <b>day ${esc(dd(sf.first_day))}</b></li>` +
-      `<li>Days below your cushion: <b>${esc(sf.days)} day${sf.days === 1 ? "" : "s"}</b></li>` +
-      `<li>Extra cash needed at the start of the month to stay at or above the cushion: <b>${esc(money(sf.cash_needed))}</b></li>` +
+      `<li>First day below ${line}: <b>day ${esc(dd(sf.first_day))}</b></li>` +
+      `<li>Days below ${line}: <b>${esc(sf.days)} day${sf.days === 1 ? "" : "s"}</b></li>` +
+      `<li>Extra cash needed at the start of the month to stay at or above ${sf.buffer > 0 ? "the cushion" : "zero"}: <b>${esc(money(sf.cash_needed))}</b></li>` +
       `</ul>` +
       `<p class="sf-note">Informational only, under these assumptions. Not advice.</p>`;
     sfBox.classList.remove("hidden");
@@ -728,7 +732,7 @@ function setupEvidence() {
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
-        `(${j.code[2]} percent) and ${j.tests[0].toLocaleString()} of ${j.tests[1].toLocaleString()} lines of tests (${j.tests[2]} percent). The first 12 tasks, the sound, IMPORT BILLS and the later fixes were made outside Kiro.`;
+        `(${j.code[2]} percent) and ${j.tests[0].toLocaleString()} of ${j.tests[1].toLocaleString()} lines of tests (${j.tests[2]} percent). The first 12 tasks, the sound, IMPORT BILLS and the fixes between sessions were made outside Kiro.`;
     } catch { /* keep the plain sentence */ }
   });
   $("evidence-close").addEventListener("click", () => dlg.close());
