@@ -65,6 +65,27 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 4. Python in the browser. Judges can run it with a link; there is no server to pay for.
 5. Deposits never move in the optimizer. The optimizer enumerates schedules over flexible expenses only. Delayable deposits shift in Ghost Mode (the Engine adds the ghost delay to their posting day), but no replay schedule ever changes a deposit's day.
 6. Strict dollar parsing. Only plain amounts are accepted (optional sign, optional leading $, correct thousands grouping, up to two decimal places). Scientific notation, misplaced commas and embedded symbols are rejected. Any single amount above $10,000,000.00 is also rejected to stay within JavaScript's safe integer range.
+7. The buffer is one number, `min_buffer`, carried as `buffer_cents` on the scenario. "Safe" means worst balance at or above the buffer, so the whole feasibility test is one comparison changed from `>= 0` to `>= buffer_cents`. With the default buffer of 0 the comparison is identical to before, so every existing result is byte for byte unchanged. The buffer is saved only when it is not 0, so old save files stay byte-identical.
+8. The stress test is a read-only loop over delays 0 to 5. It builds a throwaway copy of the scenario with the ghost delay set to each value and calls the same `replay`, so there is one code path for money math and the user's scenario is never mutated.
+
+## Payday stress test
+
+`api.stress_test(data)` validates the scenario once, then for each delay in 0..5 it makes a copy of the scenario with `ghost_delay` set to that delay (delay 0 means the on time timeline only) and runs `optimizer.replay` on the copy. Each row carries `delay`, `safe` (the replay is feasible against the buffer), `changes`, `worst`, `moves` (labels only) and `outside_window_labels` (deposits the delay pushed past the horizon, named). `max_survivable_delay` is the largest `d` such that rows 0..d are all safe, or `null` when delay 0 is not safe. The loop never touches the input scenario; it reads values and constructs new `Scenario` copies. Income marked not delayable never shifts, because the engine already honors the `delayable` flag when it applies a delay.
+
+`api.run_stress(text)` is the browser wrapper: JSON in, JSON text out, never raises, same shape as `api.run`.
+
+Validates: Requirements 8.1 to 8.7.
+
+## Minimum cash buffer
+
+`model.parse_scenario` reads `min_buffer` (dollars) with the same `to_cents` grammar as `start_balance`, requires 0 to 1000.00, defaults to 0, and stores it as `buffer_cents` on the `Scenario`. `optimizer.replay` compares each schedule's worst balance against `sc.buffer_cents` instead of 0 when deciding feasibility and when counting days below the line; with a buffer of 0 the comparison and the day counts are identical to before.
+
+When no schedule is feasible, `api.analyze` adds a `shortfall` dict for the closest option: `lowest` (the closest option's worst balance across the timelines on screen), `first_day` (the first day its balance drops below the buffer on any on-screen timeline), `days` (days below the buffer on its worst timeline), `cash_needed` (`buffer_cents - lowest`, never negative) and `buffer` (the buffer in cents). The message names the buffer. The shortfall text is informational and names no borrowing product.
+
+The save file round-trips `min_buffer`, written only when it is not 0 so files saved before this change stay byte-identical.
+
+Validates: Requirements 9.1 to 9.5.
+
 
 ## Correctness properties
 

@@ -1,0 +1,327 @@
+FFFFFFFFFFFF....FF.FFFFFFFFFFFFF.                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_demo_month_stress_matches_spec ______________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_demo_month_stress_matches_spec(sample):
+>       out = api.stress_test(sample)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:83: AttributeError
+____________________ test_demo_month_stress_matches_oracle _____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_demo_month_stress_matches_oracle(sample):
+        sc = parse_scenario(sample)
+        rows, msd = oracle_stress(sc)
+>       out = api.stress_test(sample)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:100: AttributeError
+_________________ test_fixed_income_only_all_delays_identical __________________
+
+    def test_fixed_income_only_all_delays_identical():
+        scenario = {
+            "name": "No delayable deposit",
+            "start_balance": "500.00",
+            "horizon_days": 30,
+            "transactions": [
+                {"id": "pay", "label": "Fixed pay", "amount": "600.00", "day": 10,
+                 "kind": "income", "delayable": False},
+                {"id": "rent", "label": "Rent", "amount": "-300.00", "day": 2, "kind": "fixed"},
+                {"id": "food", "label": "Groceries", "amount": "-120.00", "day": 15, "kind": "fixed"},
+            ],
+        }
+>       out = api.stress_test(scenario)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:126: AttributeError
+____________ test_fixture_stress_matches_oracle[multiple-paychecks] ____________
+
+name = 'multiple-paychecks'
+
+    @pytest.mark.parametrize("name", ["multiple-paychecks", "deposit-outside-window"])
+    def test_fixture_stress_matches_oracle(name):
+        data = json.loads((FIX / f"{name}.json").read_text())
+        scenario = _scenario(data)
+        sc = parse_scenario(scenario)
+        rows, msd = oracle_stress(sc)
+>       out = api.stress_test(scenario)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:145: AttributeError
+__________ test_fixture_stress_matches_oracle[deposit-outside-window] __________
+
+name = 'deposit-outside-window'
+
+    @pytest.mark.parametrize("name", ["multiple-paychecks", "deposit-outside-window"])
+    def test_fixture_stress_matches_oracle(name):
+        data = json.loads((FIX / f"{name}.json").read_text())
+        scenario = _scenario(data)
+        sc = parse_scenario(scenario)
+        rows, msd = oracle_stress(sc)
+>       out = api.stress_test(scenario)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:145: AttributeError
+______________ test_deposit_outside_window_lists_left_out_deposit ______________
+
+    def test_deposit_outside_window_lists_left_out_deposit():
+        data = json.loads((FIX / "deposit-outside-window.json").read_text())
+>       out = api.stress_test(_scenario(data))
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:160: AttributeError
+____________________ test_delay_zero_unsafe_gives_null_max _____________________
+
+    def test_delay_zero_unsafe_gives_null_max():
+        scenario = {
+            "name": "Short on time",
+            "start_balance": "100.00",
+            "horizon_days": 30,
+            "transactions": [
+                {"id": "rent", "label": "Rent", "amount": "-400.00", "day": 2, "kind": "fixed"},
+                {"id": "pay", "label": "Paycheck", "amount": "600.00", "day": 10,
+                 "kind": "income", "delayable": True},
+            ],
+        }
+>       out = api.stress_test(scenario)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:180: AttributeError
+__________________________ test_stress_honours_buffer __________________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_stress_honours_buffer(sample):
+        sc = parse_scenario({**sample, "min_buffer": "100.00"})
+>       rows, expected_msd = oracle_stress(sc, buffer=sc.buffer_cents)
+E       AttributeError: 'Scenario' object has no attribute 'buffer_cents'
+
+tests/test_stress.py:190: AttributeError
+______________________ test_stress_does_not_mutate_input _______________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_stress_does_not_mutate_input(sample):
+        before = json.dumps(sample, sort_keys=True)
+>       api.stress_test(sample)
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:205: AttributeError
+______________________ test_run_stress_returns_json_text _______________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_run_stress_returns_json_text(sample):
+>       text = api.run_stress(json.dumps(sample))
+E       AttributeError: module 'api' has no attribute 'run_stress'
+
+tests/test_stress.py:212: AttributeError
+_______________________ test_run_stress_bad_json_is_safe _______________________
+
+    def test_run_stress_bad_json_is_safe():
+>       out = json.loads(api.run_stress("{not json"))
+E       AttributeError: module 'api' has no attribute 'run_stress'
+
+tests/test_stress.py:219: AttributeError
+_______________ test_stress_test_invalid_scenario_returns_errors _______________
+
+    def test_stress_test_invalid_scenario_returns_errors():
+>       out = api.stress_test({"transactions": [{"label": "", "amount": "x", "day": 99}]})
+E       AttributeError: module 'api' has no attribute 'stress_test'
+
+tests/test_stress.py:225: AttributeError
+____________________ test_demo_buffer_100_is_no_safe_replay ____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_demo_buffer_100_is_no_safe_replay(sample):
+        out = api.analyze({**sample, "ghost_delay_days": 2, "min_buffer": "100.00"})
+>       assert out["verdict"] == "NO SAFE REPLAY"
+E       AssertionError: assert 'REPLAY CLEAR' == 'NO SAFE REPLAY'
+E         
+E         - NO SAFE REPLAY
+E         + REPLAY CLEAR
+
+tests/test_buffer.py:53: AssertionError
+________________________ test_shortfall_fields_present _________________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_shortfall_fields_present(sample):
+        out = api.analyze({**sample, "ghost_delay_days": 2, "min_buffer": "100.00"})
+>       sf = out["shortfall"]
+E       KeyError: 'shortfall'
+
+tests/test_buffer.py:64: KeyError
+_________________________ test_buffer_named_in_message _________________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_buffer_named_in_message(sample):
+        out = api.analyze({**sample, "ghost_delay_days": 2, "min_buffer": "100.00"})
+>       assert "100.00" in out["message"]
+E       AssertionError: assert '100.00' in '2 authorized changes lift the worst balance from -$130.00 to $65.00.'
+
+tests/test_buffer.py:83: AssertionError
+____________________ test_buffer_validation_rejects[-5.00] _____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = '-5.00'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+___________________ test_buffer_validation_rejects[1000.01] ____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = '1000.01'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+_____________________ test_buffer_validation_rejects[5000] _____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = '5000'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+____________________ test_buffer_validation_rejects[12.345] ____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = '12.345'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+_____________________ test_buffer_validation_rejects[abc] ______________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = 'abc'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+_____________________ test_buffer_validation_rejects[$1,0] _____________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+bad = '$1,0'
+
+    @pytest.mark.parametrize("bad", ["-5.00", "1000.01", "5000", "12.345", "abc", "$1,0"])
+    def test_buffer_validation_rejects(sample, bad):
+        out = api.analyze({**sample, "min_buffer": bad})
+>       assert out["ok"] is False
+E       assert True is False
+
+tests/test_buffer.py:91: AssertionError
+_________________ test_buffer_validation_messages_are_readable _________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_buffer_validation_messages_are_readable(sample):
+        out = api.analyze({**sample, "min_buffer": "-5.00"})
+>       assert any("buffer" in e.lower() or "cushion" in e.lower() for e in out["errors"])
+E       KeyError: 'errors'
+
+tests/test_buffer.py:100: KeyError
+_________________________ test_buffer_parsed_as_cents __________________________
+
+    def test_buffer_parsed_as_cents():
+        sc = parse_scenario({"start_balance": "0", "min_buffer": "25.00",
+                             "transactions": [{"label": "x", "amount": "-1.00", "day": 1, "kind": "fixed"}]})
+>       assert sc.buffer_cents == 2500
+E       AttributeError: 'Scenario' object has no attribute 'buffer_cents'
+
+tests/test_buffer.py:106: AttributeError
+___________________________ test_buffer_default_zero ___________________________
+
+    def test_buffer_default_zero():
+        sc = parse_scenario({"start_balance": "0",
+                             "transactions": [{"label": "x", "amount": "-1.00", "day": 1, "kind": "fixed"}]})
+>       assert sc.buffer_cents == 0
+E       AttributeError: 'Scenario' object has no attribute 'buffer_cents'
+
+tests/test_buffer.py:112: AttributeError
+__________________________ test_buffer_upper_bound_ok __________________________
+
+    def test_buffer_upper_bound_ok():
+        sc = parse_scenario({"start_balance": "0", "min_buffer": "1000.00",
+                             "transactions": [{"label": "x", "amount": "-1.00", "day": 1, "kind": "fixed"}]})
+>       assert sc.buffer_cents == 100000
+E       AttributeError: 'Scenario' object has no attribute 'buffer_cents'
+
+tests/test_buffer.py:118: AttributeError
+_______________________ test_buffer_above_bound_rejected _______________________
+
+    def test_buffer_above_bound_rejected():
+>       with pytest.raises(ValidationError):
+E       Failed: DID NOT RAISE <class 'model.ValidationError'>
+
+tests/test_buffer.py:122: Failed
+_______________________ test_buffer_round_trips_in_save ________________________
+
+sample = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}
+
+    def test_buffer_round_trips_in_save(sample):
+        loaded = api.load_save(json.dumps({**sample, "min_buffer": "50.00"}))
+        assert loaded["ok"] is True
+>       assert loaded["scenario"].get("min_buffer") == "50.00"
+E       AssertionError: assert None == '50.00'
+E        +  where None = <built-in method get of dict object at 0x7f13432c14c0>('min_buffer')
+E        +    where <built-in method get of dict object at 0x7f13432c14c0> = {'ghost_delay_days': 2, 'horizon_days': 30, 'name': 'Student month', 'start_balance': '540.00', ...}.get
+
+tests/test_buffer.py:132: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_stress.py::test_demo_month_stress_matches_spec - AttributeE...
+FAILED tests/test_stress.py::test_demo_month_stress_matches_oracle - Attribut...
+FAILED tests/test_stress.py::test_fixed_income_only_all_delays_identical - At...
+FAILED tests/test_stress.py::test_fixture_stress_matches_oracle[multiple-paychecks]
+FAILED tests/test_stress.py::test_fixture_stress_matches_oracle[deposit-outside-window]
+FAILED tests/test_stress.py::test_deposit_outside_window_lists_left_out_deposit
+FAILED tests/test_stress.py::test_delay_zero_unsafe_gives_null_max - Attribut...
+FAILED tests/test_stress.py::test_stress_honours_buffer - AttributeError: 'Sc...
+FAILED tests/test_stress.py::test_stress_does_not_mutate_input - AttributeErr...
+FAILED tests/test_stress.py::test_run_stress_returns_json_text - AttributeErr...
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+FAILED tests/test_buffer.py::test_demo_buffer_100_is_no_safe_replay - Asserti...
+FAILED tests/test_buffer.py::test_shortfall_fields_present - KeyError: 'short...
+FAILED tests/test_buffer.py::test_buffer_named_in_message - AssertionError: a...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[-5.00] - assert T...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[1000.01] - assert...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[5000] - assert Tr...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[12.345] - assert ...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[abc] - assert Tru...
+FAILED tests/test_buffer.py::test_buffer_validation_rejects[$1,0] - assert Tr...
+FAILED tests/test_buffer.py::test_buffer_validation_messages_are_readable - K...
+FAILED tests/test_buffer.py::test_buffer_parsed_as_cents - AttributeError: 'S...
+FAILED tests/test_buffer.py::test_buffer_default_zero - AttributeError: 'Scen...
+FAILED tests/test_buffer.py::test_buffer_upper_bound_ok - AttributeError: 'Sc...
+FAILED tests/test_buffer.py::test_buffer_above_bound_rejected - Failed: DID N...
+FAILED tests/test_buffer.py::test_buffer_round_trips_in_save - AssertionError...
+27 failed, 6 passed in 0.20s

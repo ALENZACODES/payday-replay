@@ -121,6 +121,41 @@ def main():
         page.click("[data-delay='0']")
         assert text("#s-ghost b") == "--"
         assert not errors, errors
+
+        # --- payday stress test row (Requirement 8) ---
+        tags = page.evaluate("[...document.querySelectorAll('#stress-btns .st-tag')].map(e => e.textContent)")
+        assert tags == ["SAFE", "SAFE", "SAFE", "SHORT", "SHORT", "SHORT"], tags
+        assert "Maximum survivable delay: 2 days" == text("#stress-max"), text("#stress-max")
+        # each result button carries an aria-label stating delay, safe/short, moves and worst balance
+        a0 = page.get_attribute("#stress-btns .stress-btn[data-delay='0']", "aria-label")
+        assert "on time" in a0 and "safe" in a0 and "move" in a0 and "$15.00" in a0, a0
+        # clicking +3 sets the Ghost delay to 3 and runs Replay for it
+        page.click("#stress-btns .stress-btn[data-delay='3']")
+        page.wait_for_timeout(300)
+        assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
+        assert page.get_attribute("[data-delay='3']", "aria-pressed") == "true", "ghost delay followed the stress click"
+        # with a $100 cushion at +2 the explanation shows extra cash needed $35.00
+        page.click("#btn-rewind")
+        page.click("[data-delay='2']")
+        page.select_option("#buffer", "100.00")
+        page.wait_for_timeout(400)
+        page.click("#btn-replay")
+        page.wait_for_timeout(300)
+        assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
+        sf = page.inner_text("#shortfall")
+        assert "$35.00" in sf, sf
+        assert "$65.00" in sf, sf  # lowest achievable balance
+        assert "Not advice" in sf, sf
+        for word in ("loan", "borrow", "credit", "overdraft"):
+            assert word not in sf.lower(), f"shortfall text contains {word!r}: {sf}"
+        # the $100 cushion lowers the maximum survivable delay
+        assert text("#stress-max") == "Maximum survivable delay: 0 days", text("#stress-max")
+        # reset for the checks that follow
+        page.select_option("#buffer", "0.00")
+        page.click("#btn-rewind")
+        page.click("[data-delay='0']")
+        print("Payday stress test: SAFE SAFE SAFE SHORT SHORT SHORT, max 2 days; +3 is NO SAFE REPLAY; $100 cushion at +2 needs $35.00 more")
+
         print("smoke test passed:", url, "python", page.evaluate("window.__paydayPython"))
 
         # --- save-file round-trip (req 5.2) ---
@@ -379,7 +414,7 @@ def main():
         sm.close()
 
         # Mouse start must not show the skip link over the logo; keyboard start still lands on it
-        for w, h in ((1440, 900), (390, 844)):
+        for w, h in ((1440, 900), (390, 844), (320, 568)):
             mp = b.new_page(viewport={"width": w, "height": h})
             mp.goto(url + "#fast")
             mp.click("#start", timeout=120000)
@@ -387,6 +422,12 @@ def main():
             top = mp.evaluate("document.getElementById('skip').getBoundingClientRect().top")
             assert top < 0, f"skip link is on screen after a mouse start at {w}px (top={top})"
             assert mp.evaluate("document.activeElement.tagName") == "H1", mp.evaluate("document.activeElement.tagName")
+            if w in (320, 390):
+                # the stress row must fit with no horizontal scroll
+                assert mp.evaluate("document.documentElement.scrollWidth") <= w, f"horizontal scroll at {w}px"
+                assert mp.evaluate("document.querySelectorAll('#stress-btns .stress-btn').length") == 6
+                row_over = mp.evaluate("(() => { const r = document.getElementById('stress-btns'); return r.scrollWidth > r.clientWidth + 1; })()")
+                assert not row_over, f"the stress row overflows at {w}px"
             if w == 390:
                 y = mp.evaluate("document.getElementById('btn-replay').getBoundingClientRect().top + scrollY")
                 assert y < 1200, f"REPLAY is {y:.0f}px down at 390 wide; the Timeline should come before the register"

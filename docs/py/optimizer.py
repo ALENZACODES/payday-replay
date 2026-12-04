@@ -46,6 +46,7 @@ def rank_key(sc: Scenario, moves: dict, tls) -> tuple:
 
 
 def replay(sc: Scenario) -> Replay:
+    buffer = sc.buffer_cents
     best_ok = best_any = None
     checked = feasible = 0
     for moves in schedules(sc):
@@ -53,13 +54,13 @@ def replay(sc: Scenario) -> Replay:
         tls = timelines(sc, moves)
         worst = min(t.worst for t in tls)
         entry = (rank_key(sc, moves, tls), moves, tls, worst)
-        if worst >= 0:
+        if worst >= buffer:
             feasible += 1
             if best_ok is None or entry[0] < best_ok[0]:
                 best_ok = entry
-        # closest option when nothing works: highest worst, then fewest days below zero
-        # (most on any one timeline, then the total), then fewest changes
-        short = [t.shortfall_days for t in tls]
+        # closest option when nothing works: highest worst, then fewest days below
+        # the buffer (most on any one timeline, then the total), then fewest changes
+        short = [sum(1 for lo in t.lows if lo < buffer) for t in tls]
         k_any = (-worst, max(short), sum(short), len(moves), entry[0][2], entry[0][3])
         if best_any is None or k_any < best_any[0]:
             best_any = (k_any, moves, tls, worst)

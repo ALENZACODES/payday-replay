@@ -11,12 +11,12 @@ import { setupBills } from "./bills.js?v=13";
 import { replayShortNote, dailyRows } from "./rules.js?v=13";
 const audio = createAudio();
 const sfx = audio.fx;
-const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
 
 // A month counts as worked on when the user has edited it, changed the Ghost Mode delay or pressed REPLAY
 // since it was loaded or saved. Loading the sample, a starter month or a save over a month like that asks
 // first, so nothing is lost by accident.
-const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, sc.ghost_delay_days, sc.transactions]);
+const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, sc.ghost_delay_days, sc.min_buffer || "0.00", sc.transactions]);
 const isDirty = () => !!state.scenario && (state.played || state.baseline === null || fingerprint(state.scenario) !== state.baseline);
 function confirmReplace(what) {
   if (!isDirty()) return Promise.resolve(true);
@@ -222,6 +222,8 @@ function renderRegister() {
   $("scenario-name").textContent = sc.name;
   $("start-bal").value = sc.start_balance;
   $("horizon").value = sc.horizon_days;
+  // Safety cushion: default $0 when the scenario carries no buffer.
+  $("buffer").value = sc.min_buffer || "0.00";
   const order = rowOrder();
   $("rows").innerHTML = order.map(([t, i], pos) => rowHtml(t, i, pos)).join("");
   markMoves();
@@ -491,6 +493,7 @@ function renderResult() {
       ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
       : "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.";
     moves.innerHTML = ""; proof.textContent = "";
+    $("shortfall").classList.add("hidden"); $("shortfall").innerHTML = "";
     return;
   }
 
@@ -507,6 +510,27 @@ function renderResult() {
     `${rep.schedules_checked.toLocaleString("en-CA")} permitted schedule${rep.schedules_checked === 1 ? "" : "s"} checked.${feasNote} ` +
     `${rep.changes} authorized change${rep.changes === 1 ? "" : "s"}.` +
     (sameEnd ? " Same ending balance." : "") + shortNote;
+
+  // Buffer shortfall explanation: shown only when a cushion is set and no safe
+  // replay exists. Informational, under the model's assumptions, never advice.
+  const sf = r.shortfall;
+  const sfBox = $("shortfall");
+  if (sf && !rep.feasible) {
+    const cushion = money(sf.buffer);
+    sfBox.innerHTML =
+      `<p class="sf-head">Under your ${esc(cushion)} cushion, no schedule you allow stays safe. The closest option:</p>` +
+      `<ul class="sf-list">` +
+      `<li>Lowest achievable balance: <b>${esc(money(sf.lowest))}</b></li>` +
+      `<li>First day below your cushion: <b>day ${esc(dd(sf.first_day))}</b></li>` +
+      `<li>Days below your cushion: <b>${esc(sf.days)} day${sf.days === 1 ? "" : "s"}</b></li>` +
+      `<li>Extra cash needed at the start of the month to stay at or above the cushion: <b>${esc(money(sf.cash_needed))}</b></li>` +
+      `</ul>` +
+      `<p class="sf-note">Informational only, under these assumptions. Not advice.</p>`;
+    sfBox.classList.remove("hidden");
+  } else {
+    sfBox.innerHTML = "";
+    sfBox.classList.add("hidden");
+  }
 }
 
 // Item 7 + item 20: clear result panel when invalid
@@ -521,11 +545,15 @@ function clearResult() {
   $("message").textContent = why;
   $("moves").innerHTML = "";
   $("proof").textContent = "";
+  $("shortfall").innerHTML = ""; $("shortfall").classList.add("hidden");
   $("outside-window-note").classList.add("hidden");
   $("chart").innerHTML = "";
   const note = document.createElement("p"); note.className = "chart-empty"; note.textContent = why;
   $("chart").appendChild(note);
   $("legend").innerHTML = "";
+  if ($("stress-btns")) $("stress-btns").innerHTML = "";
+  if ($("stress-max")) $("stress-max").textContent = "";
+  state.stress = null;
   renderDaily();
   setScore("s-on", null); setScore("s-ghost", null); setScore("s-replay", null);
   markBalances();
@@ -542,12 +570,46 @@ function refresh(quiet = false) {
     clearResult();
     return false;
   }
-  renderChart(); renderDaily(); renderResult(); ensureOrder(); markMoves(); markBalances(); saveSlot();
+  renderChart(); renderDaily(); renderResult(); ensureOrder(); markMoves(); markBalances(); renderStress(); saveSlot();
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();
   wasNeg = neg;
   return true;
+}
+
+// ---------- payday stress test row (Requirement 8) ----------
+// All money math is in Python; this only formats what stress_test returns.
+function renderStress() {
+  const btns = $("stress-btns");
+  const maxLine = $("stress-max");
+  if (!state.valid || !state.scenario) {
+    btns.innerHTML = ""; maxLine.textContent = ""; state.stress = null; return;
+  }
+  let out;
+  try { out = JSON.parse(state.api.run_stress(JSON.stringify(state.scenario))); }
+  catch { btns.innerHTML = ""; maxLine.textContent = ""; state.stress = null; return; }
+  if (!out.ok) { btns.innerHTML = ""; maxLine.textContent = ""; state.stress = null; return; }
+  state.stress = out;
+  const current = state.scenario.ghost_delay_days;
+  btns.innerHTML = out.rows.map((row) => {
+    const tag = row.safe ? "SAFE" : "SHORT";
+    const changes = `${row.changes} move${row.changes === 1 ? "" : "s"}`;
+    const worst = money(row.worst);
+    const label = `Paycheck ${row.delay === 0 ? "on time" : row.delay + " day" + (row.delay === 1 ? "" : "s") + " late"}: `
+      + `${row.safe ? "safe" : "short"}, ${changes}, worst balance ${worst}`;
+    return `<button type="button" class="stress-btn ${row.safe ? "safe" : "short"}" data-delay="${row.delay}"`
+      + ` aria-pressed="${row.delay === current}" aria-label="${esc(label)}">`
+      + `<span class="st-d">+${row.delay}</span>`
+      + `<span class="st-tag">${tag}</span>`
+      + `<span class="st-moves">${row.changes} mv</span>`
+      + `<span class="st-worst">${worst}</span>`
+      + `</button>`;
+  }).join("");
+  const msd = out.max_survivable_delay;
+  maxLine.textContent = msd === null
+    ? "Maximum survivable delay: not safe even on time"
+    : `Maximum survivable delay: ${msd} day${msd === 1 ? "" : "s"}`;
 }
 
 // ---------- ghost delay buttons — built once, updated with aria-pressed (item 9) ----------
@@ -753,6 +815,13 @@ async function main() {
   });
   $("start-bal").addEventListener("change", (e) => { state.scenario.start_balance = e.target.value; state.mode = "original"; refresh(); });
   $("horizon").addEventListener("change", (e) => { state.scenario.horizon_days = Number(e.target.value); state.mode = "original"; refresh(); });
+  $("buffer").addEventListener("change", (e) => {
+    // A $0 cushion is the default; keep it off the scenario so saves stay byte-identical.
+    const v = e.target.value;
+    if (v === "0.00" || v === "0") delete state.scenario.min_buffer;
+    else state.scenario.min_buffer = v;
+    state.mode = "original"; refresh();
+  });
   $("btn-add").addEventListener("click", () => {
     const n = state.scenario.transactions.length;
     const newId = `e${Date.now()}`;
@@ -771,6 +840,22 @@ async function main() {
     clearTimeout(editTimer); // Item 6: cancel pending edit timer
     state.scenario.ghost_delay_days = Number(d); state.mode = "original";
     renderDelay(); refresh(); Number(d) > 0 ? sfx.ghost() : sfx.blip();
+  });
+  // Clicking a stress result sets the Ghost delay to that value and runs Replay for it.
+  $("stress-btns").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const d = btn.dataset.delay;
+    if (d === undefined) return;
+    clearTimeout(editTimer);
+    hideSteps(true);
+    state.scenario.ghost_delay_days = Number(d);
+    state.played = true;
+    state.mode = "replay";
+    renderDelay();
+    if (!refresh()) { state.mode = "original"; return; }
+    state.result.replay.feasible ? sfx.clear() : sfx.bad();
+    if (window.matchMedia("(max-width: 700px)").matches) $("result").scrollIntoView({ block: "center" });
   });
   $("btn-replay").addEventListener("click", () => {
     clearTimeout(editTimer); // Item 6: cancel pending edit timer

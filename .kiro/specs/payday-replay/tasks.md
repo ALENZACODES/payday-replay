@@ -246,3 +246,39 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
   - SAMPLE opens a menu of the demo month and the six worked scenarios (docs/scenarios.json, checked against tests/fixtures/scenarios).
   - Crew links and the two in-app evidence links pinned to tagged commits; build 13 in the footer, every file loaded with ?v=13.
 
+
+- [x] 57. Minimum cash buffer in the model
+  - `model.parse_scenario` reads `min_buffer` (dollars, same grammar as start_balance), 0 to 1000.00, default 0, stored as `buffer_cents` on `Scenario`. Readable errors for negative, above 1000, more than two decimals and text. With buffer 0 the parsed scenario is unchanged.
+  - _Requirements: 9.1_
+
+- [x] 58. Buffer in the optimizer
+  - `optimizer.replay` uses `sc.buffer_cents` for the feasible test and the day-below counts instead of 0. With buffer 0 every existing optimizer number is identical.
+  - _Requirements: 9.2, 9.3_
+
+- [x] 59. Shortfall explanation in the API
+  - When no schedule is feasible, `api.analyze` adds a `shortfall` dict ({lowest, first_day, days, cash_needed, buffer}) for the closest option and puts the buffer in the message. The text names no loan, credit, overdraft or borrowing product.
+  - _Requirements: 9.4, 9.5_
+
+- [x] 60. Buffer round-trips in save files
+  - `scenario_to_dict` writes `min_buffer` only when it is not 0, so old saves stay byte-identical, and a loaded buffer comes back on re-run.
+  - _Requirements: 9.1, 5.1, 5.2_
+
+- [x] 61. Payday stress test engine call
+  - `api.stress_test(data)` evaluates delays 0 to 5 in one call, returning one row per delay (delay, safe, changes, worst, move labels, deposits left out) and `max_survivable_delay`. It honors the buffer and the not-delayable flag and never changes the scenario.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7_
+
+- [x] 62. Stress test browser wrapper
+  - `api.run_stress(text)` returns JSON text, never raises, same style as `api.run`.
+  - _Requirements: 8.1_
+
+- [x] 63. Safety cushion control and stress row in the browser
+  - A "Safety cushion" select ($0, $25, $50, $100) next to Starting balance and Days re-runs analyze on change. A compact PAYDAY STRESS TEST row of six result buttons (+0 to +5) shows SAFE or SHORT, moves and worst balance, with a "Maximum survivable delay" line. Clicking a result sets the Ghost delay and runs Replay. Buttons carry aria-labels and aria-pressed; the row fits with no horizontal scroll at 320 px and 390 px. All money math is in Python.
+  - _Requirements: 8.1, 8.2, 8.3, 9.1, 6.3, 6.12_
+
+- [x] 64. NO SAFE REPLAY explanation in the browser
+  - On NO SAFE REPLAY the explanation shows as a short list (lowest achievable balance, first day below the cushion, days below the cushion, extra cash needed at the start of the month) plus "Informational only, under these assumptions. Not advice." It never suggests borrowing.
+  - _Requirements: 9.4, 9.5_
+
+- [x] 65. Smoke test for the cushion and stress row
+  - `scripts/smoke_test.py` checks the stress row shows SAFE SAFE SAFE SHORT SHORT SHORT and max 2 days for the demo month, clicking +3 shows NO SAFE REPLAY with the explanation, and the $100 cushion at +2 shows extra cash needed $35.00. axe reports 0 violations.
+  - _Requirements: 8.3, 9.4_

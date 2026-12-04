@@ -4,13 +4,14 @@ from __future__ import annotations
 import json
 
 from engine import row_balances, timelines
-from model import ValidationError, fmt, parse_scenario, to_cents
+from model import MAX_GHOST_DELAY, ValidationError, fmt, parse_scenario, to_cents
 from optimizer import replay
 
 VERSION = "1.0.0"
 _SAVE_FORMAT = "payday-replay-save"
 _SUPPORTED_VERSIONS = {1}
 _MAX_SAVE_BYTES = 200 * 1024  # 200 KB
+MAX_STRESS_DELAY = MAX_GHOST_DELAY  # evaluate ghost delays 0..5
 
 
 def _outside_window_labels(tl, sc) -> list[str]:
@@ -26,7 +27,9 @@ def analyze(data: dict) -> dict:
         return {"ok": False, "errors": e.errors}
     base = timelines(sc)
     rep = replay(sc)
+    buffer = sc.buffer_cents
     worst_before = min(t.worst for t in base)
+    shortfall = None
     if rep.feasible and not rep.moves:
         verdict = "CLEAR"
         message = "No shortfall in any timeline. Nothing needs to move."
@@ -37,7 +40,10 @@ def analyze(data: dict) -> dict:
                    f"{'lift' if n != 1 else 'lifts'} the worst balance from {fmt(worst_before)} to {fmt(rep.worst)}.")
     else:
         verdict = "NO SAFE REPLAY"
-        message = (f"No authorized schedule keeps every timeline at or above zero. "
+        if buffer > 0:
+            shortfall = _shortfall(rep, buffer)
+        line = f"at or above {fmt(buffer)}" if buffer > 0 else "at or above zero"
+        message = (f"No authorized schedule keeps every timeline {line}. "
                    f"The closest option reaches {fmt(rep.worst)}.")
 
     # Attach outside_window_labels to each baseline timeline dict so the
@@ -63,6 +69,35 @@ def analyze(data: dict) -> dict:
         "replay": rep.to_dict(),
         "verdict": verdict,
         "message": message,
+        **({"buffer": sc.buffer_cents} if sc.buffer_cents else {}),
+        **({"shortfall": shortfall} if shortfall is not None else {}),
+    }
+
+
+def _shortfall(rep, buffer: int) -> dict:
+    """Informational explanation of the closest option when no replay is safe.
+
+    All fields are plain numbers for the browser to format. It names no borrowing
+    product; the shortfall is simply how far the closest option falls below the
+    cushion and how much starting cash would close the gap under the model.
+    """
+    lowest = rep.worst
+    first_day = None
+    worst_days = 0
+    for tl in rep.timelines:
+        below_here = 0
+        for i, lo in enumerate(tl.lows, start=1):
+            if lo < buffer:
+                below_here += 1
+                if first_day is None or i < first_day:
+                    first_day = i
+        worst_days = max(worst_days, below_here)
+    return {
+        "lowest": lowest,
+        "first_day": first_day or 1,
+        "days": worst_days,
+        "cash_needed": max(0, buffer - lowest),
+        "buffer": buffer,
     }
 
 
@@ -86,8 +121,11 @@ def scenario_to_dict(sc) -> dict:
         if t.kind == "income":
             d["delayable"] = t.delayable
         txs.append(d)
-    return {"name": sc.name, "start_balance": _dollars(sc.start_cents), "horizon_days": sc.horizon,
-            "ghost_delay_days": sc.ghost_delay, "transactions": txs}
+    result = {"name": sc.name, "start_balance": _dollars(sc.start_cents), "horizon_days": sc.horizon,
+              "ghost_delay_days": sc.ghost_delay, "transactions": txs}
+    if sc.buffer_cents:
+        result["min_buffer"] = _dollars(sc.buffer_cents)
+    return result
 
 
 def load_save(text: str) -> dict:
@@ -156,7 +194,77 @@ def run_save(text: str) -> str:
         return json.dumps({"ok": False, "errors": [f"Unexpected error: {e}"]})
 
 
-def run(text: str) -> str:
+# ---------- payday stress test ----------
+
+def stress_test(data: dict) -> dict:
+    """Evaluate ghost delays 0..5 in one call. Never changes the input scenario.
+
+    Each row carries: delay, safe (an authorized schedule keeps every timeline at
+    or above the buffer), changes (the replay's choice), worst (cents), moves (the
+    labels of the chosen moves) and outside_window_labels (deposits the delay
+    pushed past the horizon). max_survivable_delay is the largest d such that every
+    delay 0..d is safe, or null when delay 0 is not safe. Income marked not
+    delayable never moves, because the engine honors the delayable flag.
+    """
+    from dataclasses import replace
+
+    try:
+        sc = parse_scenario(data)
+    except ValidationError as e:
+        return {"ok": False, "errors": e.errors}
+
+    by_id = {t.id: t for t in sc.transactions}
+    rows = []
+    for delay in range(MAX_STRESS_DELAY + 1):
+        # A throwaway copy with this delay; the user's scenario is never touched.
+        copy = replace(sc, ghost_delay=delay)
+        rep = replay(copy)
+        outside = []
+        seen = set()
+        for tl in rep.timelines:
+            for tid in tl.outside_window:
+                if tid in by_id and tid not in seen:
+                    seen.add(tid)
+                    outside.append(by_id[tid].label)
+        rows.append({
+            "delay": delay,
+            "safe": rep.feasible,
+            "changes": len(rep.moves),
+            "worst": rep.worst,
+            "moves": [m[1] for m in rep.moves],
+            "outside_window_labels": outside,
+        })
+
+    max_survivable = None
+    for row in rows:
+        if row["safe"]:
+            max_survivable = row["delay"]
+        else:
+            break
+
+    return {
+        "ok": True,
+        "version": VERSION,
+        "name": sc.name,
+        "buffer": sc.buffer_cents,
+        "rows": rows,
+        "max_survivable_delay": max_survivable,
+    }
+
+
+def run_stress(text: str) -> str:
+    """Browser-callable wrapper around stress_test; always returns JSON text."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return json.dumps({"ok": False, "errors": ["Scenario is not valid JSON"]})
+    try:
+        return json.dumps(stress_test(data))
+    except Exception as e:  # last line of defence for the browser
+        return json.dumps({"ok": False, "errors": [f"Unexpected error: {e}"]})
+
+
+def _run_analyze(text: str) -> str:
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
@@ -165,6 +273,10 @@ def run(text: str) -> str:
         return json.dumps(analyze(data))
     except Exception as e:  # last line of defence for the browser
         return json.dumps({"ok": False, "errors": [f"Unexpected error: {e}"]})
+
+
+def run(text: str) -> str:
+    return _run_analyze(text)
 
 
 # ---------- bill import ----------

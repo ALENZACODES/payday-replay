@@ -63,6 +63,13 @@
     <div class="row-fields">
       <label>Starting balance <input id="start-bal" inputmode="decimal" value="540.00"></label>
       <label>Days <input id="horizon" type="number" min="7" max="60" value="30"></label>
+      <label>Safety cushion
+        <select id="buffer" aria-label="Safety cushion: the lowest balance you want to stay above">
+          <option value="0.00">$0</option>
+          <option value="25.00">$25</option>
+          <option value="50.00">$50</option>
+          <option value="100.00">$100</option>
+        </select></label>
     </div>
     <p class="hint day-note">A day here is a day of your month. Day 1 is the first day, and the register runs to the Days number. Bills you import land on their due day of the month.</p>
     <div class="table-wrap">
@@ -83,6 +90,11 @@
         <span class="delay-label"><img src="assets/ghost.svg" width="22" height="22" alt=""> GHOST MODE</span>
         <div id="delay-btns" tabindex="-1"></div>
       </div>
+    </div>
+    <div class="stress" id="stress">
+      <span class="stress-label">PAYDAY STRESS TEST</span>
+      <div id="stress-btns" class="stress-btns" role="group" aria-label="Payday stress test: how late the paycheck can be"></div>
+      <p class="stress-max" id="stress-max" aria-live="polite"></p>
     </div>
     <ol class="steps" id="steps" aria-label="How to play in three steps">
       <li><b>1</b> Pick how late payday is</li>
@@ -121,6 +133,7 @@
       </div>
       <ul id="moves" class="moves"></ul>
       <p id="proof" class="proof"></p>
+      <div id="shortfall" class="shortfall hidden"></div>
     </div>
     <label class="slot"><input id="slot" type="checkbox"> Keep a save slot in this browser</label>
   </section>

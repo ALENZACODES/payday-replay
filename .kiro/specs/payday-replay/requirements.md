@@ -138,3 +138,29 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 21. THE Interface SHALL refuse a PDF of more than 30 pages with a message that gives its page count, and SHALL never read only part of a file without saying so. (Made outside Kiro.)
 22. THE Importer SHALL treat two payee names that differ only by common photo reading mix-ups (0 and O, 1, l and I, 5 and S, 8 and B, a dropped space) as one payee only WHEN the two never post in the same month. (Made outside Kiro.)
 
+## Requirement 8: Payday stress test
+
+**User Story:** As a user, I want to see at a glance how late my paycheck can be before my month breaks, so that I know how much slack I have.
+
+### Acceptance Criteria
+
+1. THE Engine SHALL evaluate ghost delays 0, 1, 2, 3, 4 and 5 in a single call and SHALL report one row per delay.
+2. WHEN it reports a delay's row THE Engine SHALL include: the delay in days; safe (true WHEN an authorized schedule keeps every timeline at or above the buffer); the number of authorized changes the replay chose; the worst achievable balance in cents; and the labels of the moves the replay chose.
+3. THE Engine SHALL report max_survivable_delay as the largest d such that every delay from 0 through d is safe, and SHALL report null WHEN delay 0 is not safe.
+4. WHEN the delay is 0 THE Engine SHALL evaluate only the on time timeline; WHEN the delay is greater than 0 it SHALL also evaluate the ghost timeline shifted by that delay.
+5. THE Engine SHALL never move an income marked not delayable, in any delay row.
+6. WHEN a delayed deposit lands past the last day THE Engine SHALL leave it out exactly as Ghost Mode already does, and THE row for that delay SHALL list the deposits left out.
+7. THE stress test SHALL never change the user's scenario; it reads the scenario and returns a new result.
+
+## Requirement 9: Minimum cash buffer
+
+**User Story:** As a user, I want to keep a small cushion instead of landing exactly on zero, so that a surprise does not push me negative.
+
+### Acceptance Criteria
+
+1. THE Scenario SHALL accept min_buffer in dollars, parsed with the same strict amount grammar as start_balance, between 0 and 1000.00, defaulting to 0 so that every current result stays identical.
+2. A timeline SHALL be safe WHEN its lowest balance is at or above the buffer.
+3. WHEN the buffer is 0 every existing test and reported number SHALL be unchanged.
+4. WHEN there is no safe replay THE API SHALL include a shortfall explanation for the closest option, giving: the lowest achievable balance; the first day the closest option's balance falls below the buffer on any timeline on screen; the number of days below the buffer on its worst timeline; and the additional cash needed at the start of the month to meet the buffer under the modeled assumptions (the buffer minus the lowest achievable balance, in cents).
+5. THE shortfall explanation SHALL be informational only and SHALL NOT recommend loans, credit, overdraft or any borrowing product.
+

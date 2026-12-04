@@ -167,3 +167,126 @@ exit codes: pytest=0 sample=0
 218 passed in 3.58s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=0 sample=0
+== 2026-12-04 03:24:11 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+12 failed, 252 passed in 6.51s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:24:41 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+27 failed, 258 passed in 6.28s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:24:57 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+27 failed, 258 passed in 6.40s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:25:07 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+26 failed, 259 passed in 6.24s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:25:20 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+18 failed, 267 passed in 6.10s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:25:29 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+16 failed, 269 passed in 6.06s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:25:44 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+16 failed, 269 passed in 5.92s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:26:01 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+36 failed, 249 passed in 5.65s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:26:16 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+14 failed, 271 passed in 5.83s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:26:30 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+14 failed, 271 passed in 5.89s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:26:40 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_run_stress_bad_json_is_safe - AttributeErro...
+FAILED tests/test_stress.py::test_stress_test_invalid_scenario_returns_errors
+13 failed, 272 passed in 5.92s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:26:50 EST  hook=financial-agent-save
+ERROR tests/test_stress.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!!
+6 errors in 0.43s
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/check_sample.py", line 8, in <module>
+    from api import analyze  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/api.py", line 200
+    def find_bills(text: str, kind: str = "csv", sign: str = "auto", date_format: str = "auto") -> dict:
+    ^^^
+IndentationError: expected an indented block after function definition on line 195
+exit codes: pytest=2 sample=1
+== 2026-12-04 03:27:02 EST  hook=financial-agent-save
+ERROR tests/test_stress.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!!
+6 errors in 0.38s
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/check_sample.py", line 8, in <module>
+    from api import analyze  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/api.py", line 199
+    def stress_test(data: dict) -> dict:
+    ^^^
+IndentationError: expected an indented block after function definition on line 195
+exit codes: pytest=2 sample=1
+== 2026-12-04 03:27:06 EST  hook=financial-agent-save
+ERROR tests/test_stress.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!!
+6 errors in 0.37s
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/check_sample.py", line 8, in <module>
+    from api import analyze  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/docs/py/api.py", line 199
+    def stress_test(data: dict) -> dict:
+    ^^^
+IndentationError: expected an indented block after function definition on line 195
+exit codes: pytest=2 sample=1
+== 2026-12-04 03:27:22 EST  hook=financial-agent-save
+FAILED tests/test_stress.py::test_stress_does_not_mutate_input - NameError: n...
+FAILED tests/test_stress.py::test_run_stress_returns_json_text - assert False...
+11 failed, 274 passed in 5.85s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:27:38 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_buffer.py::test_buffer_zero_matches_snapshot - AssertionErr...
+1 failed, 284 passed in 6.23s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:27:54 EST  hook=financial-agent-save
+........................................................................ [ 75%]
+.....................................................................    [100%]
+285 passed in 6.10s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0

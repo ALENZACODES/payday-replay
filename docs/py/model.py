@@ -15,6 +15,8 @@ MIN_HORIZON, MAX_HORIZON = 7, 60
 MAX_GHOST_DELAY = 5
 # $10,000,000.00 expressed in cents
 MAX_AMOUNT_CENTS = 1_000_000_000
+# The minimum cash buffer ("safety cushion") is capped at $1,000.00.
+MAX_BUFFER_CENTS = 100_000
 
 # Accepts:
 #   optional leading minus, optional leading $,
@@ -109,6 +111,7 @@ class Scenario:
     horizon: int
     ghost_delay: int
     transactions: tuple = field(default_factory=tuple)
+    buffer_cents: int = 0
 
     @property
     def flexible(self):
@@ -158,6 +161,18 @@ def parse_scenario(data: dict) -> Scenario:
     if delay is not None and not 0 <= delay <= MAX_GHOST_DELAY:
         errors.append(f"Ghost delay must be between 0 and {MAX_GHOST_DELAY} days")
     delay = delay or 0
+
+    # Minimum cash buffer ("safety cushion"), dollars, same grammar as start_balance.
+    buffer_cents = 0
+    try:
+        buffer_cents = to_cents(data.get("min_buffer", "0"))
+    except ValueError as e:
+        errors.append(f"Safety cushion (buffer): {e}")
+        buffer_cents = 0
+    else:
+        if not 0 <= buffer_cents <= MAX_BUFFER_CENTS:
+            errors.append("Safety cushion (buffer) must be between $0.00 and $1,000.00")
+            buffer_cents = 0
 
     raw = data.get("transactions", [])
     if not isinstance(raw, list):
@@ -238,4 +253,4 @@ def parse_scenario(data: dict) -> Scenario:
 
     if errors:
         raise ValidationError(errors)
-    return Scenario(name, start, horizon, delay, tuple(txs))
+    return Scenario(name, start, horizon, delay, tuple(txs), buffer_cents)
