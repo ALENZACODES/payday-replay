@@ -39,7 +39,7 @@ An external reviewer's scratch patch for several of these fixes was given to Kir
 | `requirement-coverage-review.json` | `Stop` | agent checks its changes against `requirements.md` | yes, it closes sessions 2, 4 and 5 |
 | `spec-task-verification.json` | `PostTaskExec` | `scripts/hook-check.sh` | never fired in our runs (see below) |
 
-`scripts/hook-check.sh` runs the tests and `scripts/check_sample.py`, and exits 1 if either fails (session 4 fixed a bug where a sample regression passed silently). The first two entries in `hook-runs.log` (15:00 and 15:04) were run by hand before the hooks were wired up, and the last one is tagged `manual-after-session-6`.
+`scripts/hook-check.sh` runs the tests and `scripts/check_sample.py`, and exits 1 if either fails (session 4 fixed a bug where a sample regression passed silently). The first two entries in `hook-runs.log` (15:00 and 15:04) were run by hand before the hooks were wired up, and the two last ones are tagged `manual-after-session-6` and `manual-hand-fixes-after-regrade` (hand runs, not Kiro).
 
 The task completion hook (`spec-task-verification.json`) never fired in any of our runs. I do not know why: our sessions ran in the CLI, and Kiro's own documentation lists task triggers for the CLI agent too, so I am not claiming it only works in the IDE. I did not get to the bottom of it.
 
