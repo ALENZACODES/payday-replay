@@ -2,13 +2,14 @@
 // One build number stamps every fetch so a new deploy never serves a stale mix of files.
 const BUILD = "16";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py"];
+const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py", "rescue.py", "odds.py"];
 const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 import { createAudio } from "./audio.js?v=16";
+import "./extra-life.js?v=16";
 import { setupBills } from "./bills.js?v=16";
 import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey } from "./rules.js?v=16";
 const audio = createAudio();
@@ -208,6 +209,7 @@ async function loadPython() {
   }
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/payday')");
   state.api = py.pyimport("api");
+  state.py = py;   // add-on modules import their own Python modules from here
   window.__paydayPython = py.runPython("import sys; sys.version.split()[0]");
 }
 
@@ -829,9 +831,11 @@ function refresh(quiet = false) {
   updateReplayHint();
   if (!ok) {
     clearResult();
+    document.dispatchEvent(new CustomEvent("payday:refresh", { detail: { ok: false } }));   // add-on modules clear their blocks
     return false;
   }
   renderChart(); renderDaily(); renderResult(); ensureOrder(); markMoves(); markBalances(); renderStress(); saveSlot();
+  document.dispatchEvent(new CustomEvent("payday:refresh", { detail: { ok: true } }));   // add-on modules redraw from window.__payday.state
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();

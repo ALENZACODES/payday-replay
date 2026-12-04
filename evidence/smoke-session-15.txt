@@ -1,0 +1,25 @@
+(a) demo +3 Replay: EXTRA LIFE shown; sentence names Groceries day 9 to day 12, 3 days later, $15.00; TRY IT -> REPLAY CLEAR, REPLAY LOW $15.00, row Flexible / Move to 12
+(b) demo +2 Replay: REPLAY CLEAR, no EXTRA LIFE button
+(c) demo +3 without Replay: no EXTRA LIFE button
+(d) REWIND removes the Extra Life sentence
+(e) start date 2026-12-04: sentence shows 'day 9 (Dec 12)'
+axe extra life sentence on screen: 0 violations
+(g) 320x640 and 390x844: no horizontal scroll, TRY IT at least 44 px tall
+Haunt All: sample month shows no HAUNT ALL button
+axe haunt all sentence on screen: 0 violations
+Haunt All: hourly-worker shows '1,296 late-payday combinations', axe 0
+Haunt All: multiple-paychecks shows '36 late-payday combinations'
+smoke_extra_life passed: http://127.0.0.1:42463/
+--- tail of main smoke_test.py (for reference) ---
+chart labels inside the SVG box at 1024px
+chart labels inside the SVG box at 1366px
+Cushion before REPLAY: Ghost +2, GHOST LOW $70.00 under a $100 cushion warns, not LOOKING SAFE and not green
+Cushion caption: names the late-paycheck timeline (2 days late) with $65.00 on day 9
+axe invalid field focus (real error): 0 violations
+Invalid-field focus: gold ring kept, red box-shadow second cue, real error text shown
+evidence dialog opens at scrollTop 0 and focuses its heading at 1024x768
+evidence dialog opens at scrollTop 0 and focuses its heading at 390x844
+tab order: Timeline control before the first register input at 1024x768
+tab order: Timeline control before the first register input at 390x844
+Small items: footer judges.html stamped ?v=16, field border contrast 3.52:1
+Small items: RETRY warning has role=alert

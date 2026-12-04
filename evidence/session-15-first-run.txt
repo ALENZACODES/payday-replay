@@ -1,0 +1,30 @@
+Session 15 (lane 2): Extra Life and Haunt All — first failing run, tests written before implementation.
+
+Command: python3 -m pytest -q
+Date: 2026-12-04
+
+The new test modules import the Python modules that do not exist yet (docs/py/rescue.py,
+docs/py/odds.py), so pytest fails at collection. This is the spec-first, tests-first baseline:
+the tests fail before a single line of implementation is written.
+
+==================================== ERRORS ====================================
+____________________ ERROR collecting tests/test_odds.py ______________________
+ImportError while importing test module 'tests/test_odds.py'.
+Traceback:
+tests/test_odds.py:14: in <module>
+    import odds
+E   ModuleNotFoundError: No module named 'odds'
+____________________ ERROR collecting tests/test_rescue.py _____________________
+ImportError while importing test module 'tests/test_rescue.py'.
+Traceback:
+tests/test_rescue.py:12: in <module>
+    import rescue
+E   ModuleNotFoundError: No module named 'rescue'
+=========================== short test summary info ============================
+ERROR tests/test_odds.py
+ERROR tests/test_rescue.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.31s
+
+Browser checks (scripts/smoke_extra_life.py) also fail first because docs/extra-life.js and the
+app.js import line do not exist yet; the EXTRA LIFE and HAUNT ALL buttons are never shown.
