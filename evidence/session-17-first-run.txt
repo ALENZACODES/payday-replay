@@ -1,0 +1,35 @@
+=== Session 17 first failing runs ===
+
+### Part A, tests/test_exports_js.py (pytest) ===
+FAILED tests/test_exports_js.py::test_link_round_trip_for_the_sample_and_every_scenario
+FAILED tests/test_exports_js.py::test_link_has_the_live_address_and_no_padding
+FAILED tests/test_exports_js.py::test_live_address_prefix_is_the_pinned_one
+FAILED tests/test_exports_js.py::test_decode_rejects_garbage_without_throwing
+FAILED tests/test_exports_js.py::test_qif_export_reads_back_through_qif_to_rows
+FAILED tests/test_exports_js.py::test_qif_export_cleans_line_breaks_and_carets_in_labels
+(all 6 fail: ERR_MODULE_NOT_FOUND docs/exports.js)
+
+### Part A, scripts/smoke_files.py ===
+TimeoutError: Page.click waiting for locator("#btn-export") - EXPORT button not built yet
+
+### Part B, tests/test_floppy_image.py (pytest) ===
+FAILED tests/test_floppy_image.py::test_bios_parameter_block_numbers - ValueE...
+FAILED tests/test_floppy_image.py::test_one_empty_file - ValueError: X.fat12I...
+FAILED tests/test_floppy_image.py::test_three_small_files - ValueError: X.fat...
+FAILED tests/test_floppy_image.py::test_one_million_byte_file - ValueError: X...
+FAILED tests/test_floppy_image.py::test_files_exactly_filling_the_data_area
+FAILED tests/test_floppy_image.py::test_one_byte_too_many_errors - AssertionE...
+FAILED tests/test_floppy_image.py::test_a_bad_8_3_name_errors - AssertionErro...
+FAILED tests/test_floppy_image.py::test_duplicate_name_errors - AssertionErro...
+FAILED tests/test_floppy_image.py::test_deterministic_bytes - ValueError: X.f...
+9 failed, 1 skipped in 0.52s
+(all fail: X.fat12Image is not a function; mdir test skipped, mtools not installed)
+
+### Part C, tests/test_build_month.py (pytest) ===
+FAILED tests/test_build_month.py::test_build_month_returns_bills_and_two_paychecks_on_last_month_days
+FAILED tests/test_build_month.py::test_build_month_adds_no_flexible_entry_and_is_a_30_day_month
+FAILED tests/test_build_month.py::test_deposits_in_one_month_give_no_paychecks
+FAILED tests/test_build_month.py::test_run_build_month_wrapper_never_raises_and_returns_json
+FAILED tests/test_build_month.py::test_build_month_does_not_change_what_extract_returns
+5 failed, 1 passed in 0.31s
+(5 fail: module 'bills' has no attribute 'build_month'; benchmark test already green)

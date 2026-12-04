@@ -1,0 +1,68 @@
+/* Styles for the "Files in and out" add-on (session 17). Injected by docs/files.js with its own
+   build stamp. Only palette and shade colours from .kiro/steering/visual-design.md are used. */
+
+.btn-export {
+  font-family: var(--px);
+  font-size: 12px;
+  color: var(--shadow);
+  background: var(--gold);
+  border: 0;
+  padding: 10px 12px;
+  cursor: pointer;
+  min-height: 44px;
+  box-shadow: inset -4px -4px 0 #B8922E, inset 4px 4px 0 #FFF3C4;   /* Gold Dark / Gold Light bevel */
+}
+.btn-export:active { box-shadow: inset 4px 4px 0 #B8922E, inset -4px -4px 0 #FFF3C4; }
+
+/* The export dialog follows the pattern of the page's existing dialogs. */
+#export-dialog {
+  background: var(--panel);
+  color: var(--cream);
+  border: 4px solid var(--steel);
+  box-shadow: 8px 8px 0 var(--shadow);
+  padding: 18px 20px;
+  max-width: min(92vw, 560px);
+  font-family: var(--vt);
+  font-size: 22px;
+}
+#export-dialog::backdrop { background: rgba(7, 10, 20, 0.7); }   /* Shadow, dimmed */
+#export-dialog h2 { color: var(--gold); margin-bottom: 10px; }
+#export-dialog .export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+#export-dialog .export-actions .btn { min-height: 44px; }
+#export-dialog .export-note { color: #CFD6EA; font-size: 20px; margin: 6px 0; }   /* Mist */
+#export-dialog .export-bad { color: var(--danger); font-size: 20px; margin: 6px 0; }
+#export-dialog .export-field-wrap { display: block; margin: 8px 0; }
+#export-dialog .export-field-wrap.hidden { display: none; }
+#export-dialog input[readonly] { width: 100%; box-sizing: border-box; }
+#export-dialog .export-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+/* The printed register sheet is off-screen until printing. */
+#print-sheet { display: none; }
+
+@media print {
+  /* Hide everything, then reveal only the sheet. */
+  body > *:not(#print-sheet) { display: none !important; }
+  #print-sheet {
+    display: block !important;
+    position: static;
+    background: #FFFFFF;
+    color: #070A14;              /* Shadow as near-black ink on white */
+    font-family: var(--vt);
+    font-size: 16px;
+    padding: 0;
+    margin: 0;
+  }
+  #print-sheet h1 { font-family: var(--px); font-size: 18px; color: #070A14; }
+  #print-sheet .print-meta { font-size: 15px; margin: 4px 0; }
+  #print-sheet table { width: 100%; border-collapse: collapse; }
+  #print-sheet th, #print-sheet td {
+    text-align: left; padding: 3px 6px; color: #070A14; border-bottom: 1px solid #070A14;
+    background: #FFFFFF;
+  }
+  /* Green-bar paper: alternate rows a pale green at low opacity (Replay tint). */
+  #print-sheet tr.print-row:nth-child(even) td { background: rgba(114, 224, 180, 0.18); }
+  #print-sheet td.num { text-align: right; }
+  #print-sheet .print-verdict { font-family: var(--px); font-size: 13px; margin-top: 10px; }
+  #print-sheet .print-build { font-size: 13px; margin-top: 8px; }
+  @page { size: portrait; margin: 14mm; }
+}

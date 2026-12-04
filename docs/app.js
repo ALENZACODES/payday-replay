@@ -7,6 +7,7 @@ const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+import "./files.js?v=16";
 
 import "./headline.js?v=16";
 import "./transport.js?v=16";
