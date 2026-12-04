@@ -2,6 +2,16 @@
 
 [Payday Replay](https://alenza.dev/payday-replay/?v=19) is small on purpose: one real problem, an exact answer you can check in a minute, and a Kiro trail that shows its work, including where Kiro was wrong. It is entered for **Resurrection**, **Best Demo** and **Best Kiro Crew App**. Every claim below has a link. The demo video is on YouTube: [https://youtu.be/8Mp_RxXG4GQ](https://youtu.be/8Mp_RxXG4GQ).
 
+## Judge this project in 60 seconds
+
+1. Open Payday Replay and select SAMPLE.
+2. Set the paycheck delay to two days.
+3. Press REPLAY.
+4. Compare the original projected low of −$130 with the replay low of $65.
+5. Review the two permitted date changes and confirm that the ending balance remains $470.
+
+The full development record, reproducible tests and Kiro Crew implementation are linked below.
+
 ## The short version
 
 **The problem.** You can have enough money for the month and still be short before payday.
@@ -16,7 +26,7 @@ Three places to start:
 
 * [Play the live app](https://alenza.dev/payday-replay/?v=19)
 * [Inspect how Kiro was used](KIRO.md)
-* [Verify the tests](https://github.com/ALENZACODES/payday-replay/actions/workflows/ci.yml) (452 pytest tests in this repo; 58 Crew tests, of which 57 pass on their own and 1 more runs when this repo sits next to it). The one-command list is in [KIRO.md](KIRO.md#how-to-verify). A filled release report, with both commit hashes, CI run URLs, axe results, live asset hashes and judges link checks, is produced by `python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 16`.
+* [Verify the tests](https://github.com/ALENZACODES/payday-replay/actions/workflows/ci.yml) (452 pytest tests in this repo; 58 Crew tests, of which 57 pass on their own and 1 more runs when this repo sits next to it). The one-command list is in [KIRO.md](KIRO.md#how-to-verify). A filled release report, with both commit hashes, CI run URLs, axe results, live asset hashes and judges link checks, is produced by `python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 19`.
 
 ## Engineering proof in one table
 

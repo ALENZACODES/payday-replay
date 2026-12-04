@@ -34,6 +34,15 @@ img { max-width: 100%; height: auto; }
 <div class="card">
 <h1>For the judges: why Payday Replay should win</h1>
 <p><a href="https://alenza.dev/payday-replay/?v=19" target="_blank" rel="noopener">Payday Replay</a> is small on purpose: one real problem, an exact answer you can check in a minute, and a Kiro trail that shows its work, including where Kiro was wrong. It is entered for <strong>Resurrection</strong>, <strong>Best Demo</strong> and <strong>Best Kiro Crew App</strong>. Every claim below has a link. The demo video is on YouTube: <a href="https://youtu.be/8Mp_RxXG4GQ" target="_blank" rel="noopener">https://youtu.be/8Mp_RxXG4GQ</a>.</p>
+<h2>Judge this project in 60 seconds</h2>
+<ol>
+<li>Open Payday Replay and select SAMPLE.</li>
+<li>Set the paycheck delay to two days.</li>
+<li>Press REPLAY.</li>
+<li>Compare the original projected low of −$130 with the replay low of $65.</li>
+<li>Review the two permitted date changes and confirm that the ending balance remains $470.</li>
+</ol>
+<p>The full development record, reproducible tests and Kiro Crew implementation are linked below.</p>
 <h2>The short version</h2>
 <p><strong>The problem.</strong> You can have enough money for the month and still be short before payday.</p>
 <p><strong>The $195 improvement.</strong> In the sample month a paycheck two days late takes the balance to <strong>-$130.00</strong>. Press REPLAY and two date changes you already allowed (headphones, day 3 to 11, and equipment, day 5 to 12) lift the low to <strong>$65.00</strong>, a $195 improvement, with the same $470.00 ending balance.</p>
@@ -43,7 +52,7 @@ img { max-width: 100%; height: auto; }
 <ul>
 <li><a href="https://alenza.dev/payday-replay/?v=19" target="_blank" rel="noopener">Play the live app</a></li>
 <li><a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b19/KIRO.md" target="_blank" rel="noopener">Inspect how Kiro was used</a></li>
-<li><a href="https://github.com/ALENZACODES/payday-replay/actions/workflows/ci.yml" target="_blank" rel="noopener">Verify the tests</a> (452 pytest tests in this repo; 58 Crew tests, of which 57 pass on their own and 1 more runs when this repo sits next to it). The one-command list is in <a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b19/KIRO.md#how-to-verify" target="_blank" rel="noopener">KIRO.md</a>. A filled release report, with both commit hashes, CI run URLs, axe results, live asset hashes and judges link checks, is produced by <code>python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 16</code>.</li>
+<li><a href="https://github.com/ALENZACODES/payday-replay/actions/workflows/ci.yml" target="_blank" rel="noopener">Verify the tests</a> (452 pytest tests in this repo; 58 Crew tests, of which 57 pass on their own and 1 more runs when this repo sits next to it). The one-command list is in <a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b19/KIRO.md#how-to-verify" target="_blank" rel="noopener">KIRO.md</a>. A filled release report, with both commit hashes, CI run URLs, axe results, live asset hashes and judges link checks, is produced by <code>python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 19</code>.</li>
 </ul>
 <h2>Engineering proof in one table</h2>
 <p>Each row is a claim, the test or file that proves it, and how to check it yourself. All of it runs without a Kiro account.</p>

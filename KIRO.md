@@ -134,4 +134,4 @@ Each check is one command, run from the repository root (or the Crew repository 
 | Browser smoke, widths, zoom and axe | `python scripts/smoke_test.py` |
 | Crew tests (58 next to this repo; 57 passed and 1 skipped alone) | `python -m pytest -q` in `payday-replay-crew` |
 | Crew verification bundle and engine hashes | `python scripts/verify_bundle.py` in `payday-replay-crew` |
-| Release report (commits, CI, live hashes, judges links) | `python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 18` |
+| Release report (commits, CI, live hashes, judges links) | `python scripts/release_report.py kiroween-submission-2026-12-04-b19 --version 19` |
