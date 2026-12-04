@@ -235,5 +235,5 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
   - _Requirements: 5.4, 7.2_
 
 - [x] 55. Current screenshots and build number (built outside Kiro, no Kiro session)
-  - scripts/make_screenshots.py drives the app and saves media/screens. The site shows Build 11 in the footer and every file is loaded with ?v=11.
+  - scripts/make_screenshots.py drives the app and saves media/screens. The site shows Build 12 in the footer and every file is loaded with ?v=12. Running axe with the daily table open after REPLAY found the dimmed chart legend at 4.45 to 1 contrast; it is now 0.65 opacity and passes.
   - _Requirements: 6_
