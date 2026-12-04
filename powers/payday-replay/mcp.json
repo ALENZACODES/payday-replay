@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "payday": {
+      "command": "python3",
+      "args": ["tools/payday_mcp.py"],
+      "disabled": false
+    }
+  }
+}

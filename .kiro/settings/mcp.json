@@ -4,6 +4,11 @@
       "command": "npx",
       "args": ["-y", "@playwright/mcp@latest", "--headless", "--isolated", "--executable-path", "/usr/bin/google-chrome", "--output-dir", "/tmp/kiroween-build/shots"],
       "disabled": false
+    },
+    "payday": {
+      "command": "python3",
+      "args": ["tools/payday_mcp.py"],
+      "disabled": false
     }
   }
 }
