@@ -138,3 +138,12 @@ Sessions 7 and 8 themselves were Kiro sessions (commits d88ac7b and 38ccd21). Af
 * `scripts/release_report.py`, the judges page generator updated for Build 14, and this file, the README, KIRO.md and the judges page updated for 290 tests and the new share count.
 * The Kiro share script now counts sessions 7 and 8 and leaves `tests/fixtures/` out for every commit (0434cb2). Recounted: 1,492 of 6,059 code lines (25 percent) and 886 of 2,409 test lines (37 percent).
 * This repo's Crew companion workflow now checks out payday-replay-crew at efceab8. The Crew repo, also updated outside Kiro, copied the Build 14 engine (output of every existing fixture unchanged) and pins this repo at 38ccd21.
+
+### Build 15 release work made outside Kiro (Dec 4, about 5:40 AM)
+
+Sessions 9 and 10 made the Build 15 fixes in Kiro. These pieces around them were made outside Kiro:
+
+* `scripts/kiro_share.py` no longer credits the mixed session 6 commit to Kiro. It counts sessions 1, 2, 4, 5, 7, 8, 9 and 10 as Kiro and reports session 6 apart (527 code lines, 16 test lines). Recounted at 04be0c5: 1,544 of 6,671 code lines (23 percent) and 1,118 of 2,664 test lines (42 percent). A new test checks that the mixed commit is never counted as Kiro.
+* The in-app HOW KIRO WAS USED dialog lists sessions 9 and 10, says the financial hook ran by itself 43 times, and its share sentence names the mixed session 6 commit.
+* The judges page generator is pinned to the b15 tag, and its fonts carry the build stamp.
+* The judges page, KIRO.md, the README, the evidence matrix and this file were updated for 317 tests, 89 tasks, the deep links and the new share count. The storyboard and screenshots were retaken from Build 15.

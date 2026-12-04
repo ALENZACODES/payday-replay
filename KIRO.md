@@ -2,7 +2,7 @@
 
 **Honest summary.** Everything in this repo that is not credited to a Kiro session below was made outside Kiro: before Kiro CLI was set up, after the first free plan ran out on Dec 3, or between sessions. I do not claim it was typed by hand, and the git log shows how fast it landed. Tasks 1 to 12 (the engine, the first 40 tests and the first interface) are 1,119 lines of code and 329 lines of tests in commits at 15:01 and 15:04 on Dec 3 2026 (Toronto time), three minutes apart, after a 14:59 commit of the spec, steering and hooks. The first Kiro session commit is at 15:56. I make no claim that Kiro took part in tasks 1 to 12.
 
-**Kiro's share, counted from git.** Recounted at commit 0434cb2, the last commit that changed code or tests, the seven Kiro session commits (sessions 1, 2, 4, 5 and 6 on Dec 3, sessions 7 and 8 on Dec 4) added 1,492 of 6,059 lines of code (25 percent) and 886 of 2,409 lines of tests (37 percent). These are lines added, not lines that survive, and anyone can recount with `python scripts/kiro_share.py 0434cb2`; [`tests/test_kiro_share.py`](tests/test_kiro_share.py) fails if the numbers in `docs/kiro-share.json`, the README, the judges page or this file stop matching git. Test fixtures (sample months, statements and one generated snapshot) are data, so the count leaves them out for every commit, Kiro or not. Counted with them, session 7's 1,739 line snapshot file alone would push the test share to 56 percent, which would say more about a JSON file than about Kiro. Session 6 and the sessions before it ran on Dec 3 until the Kiro free plan hit its monthly limit. Sessions 7 and 8 ran on Dec 4 after Kiro CLI was signed in again, with no paid plan. Every prompt and transcript is in [`evidence/kiro-sessions/`](evidence/kiro-sessions/), and everything made outside Kiro is listed in [`made-outside-kiro.md`](evidence/made-outside-kiro.md) and at the end of [`tasks.md`](.kiro/specs/payday-replay/tasks.md) with commit times.
+**Kiro's share, counted from git.** Recounted at commit 04be0c5, the last commit that changed code or tests, the eight Kiro session commits (sessions 1, 2, 4 and 5 on Dec 3, sessions 7, 8, 9 and 10 on Dec 4) added 1,544 of 6,671 lines of code (23 percent) and 1,118 of 2,664 lines of tests (42 percent). Session 6 is not in that count. Kiro hit its free plan limit partway through it and I finished that commit outside Kiro, so its 527 lines of code and 16 lines of tests are reported apart as mixed and credited to no one. Earlier builds counted the whole session 6 commit as Kiro's, which over-credited Kiro. These are lines added, not lines that survive, and anyone can recount with `python scripts/kiro_share.py 04be0c5`; [`tests/test_kiro_share.py`](tests/test_kiro_share.py) fails if the numbers in `docs/kiro-share.json`, the README, the judges page or this file stop matching git. Test fixtures (sample months, statements and one generated snapshot) are data, so the count leaves them out for every commit, Kiro or not. Counted with them, session 7's 1,739 line snapshot file alone would push the test share to 56 percent, which would say more about a JSON file than about Kiro. Session 6 and the sessions before it ran on Dec 3 until the Kiro free plan hit its monthly limit. Sessions 7 to 10 ran on Dec 4 after Kiro CLI was signed in again, with no paid plan. Every prompt and transcript is in [`evidence/kiro-sessions/`](evidence/kiro-sessions/), and everything made outside Kiro is listed in [`made-outside-kiro.md`](evidence/made-outside-kiro.md) and at the end of [`tasks.md`](.kiro/specs/payday-replay/tasks.md) with commit times.
 
 The sections below follow the eight questions in the Kiroween write-up, in the same order. Work made outside Kiro is listed separately in [`evidence/made-outside-kiro.md`](evidence/made-outside-kiro.md), with commit times.
 
@@ -28,25 +28,25 @@ Not used. Every session ran with Kiro CLI's default agent.
 
 | Hook | Trigger | Action | Fired by Kiro? |
 | --- | --- | --- | --- |
-| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | `scripts/hook-check.sh` | yes, 40 times: 3 in session 2, 11 in session 4, 4 in session 6, 17 in session 7, 5 in session 8 |
-| `requirement-coverage-review.json` | `Stop` | agent checks its changes against `requirements.md` | yes, it closes sessions 2, 4, 5, 7 and 8 |
+| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | `scripts/hook-check.sh` | yes, 43 times: 3 in session 2, 11 in session 4, 4 in session 6, 17 in session 7, 5 in session 8, 1 in session 9, 2 in session 10 |
+| `requirement-coverage-review.json` | `Stop` | agent checks its changes against `requirements.md` | yes, it closes sessions 2, 4, 5, 7, 8, 9 and 10 |
 | `spec-task-verification.json` | `PostTaskExec` | `scripts/hook-check.sh` | never fired in our runs (see below) |
 
 `scripts/hook-check.sh` runs the tests and `scripts/check_sample.py`, appends the real output to [`evidence/hook-runs.log`](evidence/hook-runs.log), and exits 1 if either fails (session 4 fixed a bug where a sample regression passed silently). Each entry carries a label, and the label says who started it:
 
 | Label in `hook-runs.log` | Who started it | Entries |
 | --- | --- | --- |
-| `financial-agent-save` | the hook, fired by Kiro saving a file (automatic) | 40 |
+| `financial-agent-save` | the hook, fired by Kiro saving a file (automatic) | 43 |
 | `kiro-session-4`, `kiro-session-5` | Kiro, running the script as a command during those sessions (manual, inside Kiro) | 2 |
 | `engine-tasks-2-to-8`, `spec-task-12`, `manual-after-session-6`, `manual-hand-fixes-after-regrade`, `manual-final-regrade2`, `final`, `manual-build-14` | me, by hand, outside Kiro | 10 |
 
-The entries labelled `final` are historical: the last one (Dec 4, 01:06) reports 218 tests because that was the count then. It is not the Build 14 result. The newest automatic run is the last session 8 entry (Dec 4, 03:46), which reports 290 passed. A fresh hand run labelled `manual-build-14` was recorded after the write-up and also reports 290 passed, the same count as `python -m pytest -q` on this build. Several automatic runs in sessions 7 and 8 report failures: those are the new tests failing before the code that satisfies them existed, which is the point of writing them first.
+The entries labelled `final` are historical: the last one (Dec 4, 01:06) reports 218 tests because that was the count then. It is not the Build 15 result. The newest automatic run is the last session 10 entry (Dec 4, 05:19). The hand run labelled `manual-build-14` (290 passed) belongs to Build 14. Build 15 has 317 tests, the count of `python -m pytest -q` on the b15 tag. Several automatic runs in sessions 7 to 10 report failures: those are the new tests failing before the code that satisfies them existed, which is the point of writing them first.
 
 The task completion hook (`spec-task-verification.json`) never fired in any of our runs. I do not know why: our sessions ran in the CLI, and Kiro's own documentation lists task triggers for the CLI agent too, so I am not claiming it only works in the IDE. I did not get to the bottom of it.
 
 ### The moment Kiro surprised me
 
-In session 1 Kiro told me two of my hook trigger names were wrong and rewrote them. I tested it instead of trusting it. A scratch workspace with one probe hook per candidate name showed Kiro 3.8.1 fires `PostFileSave`, `PostFileCreate` and `Stop`, and never fires Kiro's suggested `FileSave` or `AgentStop`. Reading the trigger list in the installed agent showed my own `PostTaskExecution` was wrong too: the real name is `PostTaskExec`. So Kiro was wrong about two names and right that something was off. The probe and the fix are in [`hook-trigger-check.md`](evidence/kiro-sessions/hook-trigger-check.md) and commit [bc4e4a4](https://github.com/ALENZACODES/payday-replay/commit/bc4e4a4b66bd5da552be3f30a363db7ad8105ba9). After the fix, the save hook fired on its own 18 times on Dec 3 (3 in session 2, 11 in session 4 and 4 in session 6, none in session 5 because that session changed no file the hook matches) and 22 more times in sessions 7 and 8 on Dec 4 ([`hook-runs.log`](evidence/hook-runs.log), entries tagged `financial-agent-save`).
+In session 1 Kiro told me two of my hook trigger names were wrong and rewrote them. I tested it instead of trusting it. A scratch workspace with one probe hook per candidate name showed Kiro 3.8.1 fires `PostFileSave`, `PostFileCreate` and `Stop`, and never fires Kiro's suggested `FileSave` or `AgentStop`. Reading the trigger list in the installed agent showed my own `PostTaskExecution` was wrong too: the real name is `PostTaskExec`. So Kiro was wrong about two names and right that something was off. The probe and the fix are in [`hook-trigger-check.md`](evidence/kiro-sessions/hook-trigger-check.md) and commit [bc4e4a4](https://github.com/ALENZACODES/payday-replay/commit/bc4e4a4b66bd5da552be3f30a363db7ad8105ba9). After the fix, the save hook fired on its own 18 times on Dec 3 (3 in session 2, 11 in session 4 and 4 in session 6, none in session 5 because that session changed no file the hook matches) and 25 more times in sessions 7 to 10 on Dec 4 ([`hook-runs.log`](evidence/hook-runs.log), entries tagged `financial-agent-save`).
 
 ## 4. Spec-driven development
 
@@ -97,15 +97,17 @@ Not used. I did not install or write a Kiro power for this project.
 | --- | --- | --- |
 | 1 | spec review, five gaps, tasks 13 to 15 | [session-1](evidence/kiro-sessions/session-1-spec-review.md) |
 | 2 | tasks 13 and 14 | [session-2](evidence/kiro-sessions/session-2-tasks-13-14.md) |
-| 3 | the Kiro Crew app, spec first, in its own repo | [crew session 3](https://github.com/ALENZACODES/payday-replay-crew/blob/kiroween-submission-2026-12-04-b14/evidence/kiro-session-3.md) |
+| 3 | the Kiro Crew app, spec first, in its own repo | [crew session 3](https://github.com/ALENZACODES/payday-replay-crew/blob/kiroween-submission-2026-12-04-b15/evidence/kiro-session-3.md) |
 | 4 | hook exit fix, strict cent parsing, save file loader, oracle, tasks 16 to 25 | [session-4](evidence/kiro-sessions/session-4-python-fixes.md) |
 | 5 | Bugfix Spec untrusted-save-files | [session-5](evidence/kiro-sessions/session-5-bugfix-spec.md) |
-| crew 2 | Crew repo stands alone, engine re-synced | [crew session 2](https://github.com/ALENZACODES/payday-replay-crew/blob/kiroween-submission-2026-12-04-b14/evidence/kiro-session-crew-2.md) |
+| crew 2 | Crew repo stands alone, engine re-synced | [crew session 2](https://github.com/ALENZACODES/payday-replay-crew/blob/kiroween-submission-2026-12-04-b15/evidence/kiro-session-crew-2.md) |
 | 6 | tasks 20 to 32: phone layout, keyboard, axe, no stale results | [session-6](evidence/kiro-sessions/session-6-interface.md) |
 | 7 | payday stress test and a minimum cash buffer, requirements 8 and 9, tasks 57 to 65 | [session-7](evidence/kiro-sessions/session-7-stress-test-and-cushion.md) |
 | 8 | build 14 versioning, sample load warning, ending balances, axe in seven states, widths and zoom, tasks 66 to 73 | [session-8](evidence/kiro-sessions/session-8-interface-checks.md) |
+| 9 | deep links (requirement 10), the cushion line on the chart, aria-invalid and a red outline on invalid fields, the RETRY warning at the top, tasks 74 to 82, spec first and tests failing first | [session-9](evidence/kiro-sessions/session-9-deep-links-and-cushion-line.md) |
+| 10 | score amounts on one line at 320 and 360 px, Ghost Mode buttons and chart labels at 320 px, the NO SAFE REPLAY caption, Ghost Mode copy, bigger SAFE and SHORT, the build 15 stamp on every file, tasks 83 to 89 | [session-10](evidence/kiro-sessions/session-10-narrow-widths-and-build-15.md) |
 
-A session by session map of requirements, commits, files and the failing-before and passing-after tests is in [`evidence/kiro-evidence-matrix.md`](evidence/kiro-evidence-matrix.md). Session 6 is marked mixed: Kiro reached the free plan limit mid-session, and the last smoke and copy fixes in that commit were finished outside Kiro.
+A session by session map of requirements, commits, files and the failing-before and passing-after tests is in [`evidence/kiro-evidence-matrix.md`](evidence/kiro-evidence-matrix.md). Session 6 is marked mixed: Kiro reached the free plan limit mid-session, and the last smoke and copy fixes in that commit were finished outside Kiro. Since Build 15 the share count leaves that commit out of Kiro's lines.
 
 ## How to verify
 
@@ -113,10 +115,10 @@ Each check is one command, run from the repository root (or the Crew repository 
 
 | What | Command |
 | --- | --- |
-| pytest (290 tests) | `python -m pytest -q` |
+| pytest (317 tests) | `python -m pytest -q` |
 | Sample month numbers | `python scripts/check_sample.py` |
-| Kiro share recount | `python scripts/kiro_share.py 0434cb2` |
+| Kiro share recount | `python scripts/kiro_share.py 04be0c5` |
 | Browser smoke, widths, zoom and axe | `python scripts/smoke_test.py` |
 | Crew tests (58 next to this repo; 57 passed and 1 skipped alone) | `python -m pytest -q` in `payday-replay-crew` |
 | Crew verification bundle and engine hashes | `python scripts/verify_bundle.py` in `payday-replay-crew` |
-| Release report (commits, CI, live hashes, judges links) | `python scripts/release_report.py kiroween-submission-2026-12-04-b14 --version 14` |
+| Release report (commits, CI, live hashes, judges links) | `python scripts/release_report.py kiroween-submission-2026-12-04-b15 --version 15` |
