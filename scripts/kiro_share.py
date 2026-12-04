@@ -3,8 +3,9 @@
 Usage: python scripts/kiro_share.py [last_commit] [--json]
 Counts lines ADDED in git history (not lines that survive), for these files:
   code  = docs/py/*.py, docs/*.js, docs/style.css, docs/index.html, scripts/*.py, scripts/*.sh
-  tests = tests/*
-Kiro session commits are the five that carry a Kiro transcript in evidence/kiro-sessions/.
+  tests = tests/*, except tests/fixtures/ (sample months, statements and a generated snapshot are data, not test code,
+          and are left out for every commit, Kiro or not)
+Kiro session commits are the seven that carry a Kiro transcript in evidence/kiro-sessions/.
 """
 import collections
 import json
@@ -12,10 +13,13 @@ import re
 import subprocess
 import sys
 
-KIRO = {"cefc00e", "730c9d8", "5fb2e38", "e4dc4d4", "2d714d8"}   # sessions 1, 2, 4, 5, 6
+KIRO = {"cefc00e", "730c9d8", "5fb2e38", "e4dc4d4", "2d714d8",   # sessions 1, 2, 4, 5, 6 (Dec 3)
+        "d88ac7b", "38ccd21"}                                     # sessions 7, 8 (Dec 4)
 
 
 def kind(path):
+    if path.startswith("tests/fixtures/"):
+        return None
     if path.startswith("tests/"):
         return "tests"
     if re.match(r"docs/(py/.*\.py|[a-z]+\.js|style\.css|index\.html)$", path) or re.match(r"scripts/.*\.(py|sh)$", path):
