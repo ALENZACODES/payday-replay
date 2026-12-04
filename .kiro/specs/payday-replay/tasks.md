@@ -201,3 +201,39 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 
 - [x] 46. Crew checked as far as free (built outside Kiro, no Kiro session)
   - kirocrew doctor ran with no sign in. The coach agent registered once the install was outside /tmp (Agents registered: 1, Skills registered: 1), the engine files were re-synced and have the same SHA-256 as docs/py, and the tool and coach prompt now say the ending balance is the on time ending balance. No chat was opened and no credits were used. Evidence is in the Crew repo, evidence/crew-install-check-2026-12-04.txt.
+
+- [x] 47. Checks run in CI (built outside Kiro, no Kiro session)
+  - .github/workflows/ci.yml runs pytest, the sample check, the Kiro share recount, the importer benchmark and the browser smoke test on every push and tag, and publishes the results for that commit. .github/workflows/crew.yml checks the Crew repo's tests and verification bundle against this engine.
+  - _Requirements: all_
+
+- [x] 48. Shortfall days per timeline (built outside Kiro, no Kiro session)
+  - The Replay proof line used to add the on time and late paycheck shortfall days together, which can count one calendar day twice. It now lists each timeline's count (docs/rules.js replayShortNote, tests/test_rules_js.py, smoke test).
+  - _Requirements: 1.7_
+
+- [x] 49. A CAN BE LATE switch on each paycheck (built outside Kiro, no Kiro session)
+  - Income rows show a checkbox in place of Move to. Unticking it keeps that paycheck on time in Ghost Mode (the model already had the delayable field). Smoke test: unticking the sample paycheck makes the ghost low -$85.00, ticking it brings back -$130.00.
+  - _Requirements: 2.6_
+
+- [x] 50. Long PDFs are refused, not read in part (built outside Kiro, no Kiro session)
+  - The PDF reader stopped at page 30 without saying so. A PDF over 30 pages is now refused with a message that says how many pages it has and what to do (docs/rules.js pdfPageProblem, tests/test_rules_js.py, scripts/import_checks.py with a real 31 page and 30 page PDF).
+  - _Requirements: 7.21_
+
+- [x] 51. Daily balance table (built outside Kiro, no Kiro session)
+  - A DAILY BALANCE TABLE under the chart lists each day's lowest balance for every timeline on screen, straight from the Python timelines, as a text version of the chart. axe runs with it open.
+  - _Requirements: 6.3, 6.18_
+
+- [x] 52. Scenario fixtures (built outside Kiro, no Kiro session)
+  - Six synthetic months in tests/fixtures/scenarios (student, hourly worker, freelancer, two jobs and a benefit, bills bigger than the money, a paycheck pushed past the last day), each with hand worked expected numbers checked by tests/test_scenarios.py.
+  - _Requirements: 2, 3_
+
+- [x] 53. Importer benchmark and OCR name folding (built outside Kiro, no Kiro session)
+  - scripts/benchmark_importer.py scores IMPORT BILLS on 120 labeled synthetic statements in six layouts. It showed one-off duplicates when a letter was misread in one month; bills.ocr_fold now joins those, only when the two name groups never share a month. Results in evidence/importer-benchmark.md.
+  - _Requirements: 7.22_
+
+- [x] 54. Network evidence for imports (built outside Kiro, no Kiro session)
+  - scripts/import_checks.py records every request while a CSV, PDF and picture are read. Only GET requests for the reader code and fonts, none with a body. evidence/privacy-network-log.json.
+  - _Requirements: 5.4, 7.2_
+
+- [x] 55. Current screenshots and build number (built outside Kiro, no Kiro session)
+  - scripts/make_screenshots.py drives the app and saves media/screens. The site shows Build 11 in the footer and every file is loaded with ?v=11.
+  - _Requirements: 6_

@@ -26,6 +26,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 4. THE Engine SHALL report for each day the daily low and the end of day balance.
 5. THE Engine SHALL report the worst balance, the first day it occurs, the number of shortfall days and the ending balance.
 6. THE Interface SHALL ensure the Type column decides the sign of every amount: income amounts are always stored positive and expense amounts (fixed and flexible) are always stored negative, regardless of what sign the user types.
+7. THE Interface SHALL report shortfall days for each timeline separately and SHALL never add the on time and ghost counts together, because one calendar day can be short in both. (Made outside Kiro.)
 
 ## Requirement 2: Ghost Mode
 
@@ -38,6 +39,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 3. IF a delayed deposit would land after the horizon THEN THE Engine SHALL leave it out of the ghost timeline and SHALL report it as outside the window.
 4. THE Interface SHALL show the on time and ghost timelines together with clear labels and colors that do not rely on color alone.
 5. THE Interface SHALL surface any deposits the ghost delay pushed outside the window so the user knows they were excluded.
+6. THE Interface SHALL let the user mark each deposit as able to be late or not (a CAN BE LATE switch on every income row), and the ghost timeline SHALL delay only the deposits that are ticked. (Made outside Kiro.)
 
 ## Requirement 3: Replay optimizer
 
@@ -103,6 +105,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 15. THE Interface SHALL offer a 1986 VIEW toggle that draws the same register as green text on black, changing only how it looks. (Made outside Kiro.)
 16. THE Interface SHALL keep body text, hints and chart labels at 20 px or larger. (Made outside Kiro.)
 17. THE Interface SHALL label the balance column with the schedule it describes: Original balance (the dates as entered, paychecks on time) before REPLAY, and Replay balance (the proposed schedule, paychecks on time, moved purchases on their proposed day, rows in posting order) after it, with a visible note, and SHALL say the replay balance is the closest option and still short WHEN the verdict is NO SAFE REPLAY. Both sets of numbers are computed by the Python engine, never in JavaScript. (Made outside Kiro.)
+18. THE Interface SHALL offer a daily balance table, a text version of the chart, listing each day's lowest balance for every timeline on screen, taken from the engine's timelines. (Made outside Kiro.)
 
 ## Requirement 7: Bill import (built outside Kiro)
 
@@ -132,4 +135,6 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 18. THE Importer SHALL read a comma before one or two final digits as the decimal point (-950,00 is $950.00, 1.234,56 is $1,234.56) and a comma before three digits as a thousands separator. (Made outside Kiro.)
 19. THE Importer SHALL use one amount grammar for CSV cells, statement text, picture text and a single invoice, SHALL read a comma amount in statement and picture text (-950,00) the same way as in a CSV, and SHALL refuse a malformed amount (12,3456, 1,23,456, 1.234,5678, 1,2345.00) instead of guessing, counting it in a visible note that says how many lines were skipped. (Made outside Kiro.)
 20. THE Importer SHALL treat two bills with the same name and amount on different due days as two bills, and SHALL skip and name a bill that matches an existing expense on name, amount and due day. A $1,500 start with two $950 rents on different days ends at -$400.00. (Made outside Kiro.)
+21. THE Interface SHALL refuse a PDF of more than 30 pages with a message that gives its page count, and SHALL never read only part of a file without saying so. (Made outside Kiro.)
+22. THE Importer SHALL treat two payee names that differ only by common photo reading mix-ups (0 and O, 1, l and I, 5 and S, 8 and B, a dropped space) as one payee only WHEN the two never post in the same month. (Made outside Kiro.)
 
