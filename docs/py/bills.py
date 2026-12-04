@@ -11,7 +11,7 @@ import csv
 import io
 import re
 from datetime import date
-from statistics import median
+from statistics import median, median_low
 
 from model import to_cents
 
@@ -22,6 +22,9 @@ KEYWORDS = (
     "internet", "cable", "insurance", "loan", "lease", "credit card", "visa", "mastercard", "amex",
     "tuition", "subscription", "gym", "storage", "line of credit",
 )
+# Money coming in, or a payment on the card itself. Never a bill, whatever the sign says.
+INCOME_WORDS = ("payroll", "deposit", "payment received", "payment thank", "thank you", "refund", "reversal",
+                "cashback", "cash back", "interest paid", "salary", "direct dep", "e-transfer received")
 SKIP_WORDS = ("balance", "total", "subtotal", "opening", "closing", "payment received", "payment - thank",
               "interest charged", "statement")
 MONTHS = {m: i + 1 for i, m in enumerate(
@@ -156,6 +159,40 @@ def _split_text_line(line: str, prefer_dmy: bool):
     return {"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents}
 
 
+def _orient(rows, notes):
+    """Bank files write money out as negative; card exports write charges as positive.
+    Count the signs: if positives outnumber negatives, flip them so outflows are negative."""
+    pos = sum(1 for r in rows if r["cents"] > 0)
+    neg = sum(1 for r in rows if r["cents"] < 0)
+    if pos > neg:
+        notes.append("Most amounts were positive, so positive amounts were treated as money out.")
+        for r in rows:
+            r["cents"] = -r["cents"]
+
+
+def _assign_years(rows):
+    """Give every row a year so Nov, Dec, Jan lines count as three months in a row.
+
+    Rows keep a real year when the file has one. Otherwise the year steps forward when the
+    month wraps from Dec to Jan going down the file, or back when it wraps the other way
+    (newest first files). Only differences between rows matter, so the starting year is arbitrary.
+    """
+    cur, prev = None, None
+    for r in rows:
+        if r["year"]:
+            cur = r["year"]
+        else:
+            if cur is None:
+                cur = 2000
+            elif prev is not None and r["month"] < prev - 6:
+                cur += 1
+            elif prev is not None and r["month"] > prev + 6:
+                cur -= 1
+            r["year"] = cur
+        prev = r["month"]
+    return rows
+
+
 def rows_from_text(text: str):
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     dmy = _dmy_evidence(lines)
@@ -164,25 +201,29 @@ def rows_from_text(text: str):
         r = _split_text_line(ln, dmy)
         if r:
             rows.append(r)
+    if rows:
+        _orient(rows, [])     # statement text often has no minus signs at all
     return rows
 
 
-_DATE_HEADS = ("date", "posted", "posting", "transaction date", "trans date")
-_DESC_HEADS = ("description", "payee", "merchant", "memo", "details", "name", "narrative", "transaction", "particulars")
-_AMT_HEADS = ("amount", "value", "cad", "usd", "sum")
-_DEBIT_HEADS = ("debit", "withdrawal", "withdrawals", "money out", "paid out", "charge")
-_CREDIT_HEADS = ("credit", "deposit", "deposits", "money in", "paid in")
+_DATE_HEADS = ("transaction date", "trans date", "post date", "posted", "posting", "date")
+_DESC_HEADS = ("description", "payee", "merchant", "details", "name", "memo", "narrative", "particulars", "transaction")
+_AMT_HEADS = ("amount", "cad", "usd", "value", "sum")
+_DEBIT_HEADS = ("debit", "withdrawal", "money out", "paid out", "charge")
+_CREDIT_HEADS = ("credit", "deposit", "money in", "paid in")
 
 
-def _find_col(header, names):
-    for i, h in enumerate(header):
-        hl = h.strip().lower()
-        if any(hl == n or hl.startswith(n) for n in names):
-            return i
-    for i, h in enumerate(header):
-        hl = h.strip().lower()
-        if any(n in hl for n in names):
-            return i
+def _find_col(header, names, taken=()):
+    """Index of the column whose header matches a name, trying names in priority order.
+    A column that already has another job (taken) is never reused."""
+    for exact in (True, False):
+        for n in names:
+            for i, h in enumerate(header):
+                if i in taken:
+                    continue
+                hl = h.strip().lower()
+                if (exact and (hl == n or hl.startswith(n))) or (not exact and n in hl):
+                    return i
     return None
 
 
@@ -197,14 +238,17 @@ def rows_from_csv(text: str):
         return [], ["The file has no rows."]
     notes = []
     header = table[0]
-    has_header = any(_find_col(header, names) is not None for names in (_DATE_HEADS, _DESC_HEADS, _AMT_HEADS, _DEBIT_HEADS)) \
+    has_header = sum(_find_col(header, names) is not None for names in (_DATE_HEADS, _DESC_HEADS, _AMT_HEADS, _DEBIT_HEADS)) >= 2 \
         and not any(find_dates(c) and parse_amount(c) is not None for c in header)
     body = table[1:] if has_header else table
     ncol = max(len(r) for r in table)
     if has_header:
-        di = _find_col(header, _DATE_HEADS); si = _find_col(header, _DESC_HEADS)
-        ai = _find_col(header, _AMT_HEADS)
-        dbi = _find_col(header, _DEBIT_HEADS); cri = _find_col(header, _CREDIT_HEADS)
+        di = _find_col(header, _DATE_HEADS)
+        taken = {di}
+        si = _find_col(header, _DESC_HEADS, taken); taken.add(si)
+        ai = _find_col(header, _AMT_HEADS, taken); taken.add(ai)
+        dbi = _find_col(header, _DEBIT_HEADS, taken); taken.add(dbi)
+        cri = _find_col(header, _CREDIT_HEADS, taken)
     else:
         di = si = ai = dbi = cri = None
         notes.append("No header row found, so columns were guessed from the data.")
@@ -256,11 +300,9 @@ def rows_from_csv(text: str):
             continue
         out.append({"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents})
         signs.append(cents < 0)
-    # One sign column: if every amount is positive the file lists charges, so they are money out.
-    if out and not any(signs):
-        notes.append("Every amount was positive, so they were treated as money out.")
-        for r in out:
-            r["cents"] = -r["cents"]
+    # One amount column: whichever sign is in the majority is money out.
+    if ai is not None:
+        _orient(out, notes)
     return out, notes
 
 
@@ -283,8 +325,9 @@ def _gap_days(a, b):
 def detect_recurring(rows):
     """Group outflows by payee and keep the ones that look like monthly bills."""
     groups: dict[str, list] = {}
+    rows = _assign_years([dict(r) for r in rows])
     for r in rows:
-        if r["cents"] >= 0:
+        if r["cents"] >= 0 or any(w in r["desc"].lower() for w in INCOME_WORDS):
             continue
         key = payee_key(r["desc"])
         if not key:
@@ -296,7 +339,7 @@ def detect_recurring(rows):
         months = {(r["year"], r["month"]) for r in rs}
         kw = _keyword(" ".join(r["desc"] for r in rs))
         amounts = [-r["cents"] for r in rs]
-        mid = median(amounts)
+        mid = median_low(amounts)
         stable = all(abs(a - mid) <= max(100, 0.02 * mid) for a in amounts)
         near = all(abs(a - mid) <= 0.35 * mid for a in amounts)
         gaps = [g for g in (_gap_days(a, b) for a, b in zip(rs, rs[1:])) if g is not None and g > 3]
@@ -314,8 +357,8 @@ def detect_recurring(rows):
             conf, why = "low", f"looks like a bill ({kw}) but seen once"
         else:
             continue
-        day = int(round(median([r["day"] for r in rs])))
-        amt = int(round(median(amounts))) if len(months) >= 2 else amounts[-1]
+        day = median_low([r["day"] for r in rs])
+        amt = median_low(amounts) if len(months) >= 2 else amounts[-1]   # an amount that was really charged
         bills.append({
             "name": _nice_name(rs[-1]["desc"]),
             "amount": f"{amt // 100}.{amt % 100:02d}",

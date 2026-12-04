@@ -15,7 +15,7 @@
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -62,9 +62,10 @@
       <label>Starting balance <input id="start-bal" inputmode="decimal" value="540.00"></label>
       <label>Days <input id="horizon" type="number" min="7" max="60" value="30"></label>
     </div>
+    <p class="hint day-note">A day here is a day of your month. Day 1 is the first day, and the register runs to the Days number. Bills you import land on their due day of the month.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col" title="Day of the month">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -112,12 +113,13 @@
 
 <dialog id="bills-dialog" class="bills" aria-labelledby="bills-h">
   <h2 id="bills-h">IMPORT BILLS</h2>
-  <p class="bills-private"><b>Your file stays in your browser.</b> Nothing is uploaded. Pick a bank or card export (CSV), a statement PDF or a picture of one (JPG, PNG, WEBP). The PDF and picture readers are downloaded from a public library host the first time you need them.</p>
-  <p><button id="bills-choose" class="btn btn-gold" type="button">CHOOSE FILE</button>
+  <p class="bills-private"><b>Your file stays in your browser.</b> Nothing is uploaded. Pick a bank or card export (CSV), a statement PDF or a picture of one (JPG, PNG, WEBP). The PDF and picture readers are downloaded from a public library host the first time you need them. The sample statement is made up and is read from this site.</p>
+  <p class="bills-pick"><button id="bills-choose" class="btn btn-gold" type="button">CHOOSE FILE</button>
+  <button id="bills-sample" class="btn" type="button">TRY A SAMPLE STATEMENT</button>
   <input id="bills-file" type="file" hidden accept=".csv,.tsv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.bmp,text/csv,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/bmp"></p>
   <p id="bills-status" class="bills-status" role="status" aria-live="polite"></p>
   <div id="bills-review" class="hidden">
-    <div class="bill-head" aria-hidden="true"><span></span><span>BILL</span><span>AMOUNT $</span><span>DUE DAY</span><span>HOW SURE</span></div>
+    <div class="bill-head" aria-hidden="true"><span></span><span>BILL</span><span>AMOUNT $</span><span>DAY OF MONTH</span><span>HOW SURE</span></div>
     <ul id="bills-list" class="bill-list"></ul>
     <p class="hint">Rows marked CHECK are guesses and start unticked. Everything is checked again before it joins your month.</p>
     <button id="bills-add" class="btn btn-replay" type="button">ADD TO SCENARIO</button>
@@ -131,6 +133,6 @@
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
   <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a></p>
 </footer>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

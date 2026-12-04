@@ -135,14 +135,30 @@
   - Change the ?v=2 cache-busting query in docs/app.js to ?v=3 because model.py and api.py changed since the last deploy.
   - _Requirements: all_
 
-Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. John finished by hand: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
+- [x] 33. Sound (built outside Kiro, no Kiro session)
+  - docs/audio.js: Web Audio effects and a quiet loop, SOUND ON/OFF toggle with aria-pressed, remembered choice, first click unlock.
+  - _Requirements: 6.4_
 
-Hand fixes after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.
+- [x] 34. IMPORT BILLS (built outside Kiro, no Kiro session)
+  - docs/bills.js dialog, docs/py/bills.py parser and recurring detection, api.add_bills merging through load_save, pdf.js and tesseract.js loaded on demand, tests/test_bills.py and fixtures.
+  - _Requirements: 7.1 to 7.10_
 
-Hand fixes after the outside re-grade (Dec 3 2026, about 9:40 PM, no Kiro session, written by hand): score cards inside the Timeline at 1280 to 1440 px; focus stays on the Type menu; singular "lifts"; a reason shown instead of a blank chart; NEW opens a starter month in the black; skip link; assumptions note 20 px; ranking oracle no longer imports the optimizer; og:image; smoke test checks 1280, 1366, 1440 and 1600 px; requirement 6.12 says 390 px; duplicate requirement 1.6 removed (the sign rule is now 1.6). See KIRO.md.
+- [x] 35. Importer fixes after an outside review (built outside Kiro, no Kiro session)
+  - One job per column, majority sign rule, income words, years numbered in file order, amounts that were actually charged, property test written first and its failing output kept in evidence/bill-importer-property-test-first-run.txt.
+  - _Requirements: 7.3, 7.4, 7.6, 7.7_
 
-Hand fixes after the second outside re-grade (Dec 3 2026, about 10 PM, no Kiro session, written by hand): save import loads the engine-validated scenario instead of re-reading the file (nested "scenario" key no longer wins); save version must be the integer 1; the browser save slot uses the same path; NEW button renamed STARTER MONTH; cache key bumped to ?v=4 because api.py changed; README section on the historical register. New tests in tests/test_api.py and scripts/smoke_test.py. See KIRO.md.
+- [x] 36. TRY A SAMPLE STATEMENT with a paired month (built outside Kiro, no Kiro session)
+  - docs/sample-statement.csv and docs/sample-month.json: 256 schedules, shortfall of $564.02 that Replay lifts to $40.98, dead end at +3.
+  - _Requirements: 7.11_
 
-Hand fix: sound (Dec 3 2026, about 10 PM, no Kiro session, written by hand): requirement 6 sound item changed from "start muted" to on after the first click; new docs/audio.js (Web Audio chiptune effects and a quiet loop, no audio files); SOUND ON/OFF toggle with aria-pressed and a remembered choice; AudioContext created and resumed on the first gesture; cache key ?v=5 on app.js, style.css, audio.js and the Python modules; new smoke checks. See KIRO.md.
+Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. The rest was finished outside Kiro: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
 
-Hand fix: IMPORT BILLS (Dec 3 2026, about 11 PM, no Kiro session, written by hand): new docs/bills.js (dialog, CSV/PDF/picture reading in the browser, review table), docs/py/bills.py (parsing and recurring bill detection), api.find_bills/run_bills and api.add_bills/run_add_bills (merge, then the load_save validation), pdf.js and tesseract.js pinned and listed in THIRD_PARTY_NOTICES.md, tests/test_bills.py with fixtures in tests/fixtures, smoke test checks, cache key ?v=6. Nothing is uploaded. See KIRO.md.
+Fixes made outside Kiro after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.
+
+Fixes made outside Kiro after the outside re-grade (Dec 3 2026, commit 8c6c472 at 9:45 PM, no Kiro session): score cards inside the Timeline at 1280 to 1440 px; focus stays on the Type menu; singular "lifts"; a reason shown instead of a blank chart; NEW opens a starter month in the black; skip link; assumptions note 20 px; ranking oracle no longer imports the optimizer; og:image; smoke test checks 1280, 1366, 1440 and 1600 px; requirement 6.12 says 390 px; duplicate requirement 1.6 removed (the sign rule is now 1.6). See KIRO.md.
+
+Fixes made outside Kiro after the second outside re-grade (Dec 3 2026, commit a8c7601 at 9:57 PM, no Kiro session): save import loads the engine-validated scenario instead of re-reading the file (nested "scenario" key no longer wins); save version must be the integer 1; the browser save slot uses the same path; NEW button renamed STARTER MONTH; cache key bumped to ?v=4 because api.py changed; README section on the historical register. New tests in tests/test_api.py and scripts/smoke_test.py. See KIRO.md.
+
+Made outside Kiro: sound (Dec 3 2026, commit c63cbd3 at 10:09 PM, no Kiro session): requirement 6 sound item changed from "start muted" to on after the first click; new docs/audio.js (Web Audio chiptune effects and a quiet loop, no audio files); SOUND ON/OFF toggle with aria-pressed and a remembered choice; AudioContext created and resumed on the first gesture; cache key ?v=5 on app.js, style.css, audio.js and the Python modules; new smoke checks. See KIRO.md.
+
+Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro session): new docs/bills.js (dialog, CSV/PDF/picture reading in the browser, review table), docs/py/bills.py (parsing and recurring bill detection), api.find_bills/run_bills and api.add_bills/run_add_bills (merge, then the load_save validation), pdf.js and tesseract.js pinned and listed in THIRD_PARTY_NOTICES.md, tests/test_bills.py with fixtures in tests/fixtures, smoke test checks, cache key ?v=6. Nothing is uploaded. See KIRO.md.

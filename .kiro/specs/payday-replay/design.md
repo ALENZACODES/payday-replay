@@ -25,7 +25,10 @@ flowchart LR
 | `engine.py` | Day by day simulation, outflows before inflows, ghost delay |
 | `optimizer.py` | Exhaustive search over authorized schedules and ranking |
 | `api.py` | JSON in, JSON out, error list on invalid input |
-| `app.js` | Register editor, chart, controls, save files, sound |
+| `app.js` | Register editor, chart, controls, save files |
+| `audio.js` | Web Audio sound effects and a quiet loop (built outside Kiro) |
+| `bills.js` | IMPORT BILLS dialog: reads CSV, PDF and pictures in the browser (built outside Kiro) |
+| `bills.py` | Finds recurring bills in CSV text or statement text lines (built outside Kiro) |
 
 ## Data contract
 
@@ -79,6 +82,8 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
    Validates: Requirements 3.4, 3.5. Test: `tests/test_properties.py::test_replay_properties and test_optimizer_exact_winning_move_set` (assert marked `# property 6`).
 7. **Same money.** Within the horizon, the replay ending balance equals the original ending balance for any timeline where no transactions fall outside the window.
    Validates: Requirements 3.6. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 7`).
+8. **A planted bill comes back.** A monthly bill planted in a generated export, in any of several real world shapes (header names, sign conventions, date styles), is returned with the amount that was charged and the right day, and a card payment credit is never returned as a bill. Built outside Kiro.
+   Validates: Requirements 7.3, 7.4, 7.5, 7.6. Test: `tests/test_bills_properties.py::test_planted_monthly_bill_is_found` (assert marked `# property 8`).
 
 ## Error handling
 

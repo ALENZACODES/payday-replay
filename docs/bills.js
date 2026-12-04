@@ -65,9 +65,10 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
   if (!dlg || typeof dlg.showModal !== "function") { $("btn-bills")?.setAttribute("hidden", ""); return; }
   const status = $("bills-status"), list = $("bills-list"), review = $("bills-review"), fileIn = $("bills-file");
   let found = [];
+  let pairedBase = null;   // set by TRY A SAMPLE STATEMENT: the month the sample bills belong to
 
   const say = (msg, bad = false) => { status.textContent = msg; status.className = "bills-status" + (bad ? " bad" : ""); };
-  const reset = () => { found = []; list.replaceChildren(); review.classList.add("hidden"); say(""); };
+  const reset = () => { found = []; pairedBase = null; list.replaceChildren(); review.classList.add("hidden"); say(""); };
 
   function renderRows() {
     list.replaceChildren();
@@ -109,16 +110,34 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
       say(kind === "csv" ? "The file has no text." : "No readable text was found. A scanned or very small picture can fail. Try a CSV export.", true);
       sfx.bad(); return;
     }
+    analyse(text, kind === "csv" ? "csv" : "text");
+  }
+
+  function analyse(text, mode) {
     let out;
-    try { out = JSON.parse(api().run_bills(text, kind === "csv" ? "csv" : "text")); }
+    try { out = JSON.parse(api().run_bills(text, mode)); }
     catch { say("Could not read that file.", true); sfx.bad(); return; }
     if (!out.ok) { say(out.errors.join(" "), true); sfx.bad(); return; }
     found = out.bills;
     renderRows();
     review.classList.remove("hidden");
     const low = found.filter((b) => b.confidence === "low").length;
-    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") + " Review them, fix anything, then add.");
+    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") +
+      (pairedBase ? " Adding them sets up the sample month they belong to, so it replaces your register." : " Review them, fix anything, then add."));
     sfx.start();
+  }
+
+  async function trySample() {
+    reset();
+    say("Loading the sample statement...");
+    try {
+      const [csv, base] = await Promise.all([
+        fetch("sample-statement.csv?v=7").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=7").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+      ]);
+      pairedBase = base;
+      analyse(csv, "csv");
+    } catch { say("The sample statement could not be loaded. Check your connection.", true); sfx.bad(); }
   }
 
   function addSelected() {
@@ -133,10 +152,11 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
     }
     if (!rows.length) { say("Tick at least one bill to add.", true); return; }
     let out;
-    try { out = JSON.parse(api().run_add_bills(JSON.stringify(getScenario()), JSON.stringify(rows))); }
+    try { out = JSON.parse(api().run_add_bills(JSON.stringify(pairedBase || getScenario()), JSON.stringify(rows))); }
     catch { say("Could not add those bills.", true); return; }
     if (!out.ok) { say(out.errors.join(" "), true); sfx.bad(); return; }
     applyScenario(out.scenario);
+    pairedBase = null;
     dlg.close();
     const note = document.createElement("p");
     note.className = "hint"; note.setAttribute("role", "status");
@@ -152,6 +172,7 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
     audio.unlock(); sfx.blip(); reset(); fileIn.value = ""; dlg.showModal();
   });
   $("bills-choose").addEventListener("click", () => fileIn.click());
+  $("bills-sample").addEventListener("click", trySample);
   fileIn.addEventListener("change", () => handle(fileIn.files[0]));
   $("bills-add").addEventListener("click", addSelected);
   $("bills-close").addEventListener("click", () => dlg.close());

@@ -4,7 +4,7 @@
 
 Payday Replay brings back the electronic check register from the 1980s and gives it a new job. The old register told you where your money went. This one lets you play through the next 30 days before they happen, see the exact day you run short, test what happens if your paycheck is late, and get the smallest change that fixes it.
 
-**Play it:** https://alenza.dev/payday-replay/ · **Demo video:** VIDEO_URL_PLACEHOLDER · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html)
+**Play it:** https://alenza.dev/payday-replay/ · **Demo video:** not public yet · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html)
 
 MIT licensed. No server, no account, no bank link: the Python runs in your browser and nothing you type leaves it.
 
@@ -82,13 +82,13 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-There are 86 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists. A second, independent oracle ranks every schedule by the documented rules and must pick the same moves.
+There are 155 tests. They cover cent parsing, every validation rule, same day posting order, Ghost Mode, the sample month numbers and the optimizer ranking. The property tests generate 250 random months and check the optimizer against a separate brute force oracle: money is never created or lost, only flexible purchases move, they only move to the day you allowed, a plan marked safe really is safe, and no safer plan with fewer changes exists. A second, independent oracle ranks every schedule by the documented rules and must pick the same moves.
 
 A real browser check lives in `scripts/smoke_test.py`. It boots the site in headless Chrome, runs the sample month, presses Replay and checks the numbers on screen. It also checks that HTML typed into a description stays text, that a bad save file leaves the register alone, that a 390 pixel phone screen has no sideways scroll, a keyboard only run from START to REPLAY, and axe-core with no serious or critical issues. Running `pytest` does not pick it up (see `pytest.ini`). It needs `pip install playwright` and a Chrome or Chromium install.
 
 ## Built with Kiro
 
-The `.kiro` folder holds two specs (the main feature spec and a Bugfix Spec for untrusted save files), six steering files, three hooks and a Playwright MCP config. Kiro CLI sessions built tasks 13 to 32 and the Kiro Crew companion app; every transcript is in `evidence/kiro-sessions/`. See [KIRO.md](KIRO.md) for what Kiro did, what it got wrong and what was done by hand.
+The `.kiro` folder holds two specs (the main feature spec and a Bugfix Spec for untrusted save files), six steering files, three hooks and a Playwright MCP config. Kiro CLI sessions built tasks 13 to 32 and the Kiro Crew companion app; every transcript is in `evidence/kiro-sessions/`. Tasks 1 to 12, and everything added after the Kiro free plan ran out (sound, IMPORT BILLS, layout and importer fixes), were made outside Kiro. Counted from git up to commit d9b8126, the five Kiro session commits added 828 of 3,246 lines of code (26 percent) and 401 of 1,095 lines of tests (37 percent); recount with `python scripts/kiro_share.py d9b8126`. See [KIRO.md](KIRO.md) for what Kiro did, what it got wrong and what was made outside Kiro.
 
 ## Reuse the engine
 

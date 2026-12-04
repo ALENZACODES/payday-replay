@@ -1,0 +1,80 @@
+{
+ "name": "Statement month",
+ "start_balance": "1750.00",
+ "horizon_days": 30,
+ "ghost_delay_days": 2,
+ "transactions": [
+  {
+   "id": "pay",
+   "label": "Paycheck",
+   "amount": "1900.00",
+   "day": 14,
+   "kind": "income",
+   "delayable": true
+  },
+  {
+   "id": "f1",
+   "label": "Groceries",
+   "amount": "-85.00",
+   "day": 3,
+   "kind": "flexible",
+   "alt_day": 16
+  },
+  {
+   "id": "f2",
+   "label": "Dentist",
+   "amount": "-120.00",
+   "day": 5,
+   "kind": "flexible",
+   "alt_day": 17
+  },
+  {
+   "id": "f3",
+   "label": "Shoes",
+   "amount": "-75.00",
+   "day": 6,
+   "kind": "flexible",
+   "alt_day": 18
+  },
+  {
+   "id": "f4",
+   "label": "Car repair",
+   "amount": "-140.00",
+   "day": 7,
+   "kind": "flexible",
+   "alt_day": 19
+  },
+  {
+   "id": "f5",
+   "label": "Gift",
+   "amount": "-60.00",
+   "day": 9,
+   "kind": "flexible",
+   "alt_day": 20
+  },
+  {
+   "id": "f6",
+   "label": "Haircut",
+   "amount": "-45.00",
+   "day": 10,
+   "kind": "flexible",
+   "alt_day": 21
+  },
+  {
+   "id": "f7",
+   "label": "Textbooks",
+   "amount": "-95.00",
+   "day": 11,
+   "kind": "flexible",
+   "alt_day": 23
+  },
+  {
+   "id": "f8",
+   "label": "Concert tickets",
+   "amount": "-70.00",
+   "day": 12,
+   "kind": "flexible",
+   "alt_day": 24
+  }
+ ]
+}

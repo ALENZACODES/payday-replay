@@ -98,3 +98,24 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 10. THE Interface SHALL start cleanly with no previous data visible WHEN local storage is empty, missing or corrupt.
 11. THE Interface SHALL present the financial assumptions (outflows before inflows on the same day, ghost mode shifts only delayable deposits, optimizer only moves flexible expenses) somewhere visible in the UI so users understand the model.
 12. THE Interface SHALL be usable on a mobile viewport of 390 pixels wide (the width the browser test checks) without horizontal scrolling or overlapping controls.
+
+## Requirement 7: Bill import (built outside Kiro)
+
+Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote or reviewed this requirement or its code. It sits in this spec so the whole project is described in one place.
+
+**User story.** As a person with a bank export, I want my recurring bills read from it so I do not retype my month.
+
+### Acceptance Criteria
+
+1. THE Interface SHALL offer an IMPORT BILLS button, reachable by keyboard and labelled for screen readers, that accepts CSV, PDF, JPG, PNG and WEBP files.
+2. THE Interface SHALL read the file entirely in the browser, SHALL NOT send its contents anywhere, and SHALL say so with the words "Your file stays in your browser."
+3. THE Importer SHALL read the date, description and amount of each row from a CSV, using the header names when there are any and guessing from the data when there are not, and SHALL give each column at most one job.
+4. THE Importer SHALL treat the majority sign of a single amount column as money out, SHALL treat payroll, deposits, refunds and card payment credits as money in, and SHALL read text lines from a PDF or picture with the same rules, including lines with no minus sign.
+5. THE Importer SHALL suggest a bill WHEN a payee is charged in at least two different months about a month apart, or in one month when its description names a bill (rent, hydro, phone, internet, insurance, loan, card and similar), and SHALL mark it with one of three confidence levels.
+6. THE Importer SHALL give each suggested bill the due day and an amount that was actually charged in the file, never an average that was not.
+7. THE Importer SHALL number the months of lines that have no year in file order, so that a file running November, December, January counts three months.
+8. THE Interface SHALL show the suggestions in a review table with a tick box and editable name, amount and day, SHALL leave low confidence rows unticked, and SHALL merge only ticked rows as fixed expenses WHEN the user presses ADD TO SCENARIO.
+9. THE Importer SHALL send the merged month through the same validation as a save file, SHALL skip a bill already in the register, SHALL move a day past the end of the month to the last day, and SHALL leave the register unchanged on any error.
+10. THE Interface SHALL give a clear message and change nothing WHEN the file is empty, too large, of an unsupported type, unreadable or contains no bills.
+11. THE Interface SHALL offer TRY A SAMPLE STATEMENT, a made up statement paired with a made up month, so a visitor can try the import with one click.
+

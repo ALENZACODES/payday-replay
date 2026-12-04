@@ -1,0 +1,32 @@
+Output of tests/test_bills_properties.py the first time it was run, against the importer as it stood in commit d9b8126 (Dec 3 2026, before the importer fixes). The test failed, which is what it was written to show. The failing case is a card style export whose rent charge is positive.
+
+        out = extract(buf.getvalue(), "csv")
+        assert out["ok"], (out, buf.getvalue())
+        got = [b for b in out["bills"] if payee.split()[0].title() in b["name"]]
+>       assert got, (payee, out["bills"])
+E       AssertionError: ('ELMWOOD PROPERTY RENT', [{'name': 'Received Thank You', 'amount': '500.00', 'day': 26, 'confidence': 'high', ...}])
+E       assert []
+E       Failing test case: test_planted_monthly_bill_is_found(
+E           case=('ELMWOOD PROPERTY RENT',
+E            1500,
+E            1,
+E            'Date',
+E            'Description',
+E            [('2026-01-01', 'ELMWOOD PROPERTY RENT', 1500),
+E             ('2026-01-03', 'CORNER CAFE', 300),
+E             ('2026-01-26', 'PAYMENT RECEIVED THANK YOU', -50000),
+E             ('2026-02-01', 'ELMWOOD PROPERTY RENT', 1500),
+E             ('2026-02-03', 'CORNER CAFE', 300),
+E             ('2026-02-26', 'PAYMENT RECEIVED THANK YOU', -50000),
+E             ('2026-03-01', 'ELMWOOD PROPERTY RENT', 1500),
+E             ('2026-03-03', 'CORNER CAFE', 300),
+E             ('2026-03-26', 'PAYMENT RECEIVED THANK YOU', -50000)]),
+E       )
+E       Explanation:
+E           These lines were always and only run by failing test cases:
+E               /workspace/shared/hackathons/kiroween-2026/payday-replay/tests/test_bills_properties.py:51
+
+tests/test_bills_properties.py:69: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_bills_properties.py::test_planted_monthly_bill_is_found - A...
+1 failed in 0.33s

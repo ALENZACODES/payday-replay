@@ -6,8 +6,8 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=6";
-import { setupBills } from "./bills.js?v=6";
+import { createAudio } from "./audio.js?v=7";
+import { setupBills } from "./bills.js?v=7";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false };
@@ -66,14 +66,16 @@ async function boot(pyReady) {
   const start = $("start");
   start.classList.remove("hidden");
   start.focus();
-  return new Promise((resolve) => start.addEventListener("click", () => {
+  return new Promise((resolve) => start.addEventListener("click", (e) => {
+    // detail is 0 for a keyboard "click" (Enter or Space) and 1 or more for a mouse or touch tap
+    state.startedByKeyboard = e.detail === 0;
     $("boot").classList.add("hidden"); audio.unlock(); sfx.start(); audio.music.start(); resolve();
   }, { once: true }));
 }
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=6`);
+  const r = await fetch(`py/${f}?v=7`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -577,7 +579,10 @@ async function main() {
   load(first);
 
   // Item 9: focus moves into app after start
-  $("skip").focus({ preventScroll: true }); // first Tab stop: skip to Ghost Mode and Replay
+  // Keyboard users land on the skip link. After a mouse or touch start, focus goes to the title so the
+  // yellow skip link does not pop up over the logo.
+  if (state.startedByKeyboard) $("skip").focus({ preventScroll: true });
+  else document.querySelector("h1.title").focus({ preventScroll: true });
 
   $("rows").addEventListener("input", onEdit);
   $("rows").addEventListener("change", onEdit);

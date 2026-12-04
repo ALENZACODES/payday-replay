@@ -280,6 +280,49 @@ def main():
         bp.click("#bills-close")
         assert not bill_errors, bill_errors
         bp.close()
+        # TRY A SAMPLE STATEMENT: one click, then Replay clears the shortfall it creates
+        sm = b.new_page(viewport={"width": 1440, "height": 900})
+        sm_errors = []
+        sm.on("pageerror", lambda e: sm_errors.append(str(e)))
+        sm.goto(url + "#fast")
+        sm.click("#start", timeout=120000)
+        sm.wait_for_selector("body[data-ready='1']")
+        sm.click("#btn-bills")
+        assert "Your file stays in your browser." in sm.inner_text("#bills-dialog")
+        sm.click("#bills-sample")
+        sm.wait_for_selector("#bills-review:not(.hidden)", timeout=30000)
+        assert sm.locator("#bills-list li").count() == 5
+        assert sm.locator("#bills-list li.low").count() == 1
+        sm.click("#bills-add")
+        sm.wait_for_function("!document.querySelector('#bills-dialog').open")
+        got = (sm.inner_text("#s-on b").strip(), sm.inner_text("#s-ghost b").strip())
+        assert got == ("-$499.02", "-$564.02"), got
+        sm.click("#btn-replay")
+        assert sm.inner_text("#verdict").strip() == "REPLAY CLEAR", sm.inner_text("#verdict")
+        assert sm.inner_text("#s-replay b").strip() == "$40.98", sm.inner_text("#s-replay b")
+        assert "256 permitted schedules checked. 2 feasible." in sm.inner_text("#proof"), sm.inner_text("#proof")
+        sm.click("#btn-rewind"); sm.click("[data-delay='3']"); sm.click("#btn-replay")
+        assert sm.inner_text("#verdict").strip() == "NO SAFE REPLAY", sm.inner_text("#verdict")
+        assert not sm_errors, sm_errors
+        sm.close()
+
+        # Mouse start must not show the skip link over the logo; keyboard start still lands on it
+        for w, h in ((1440, 900), (390, 844)):
+            mp = b.new_page(viewport={"width": w, "height": h})
+            mp.goto(url + "#fast")
+            mp.click("#start", timeout=120000)
+            mp.wait_for_selector("body[data-ready='1']")
+            top = mp.evaluate("document.getElementById('skip').getBoundingClientRect().top")
+            assert top < 0, f"skip link is on screen after a mouse start at {w}px (top={top})"
+            assert mp.evaluate("document.activeElement.tagName") == "H1", mp.evaluate("document.activeElement.tagName")
+            if w == 390:
+                y = mp.evaluate("document.getElementById('btn-replay').getBoundingClientRect().top + scrollY")
+                assert y < 1200, f"REPLAY is {y:.0f}px down at 390 wide; the Timeline should come before the register"
+                first = mp.evaluate("[...document.querySelectorAll('main > section')].map(s => s.getBoundingClientRect().top)")
+                assert first[1] < first[0], "Timeline should sit above the register on a phone"
+                assert mp.evaluate("document.documentElement.scrollWidth") <= 390
+            mp.close()
+        print("Sample statement clears with Replay, +3 dead end, no skip link over the logo after a mouse start, phone order")
         print("Import bills: CSV, PDF and picture fixtures read, low confidence unticked, merged, bad files refused")
 
         # --- Mobile 390×844: no horizontal scroll ---

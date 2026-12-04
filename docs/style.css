@@ -138,6 +138,8 @@ tr.moved td.day input { color: var(--replay); }
 @media (max-width: 700px) {
   .top { padding: 12px; gap: 10px; }
   .grid { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px; }
+  /* Timeline and Replay first on a phone, the register below it */
+  .grid > .play { order: -1; }
   .panel { padding: 12px; box-shadow: 4px 4px 0 var(--shadow); }
   .table-wrap { max-height: none; overflow: visible; border: none; }
   /* Turn the table into stacked cards — each row is two wrapped lines with captions */
@@ -148,7 +150,7 @@ tr.moved td.day input { color: var(--replay); }
     padding: 8px 6px; border-bottom: 2px dashed #2a3452; }
   #rows td { padding: 0; border: 0; background: none !important; }
   /* Caption labels above each cell */
-  #rows td[data-th]::before { content: attr(data-th); display: block; font-family: var(--px); font-size: 8px; color: var(--gold); margin-bottom: 4px; }
+  #rows td[data-th]::before { content: attr(data-th); display: block; font-family: var(--px); font-size: 11px; color: var(--gold); margin-bottom: 4px; }
   /* Layout: day + description fill the first line; amount + type + alt + remove fill the second */
   #rows td.day  { flex: 0 0 56px; }
   #rows td.desc { flex: 1 1 calc(100% - 70px); min-width: 0; }
@@ -162,9 +164,10 @@ tr.moved td.day input { color: var(--replay); }
   #rows tr.flexible { background: rgba(182, 164, 255, 0.08); }
   #rows tr.moved    { background: rgba(114, 224, 180, 0.18); }
   /* Score panel: single column */
-  .scores { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .score { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .score b { margin-top: 0; font-size: 18px; }
+  .scores { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .score { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 8px 10px; }
+  .score span { font-size: 9px; }
+  .score b { margin-top: 0; font-size: 16px; }
   .btn-big { font-size: 13px; padding: 14px; }
   .controls { flex-wrap: wrap; }
   .verdict { font-size: 16px; line-height: 1.4; }
@@ -200,3 +203,11 @@ dialog.bills h2 { margin-bottom: 10px; }
   .bill-row [data-f="day"] { grid-column: 3; }
   .bill-row .conf { grid-column: 2 / -1; }
 }
+
+/* row polish */
+th { white-space: nowrap; }
+#rows td { vertical-align: middle; }
+.day-note { margin: 0 0 10px; }
+.bills-pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.day-preview:empty { display: none; }
+td input, td select { vertical-align: middle; }
