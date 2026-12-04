@@ -159,8 +159,8 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     busy(true);
     try {
       const [csv, base] = await Promise.all([
-        fetch("sample-statement.csv?v=9").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
-        fetch("sample-month.json?v=9").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch("sample-statement.csv?v=10").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=10").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       ]);
       if (mine !== ticket) return;
       busy(false);
@@ -195,7 +195,7 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     const note = document.createElement("p");
     note.className = "hint"; note.setAttribute("role", "status");
     note.textContent = `Added ${out.added} bill${out.added === 1 ? "" : "s"} from your file.` +
-      (out.skipped.length ? ` Skipped ${out.skipped.length} already in the register.` : "") +
+      (out.skipped.length ? ` Skipped ${out.skipped.length} already in the register with the same name, amount and day. If you really owe it twice on that day, add the second one in the register yourself.` : "") +
       (out.moved.length ? ` ${out.moved.length} due day moved to the last day of the month.` : "");
     $("result").prepend(note); setTimeout(() => note.remove(), 10000);
     sfx.load();

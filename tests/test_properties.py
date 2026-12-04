@@ -266,3 +266,36 @@ def test_row_balances_sample_month():
     sc = parse_scenario(data)
     assert row_balances(sc.start_cents, sc.transactions, sc.horizon) == out["row_balances"]
     assert min([sc.start_cents] + list(out["row_balances"].values())) == -8500   # the on time low, -$85.00
+
+
+@settings(max_examples=250, deadline=None)
+@given(scenarios())
+def test_replay_row_balances_match_the_replay_timeline(sc):
+    out = analyze(_to_input(sc))
+    rep = out["replay"]
+    bals = out["replay_row_balances"]
+    on = rep["timelines"][0]                     # the on time timeline of the proposed schedule
+    values = [v for v in bals.values() if v is not None]
+    assert min([sc.start_cents] + values) == on["worst"]
+    moved = {m["id"]: m["to_day"] for m in rep["moves"]}
+    day = lambda t: moved.get(t.id, t.day)
+    order = sorted(range(len(sc.transactions)), key=lambda i: (day(sc.transactions[i]), sc.transactions[i].cents >= 0, i))
+    prev = sc.start_cents
+    for i in order:
+        t = sc.transactions[i]
+        assert bals[t.id] == prev + t.cents
+        prev = bals[t.id]
+    assert prev == on["ending"]
+
+
+def test_replay_balances_for_the_clear_and_the_short_replay():
+    import json
+    from pathlib import Path
+    data = json.loads((Path(__file__).parent.parent / "docs" / "sample.json").read_text())
+    clear = analyze(data)
+    assert clear["verdict"] == "REPLAY CLEAR"
+    assert min([clear["start"]] + list(clear["replay_row_balances"].values())) == clear["replay"]["timelines"][0]["worst"]
+    assert clear["replay"]["worst"] == 6500                       # the ghost timeline's $65.00 low
+    short = analyze(dict(data, ghost_delay_days=3))
+    assert short["verdict"] == "NO SAFE REPLAY" and short["replay"]["worst"] == -3000   # -$30.00, still short
+    assert short["replay_row_balances"] != short["row_balances"]

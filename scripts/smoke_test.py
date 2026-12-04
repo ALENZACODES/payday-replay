@@ -58,9 +58,17 @@ def main():
         assert bal[0] == ["$190.00", False], bal
         assert ["-$85.00", True] in bal and bal[-1] == ["$470.00", False], bal
         assert page.evaluate("document.querySelector('#rows output.balance').closest('td').querySelector('input') === null"), "the balance must be read only"
+        # The balance column says which schedule it describes (original, then replay), worked out in Python
+        assert text("#bal-head").replace("\n", " ") == "Original balance", text("#bal-head")
+        assert "Original balance:" in text("#balance-note"), text("#balance-note")
         page.click("#btn-replay")
         assert text("#verdict") == "REPLAY CLEAR", text("#verdict")
         assert text("#s-replay b") == "$65.00"
+        assert text("#bal-head").replace("\n", " ") == "Replay balance", text("#bal-head")
+        assert "Replay balance:" in text("#balance-note") and "still short" not in text("#balance-note"), text("#balance-note")
+        rbal = page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => [tr.querySelector('input').value, tr.querySelector('output.balance').textContent])")
+        assert [r[1] for r in rbal] == ["$190.00", "$140.00", "$110.00", "$710.00", "$665.00", "$570.00", "$470.00"], rbal
+        assert [r[0] for r in rbal][-2:] == ["3", "5"], "moved purchases sit on their proposed day, Day box keeps the original"
         moves = text("#moves")
         assert "Headphones: Day 03 to Day 11" in moves and "Equipment: Day 05 to Day 12" in moves, moves
         assert "4 permitted schedules checked. 1 feasible." in text("#proof"), text("#proof")
@@ -68,6 +76,12 @@ def main():
         assert "Same ending balance." in text("#proof"), text("#proof")
         page.click("#btn-rewind")
         assert text("#verdict") == "SHORTFALL AHEAD", text("#verdict")
+        assert text("#bal-head").replace("\n", " ") == "Original balance", text("#bal-head")
+        page.click("[data-delay='3']")
+        page.click("#btn-replay")
+        assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
+        assert "closest option" in text("#balance-note") and "still short" in text("#balance-note"), text("#balance-note")
+        page.click("#btn-rewind")
         page.click("[data-delay='0']")
         assert text("#s-ghost b") == "--"
         assert not errors, errors

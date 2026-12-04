@@ -82,16 +82,20 @@ def timelines(sc: Scenario, moves: dict | None = None) -> list:
     return out
 
 
-def row_balances(start: int, txs, horizon: int) -> dict:
-    """Balance after each entry posts, on time, in posting order: by day, outflows before inflows, then list order.
+def row_balances(start: int, txs, horizon: int, moves: dict | None = None) -> dict:
+    """Balance after each entry posts, paychecks on time, in posting order: by day, outflows before inflows, then list order.
 
-    Entries that land after the horizon have no balance (None). The smallest of the starting balance and
-    these values is the on time worst balance, and the last value is the on time ending balance.
+    With moves (id to new day) it gives the replay schedule's balances, so the original and the proposed
+    schedule are both worked out here and the browser never adds anything up. Entries that land after the
+    horizon have no balance (None). The smallest of the starting balance and these values is the worst
+    balance of that schedule, and the last value is its ending balance.
     """
-    order = sorted(enumerate(txs), key=lambda p: (p[1].day, p[1].cents >= 0, p[0]))
+    moves = moves or {}
+    day = lambda t: moves.get(t.id, t.day)
+    order = sorted(enumerate(txs), key=lambda p: (day(p[1]), p[1].cents >= 0, p[0]))
     bal, out = start, {}
     for _, t in order:
-        if t.day > horizon:
+        if day(t) > horizon:
             out[t.id] = None
             continue
         bal += t.cents

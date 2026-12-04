@@ -6,8 +6,8 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=9";
-import { setupBills } from "./bills.js?v=9";
+import { createAudio } from "./audio.js?v=10";
+import { setupBills } from "./bills.js?v=10";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
@@ -92,7 +92,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=9`);
+  const r = await fetch(`py/${f}?v=10`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -196,20 +196,46 @@ function restoreFocus() {
   _focusKey = null;
 }
 
+// Rows read in the order the engine posts them: by effective day, bills before deposits, then as entered.
+// In the replay view a moved purchase sits on its proposed day, while its own Day box keeps the original day.
+function movedDays() {
+  const m = {};
+  if (state.mode === "replay" && state.result) for (const x of state.result.replay.moves) m[x.id] = x.to_day;
+  return m;
+}
+function rowOrder() {
+  const moved = movedDays();
+  const eff = (t) => (t.id in moved ? moved[t.id] : t.day);
+  return state.scenario.transactions.map((t, i) => [t, i])
+    .sort((a, b) => eff(a[0]) - eff(b[0]) || (a[0].kind === "income") - (b[0].kind === "income") || a[1] - b[1]);
+}
+function ensureOrder() {
+  const want = rowOrder().map(([, i]) => String(i)).join(",");
+  const have = [...document.querySelectorAll("#rows tr")].map((tr) => tr.dataset.i).join(",");
+  if (want !== have) { saveFocus(); renderRegister(); restoreFocus(); }
+}
 function renderRegister() {
   const sc = state.scenario;
   $("scenario-name").textContent = sc.name;
   $("start-bal").value = sc.start_balance;
   $("horizon").value = sc.horizon_days;
-  // Same order the engine posts them in: by day, bills before deposits, then as entered. The balance column reads top to bottom.
-  const order = sc.transactions.map((t, i) => [t, i]).sort((a, b) => a[0].day - b[0].day || (a[0].kind === "income") - (b[0].kind === "income") || a[1] - b[1]);
+  const order = rowOrder();
   $("rows").innerHTML = order.map(([t, i]) => rowHtml(t, i)).join("");
   markMoves();
   updateReplayHint();
 }
 // Running balance after each entry posts, on time. The numbers come from the Python engine (api.analyze), not from here.
 function markBalances() {
-  const bals = state.result ? state.result.row_balances : null;
+  const replayView = state.mode === "replay" && state.result;
+  const bals = state.result ? (replayView ? state.result.replay_row_balances : state.result.row_balances) : null;
+  const head = document.getElementById("bal-head"), note = $("balance-note");
+  if (head) head.innerHTML = replayView ? "Replay<br>balance" : "Original<br>balance";
+  if (note) {
+    note.textContent = !state.result ? ""
+      : !replayView ? "Original balance: after each entry posts, on the dates you entered, paychecks on time. Press REPLAY to see the proposed schedule."
+      : state.result.replay.feasible ? "Replay balance: the proposed schedule, paychecks on time. Moved purchases sit on their new day; the Day box still shows the original day."
+      : "Replay balance: the closest option, which is still short. It does not keep every day at or above zero.";
+  }
   document.querySelectorAll("#rows tr").forEach((tr) => {
     const out = tr.querySelector("output.balance");
     if (!out) return;
@@ -488,7 +514,7 @@ function refresh(quiet = false) {
     clearResult();
     return false;
   }
-  renderChart(); renderResult(); markMoves(); markBalances(); saveSlot();
+  renderChart(); renderResult(); ensureOrder(); markMoves(); markBalances(); saveSlot();
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();
@@ -588,7 +614,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=9");
+      const r = await fetch("kiro-share.json?v=10");
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +

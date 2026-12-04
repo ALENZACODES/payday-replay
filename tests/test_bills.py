@@ -482,3 +482,92 @@ def test_european_and_american_exports_give_the_same_bills():
     a, b = find_bills(us, "csv"), find_bills(eu, "csv")
     assert [(x["name"], x["amount"], x["day"]) for x in a["bills"]] == [(x["name"], x["amount"], x["day"]) for x in b["bills"]]
     assert a["bills"][0]["amount"] == "1234.56"
+
+
+# ---------- one amount grammar for CSV, PDF text, OCR text and single invoices (made outside Kiro, after the fifth review) ----------
+
+@pytest.mark.parametrize("text", ["-12,3456", "12,3456", "1,23,456", "1.234,5678", "1,2345.00", "1.2345", ".50", "950.", "12,34,56", "1.23.456,78"])
+def test_malformed_amounts_are_refused(text):
+    assert parse_amount(text) is None
+
+
+@pytest.mark.parametrize("text,cents", [("-1.234,56", -123456), ("1.234.567,89", 123456789), ("950,00", 95000), ("(950,00)", -95000), ("1,234,567.89", 123456789)])
+def test_well_formed_amounts_either_way(text, cents):
+    assert parse_amount(text) == cents
+
+
+def _lines(desc, amount, months=(1, 2, 3), day=5):
+    return "\n".join(f"2026-{m:02d}-{day:02d} {desc} {amount}" for m in months)
+
+
+@pytest.mark.parametrize("amount,expected", [("-950,00", "950.00"), ("-1.234,56", "1234.56"), ("-950.00", "950.00"), ("-1,234.56", "1234.56")])
+def test_statement_text_reads_decimal_commas_and_points(amount, expected):
+    out = find_bills(_lines("ELMWOOD PROPERTY RENT", amount), "text")
+    assert out["ok"], out
+    assert [(b["amount"], b["confidence"]) for b in out["bills"]] == [(expected, "high")]
+
+
+def test_statement_text_never_reads_1_234_56_as_1_23():
+    out = find_bills(_lines("NORTHLIGHT HYDRO", "-1.234,56"), "text")
+    assert all(b["amount"] != "1.23" for b in out.get("bills", []))
+
+
+def test_malformed_amount_in_text_is_skipped_and_said_so():
+    out = find_bills(_lines("ELMWOOD PROPERTY RENT", "-12,3456"), "text")
+    assert out["ok"] is False
+    assert "could not be read safely" in out["errors"][0]
+
+
+def test_malformed_amount_in_csv_is_skipped_and_said_so():
+    text = "Date,Description,Amount\n" + "\n".join(f'2026-0{m}-05,ELMWOOD PROPERTY RENT,"-12,3456"' for m in (1, 2, 3)) + "\n"
+    out = find_bills(text, "csv")
+    assert out["ok"] is False and "could not be read safely" in out["errors"][0]
+
+
+def test_one_bad_row_does_not_hide_the_good_ones():
+    rows = [f"2026-0{m}-05,ELMWOOD PROPERTY RENT,-950.00" for m in (1, 2, 3)] + ["2026-02-09,ODD CHARGE,-12,3456"]
+    out = find_bills("Date,Description,Amount\n" + "\n".join(rows) + "\n", "csv")
+    assert out["ok"] and out["bills"][0]["amount"] == "950.00"
+
+
+def test_single_invoice_uses_the_same_grammar():
+    ok = find_bills("ACME HYDRO\nAmount due: $1.234,56\nDue date: 2026-03-14\n", "text")
+    assert ok["ok"] and ok["bills"][0]["amount"] == "1234.56" and ok["bills"][0]["day"] == 14
+    bad = find_bills("ACME HYDRO\nAmount due: 12,3456\nDue date: 2026-03-14\n", "text")
+    assert bad["ok"] is False
+
+
+# ---------- duplicates use the due day and direction (made outside Kiro, after the fifth review) ----------
+
+def _blank(start="1500.00"):
+    return {"name": "Two rents", "start_balance": start, "horizon_days": 30, "ghost_delay_days": 0, "transactions": []}
+
+
+def test_two_950_rents_on_different_days_are_both_kept():
+    from api import analyze
+    bills = [{"label": "Elmwood Property Rent", "amount": "950.00", "day": 5},
+             {"label": "Elmwood Property Rent", "amount": "950.00", "day": 20}]
+    res = add_bills(json.dumps(_blank()), json.dumps(bills))
+    assert res["ok"] and res["added"] == 2 and res["skipped"] == []
+    out = analyze(res["scenario"])
+    assert out["baseline"][0]["ending"] == -40000, "1,500 minus two 950 rents ends at -400, not +550"
+    assert out["baseline"][0]["worst"] == -40000
+
+
+def test_same_name_amount_and_day_is_skipped_and_named():
+    bills = [{"label": "Elmwood Property Rent", "amount": "950.00", "day": 5}] * 2
+    res = add_bills(json.dumps(_blank()), json.dumps(bills))
+    assert res["ok"] and res["added"] == 1 and res["skipped"] == ["Elmwood Property Rent"]
+
+
+def test_an_income_with_the_same_name_and_amount_does_not_block_an_expense():
+    sc = _blank()
+    sc["transactions"] = [{"id": "r", "label": "Rent", "amount": "950.00", "day": 5, "kind": "income", "delayable": False}]
+    res = add_bills(json.dumps(sc), json.dumps([{"label": "Rent", "amount": "950.00", "day": 5}]))
+    assert res["ok"] and res["added"] == 1
+
+
+def test_a_bill_already_in_the_register_on_its_day_is_still_skipped(sample):
+    existing = sample["transactions"][0]
+    res = add_bills(json.dumps(sample), json.dumps([{"label": existing["label"], "amount": existing["amount"].lstrip("-"), "day": existing["day"]}]))
+    assert not res["ok"] and "already" in res["errors"][0]

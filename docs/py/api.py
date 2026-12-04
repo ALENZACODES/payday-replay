@@ -56,6 +56,8 @@ def analyze(data: dict) -> dict:
         "ghost_delay": sc.ghost_delay,
         "start": sc.start_cents,
         "row_balances": row_balances(sc.start_cents, sc.transactions, sc.horizon),
+        "replay_row_balances": row_balances(sc.start_cents, sc.transactions, sc.horizon,
+                                            {m[0]: m[3] for m in rep.moves}),
         "baseline": baseline_dicts,
         "worst_before": worst_before,
         "replay": rep.to_dict(),
@@ -188,7 +190,9 @@ def add_bills(scenario_text: str, bills_text: str) -> dict:
 
     Each bill is {label, amount (dollars, positive), day}. They become fixed expenses.
     A day past the end of the month is moved to the last day. A bill that is already in
-    the register (same label and amount) is skipped. The merged scenario goes through
+    the register (same label, same amount, same due day, and an expense) is skipped and named in
+    "skipped" so the screen can warn. The same name and amount on a different day is a different
+    obligation and is kept, so two $950 rents on the 5th and the 20th are both added. The merged scenario goes through
     load_save, so the same limits and checks apply as for an imported file.
     """
     try:
@@ -207,9 +211,11 @@ def add_bills(scenario_text: str, bills_text: str) -> dict:
     have = set()
     for t in txs:
         try:
-            have.add((str(t.get("label", "")).strip().lower(), abs(to_cents(t.get("amount")))))
+            c = to_cents(t.get("amount"))
         except ValueError:
-            pass
+            continue
+        if c < 0 and isinstance(t.get("day"), int) and not isinstance(t.get("day"), bool):   # expenses only, with their day
+            have.add((str(t.get("label", "")).strip().lower(), -c, t["day"]))
     added, skipped, moved = 0, [], []
     n = 0
     for b in picked:
@@ -229,18 +235,18 @@ def add_bills(scenario_text: str, bills_text: str) -> dict:
             return {"ok": False, "errors": [f"'{label or 'A bill'}': due day must be a whole number"]}
         if day < 1:
             return {"ok": False, "errors": [f"'{label or 'A bill'}': due day must be at least 1"]}
-        if (label.lower(), cents) in have:
-            skipped.append(label)
-            continue
         if day > horizon:
             moved.append(label)
             day = horizon
+        if (label.lower(), cents, day) in have:
+            skipped.append(label)
+            continue
         n += 1
         while f"bill{n}" in taken:
             n += 1
         taken.add(f"bill{n}")
         txs.append({"id": f"bill{n}", "label": label, "amount": f"-{cents // 100}.{cents % 100:02d}", "day": day, "kind": "fixed"})
-        have.add((label.lower(), cents))
+        have.add((label.lower(), cents, day))
         added += 1
     if added == 0:
         return {"ok": False, "errors": ["Those bills are already in the register."], "skipped": skipped}

@@ -256,7 +256,7 @@ dialog.confirm form { display: flex; gap: 10px; flex-wrap: wrap; justify-content
 td.bal { text-align: right; white-space: nowrap; padding-right: 8px; }
 output.balance { font-family: var(--vt); font-size: 22px; color: var(--replay); display: inline-block; min-width: 4.6em; }
 output.balance.neg { color: var(--danger); }
-th.bal-h { text-align: right; }
+th.bal-h { text-align: right; line-height: 1.5; }
 
 /* 1986 VIEW: the same register drawn as green text on black. Display only. */
 .btn-view { margin-top: 0; font-size: 11px; min-height: 40px; }

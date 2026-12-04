@@ -32,7 +32,13 @@ SKIP_WORDS = ("balance", "total", "subtotal", "opening", "closing", "payment rec
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 
-_MONEY = re.compile(r"\(?-?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}\)?-?(?:\s?(?:CR|DR))?|\(?-?\$?\s?\d+\.\d{2}\)?-?(?:\s?(?:CR|DR))?", re.I)
+# One grammar for amounts, used for CSV cells, PDF text, OCR text and single invoices.
+#   North American: 950.00  1,234.56  1,234,567.89      European: 950,00  1.234,56  1.234.567,89
+# Anything else (12,3456  1,23,456  1.234,5678) is not an amount and is refused, never guessed.
+_US_DEC = r"(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}"
+_EU_DEC = r"(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}"
+_MONEY = re.compile(r"(?<![\d.,])\(?-?\$?\s?(?:" + _US_DEC + "|" + _EU_DEC + r")(?![\d]|[.,]\d)\)?-?(?:\s?(?:CR|DR))?", re.I)
+_NUMBERISH = re.compile(r"(?<![\d.,])\d[\d.,]*[.,]\d+(?!\d)")
 _DATE_PATTERNS = [
     re.compile(r"\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b"),                       # 2026-01-05
     re.compile(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b"),                 # 01/05/2026
@@ -43,15 +49,19 @@ _DATE_PATTERNS = [
 
 # ---------- amounts and dates ----------
 
-def _decimal_comma(clean: str) -> str:
-    """Turn European style numbers into plain ones: 950,00 and 1.234,56 mean 950.00 and 1234.56.
+def _plain_number(clean: str):
+    """Digits with the right separators as a plain 1234.56 string, or None when the grouping is not an amount.
 
-    A comma followed by one or two final digits is the decimal point. A comma followed by three
-    digits (1,234 or 1,234.56) is a thousands separator and is dropped, as before.
+    Accepted: 950, 950.5, 950.00, 1,234, 1,234.56, 950,00, 950,5, 1.234,56. A comma before one or two
+    final digits is the decimal point. A comma before three digits is a thousands separator.
     """
-    if re.fullmatch(r"\d{1,3}(?:\.\d{3})*,\d{1,2}", clean) or re.fullmatch(r"\d+,\d{1,2}", clean):
+    if re.fullmatch(r"\d+(?:\.\d{1,2})?", clean):
+        return clean
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", clean):
+        return clean.replace(",", "")
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+,\d{1,2}", clean) or re.fullmatch(r"\d+,\d{1,2}", clean):
         return clean.replace(".", "").replace(",", ".")
-    return clean.replace(",", "")
+    return None
 
 
 def parse_amount(text: str):
@@ -61,8 +71,8 @@ def parse_amount(text: str):
         return None
     neg = t.startswith("(") and t.endswith(")") or t.endswith("-") or t.startswith("-") or bool(re.search(r"\bDR$", t, re.I))
     clean = re.sub(r"[()$\s]|CR$|DR$|^-|-$", "", t, flags=re.I)
-    clean = _decimal_comma(clean)
-    if not re.fullmatch(r"\d+(?:\.\d{1,2})?", clean):
+    clean = _plain_number(clean)
+    if clean is None:
         return None
     try:
         cents = to_cents(clean)
@@ -302,16 +312,32 @@ def _assign_years(rows):
     return rows
 
 
+def _unreadable_line(line: str, prefer_dmy: bool) -> bool:
+    """A dated line whose only amounts are malformed, such as 12,3456. It is skipped and counted, never guessed."""
+    d = find_dates(line, prefer_dmy)
+    if not d or _MONEY.search(line):
+        return False
+    rest = line[: d[3][0]] + " " + line[d[3][1]:]
+    return bool(_NUMBERISH.search(rest))
+
+
+def _skipped_note(n: int) -> str:
+    return (f"{n} row{'s were' if n != 1 else ' was'} skipped because the amount could not be read safely "
+            "(for example 12,3456). Check them by hand.")
+
+
 def rows_from_text(text: str, date_format: str = "auto"):
-    """Rows (signs not yet settled) from statement text, plus the date reading used."""
+    """Rows (signs not yet settled), the date reading used, and how many dated lines had an unreadable amount."""
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     dmy, order = _prefer_dmy(lines, date_format)
-    rows = []
+    rows, unreadable = [], 0
     for ln in lines[:MAX_ROWS]:
         r = _split_text_line(ln, dmy)
         if r:
             rows.append(r)
-    return rows, order
+        elif _unreadable_line(ln, dmy):
+            unreadable += 1
+    return rows, order, unreadable
 
 
 _DATE_HEADS = ("transaction date", "trans date", "post date", "posted", "posting", "date")
@@ -390,6 +416,7 @@ def rows_from_csv(text: str, date_format: str = "auto"):
         return [], notes + ["Could not find a date, a description and an amount column."], {"order": "none", "single": False}
     dmy, order = _prefer_dmy([r[di] for r in body if di < len(r)], date_format)
     out, signs = [], []
+    unreadable = 0
     for r in body[:MAX_ROWS]:
         if max(di, si) >= len(r):
             continue
@@ -405,11 +432,15 @@ def rows_from_csv(text: str, date_format: str = "auto"):
             cre = parse_amount(r[cri]) if cri is not None and cri < len(r) else None
             cents = -abs(deb) if deb else (abs(cre) if cre else None)
         if not cents:
+            if ai is not None and ai < len(r) and r[ai].strip() and parse_amount(r[ai]) is None:
+                unreadable += 1
             continue
         desc = re.sub(r"\s+", " ", r[si]).strip()
         if not desc:
             continue
         out.append({"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents, "mark": mark})
+    if unreadable:
+        notes.append(_skipped_note(unreadable))
     # With one amount column the sign convention is settled later, in orient().
     return out, notes, {"order": order, "single": ai is not None}
 
@@ -559,7 +590,9 @@ def _read(text: str, kind: str, sign: str, date_format: str) -> dict:
         if not rows and not notes:
             notes = ["No dated rows were found."]
     else:
-        rows, order = rows_from_text(text, date_format)
+        rows, order, unreadable = rows_from_text(text, date_format)
+        if unreadable:
+            notes.append(_skipped_note(unreadable))
         single = True
     how = None
     if rows and single:
