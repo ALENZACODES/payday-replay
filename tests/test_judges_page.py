@@ -8,8 +8,8 @@ browser) and assert the accessibility and stamping rules:
 * every scrollable table wrapper ``div.tw`` is a focusable region with an
   accessible name (6.43);
 * no empty ``<th>`` survives (6.44);
-* every local ``src``/``href``/``url()`` carries ``?v=18`` (6.45);
-* every GitHub repo link is pinned to the b18 submission tag (6.45).
+* every local ``src``/``href``/``url()`` carries ``?v=19`` (6.45);
+* every GitHub repo link is pinned to the b19 submission tag (6.45).
 
 They also exercise the screenshot guard ``make_screenshots.assert_in_frame``
 with a stubbed page object, so the "verdict and REPLAY LOW must be inside the
@@ -28,8 +28,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import make_judges_page as mjp  # noqa: E402
 import make_screenshots as mss  # noqa: E402
 
-EXPECTED_TAG = "kiroween-submission-2026-12-04-b18"
-STAMP = "?v=18"
+EXPECTED_TAG = "kiroween-submission-2026-12-04-b19"
+STAMP = "?v=19"
 
 
 @pytest.fixture(scope="module")
@@ -170,16 +170,16 @@ def test_no_empty_table_header(html):
 # --- Requirement 6.45: local stamps and pinned repo links -----------------
 
 
-def test_tag_constant_is_the_b18_tag():
+def test_tag_constant_is_the_b19_tag():
     assert mjp.TAG == EXPECTED_TAG, f"TAG is {mjp.TAG!r}, expected {EXPECTED_TAG!r}"
 
 
-def test_every_local_reference_is_stamped_v18(html):
+def test_every_local_reference_is_stamped_v19(html):
     unstamped = [r for r in _local_refs(html) if STAMP not in r]
     assert not unstamped, f"local references without {STAMP}: {unstamped}"
 
 
-def test_every_repo_link_is_pinned_to_b18(html):
+def test_every_repo_link_is_pinned_to_b19(html):
     refs = _REPO_LINK.findall(html)
     assert refs, "expected GitHub repo blob/tree links on the page"
     wrong = sorted({r for r in refs if r != EXPECTED_TAG})

@@ -3,8 +3,8 @@
 // fragment of the address once the app is ready; and (part C) it adds a BUILD A MONTH button to the
 // import dialog. It never writes the browser save slot and never does money math: the save shape,
 // QIF text and floppy image all come from pure helpers, and every amount is text the engine parses.
-import { encodeMonth, decodeMonth, scenarioToQif, SHARE_LINK_BASE } from "./exports.js?v=18";
-import { dayLabel } from "./rules.js?v=18";
+import { encodeMonth, decodeMonth, scenarioToQif, SHARE_LINK_BASE } from "./exports.js?v=19";
+import { dayLabel } from "./rules.js?v=19";
 
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "";
 
@@ -170,7 +170,7 @@ function onSaveFloppy() {
     "Written entirely in your web browser. Nothing left your device.",
     "",
   ].join("\r\n");
-  import("./exports.js?v=18").then(({ fat12Image }) => {
+  import("./exports.js?v=19").then(({ fat12Image }) => {
     if (typeof fat12Image !== "function") {
       liveRegion.textContent = "SAVE TO FLOPPY is not available in this build.";
       return;
@@ -261,7 +261,7 @@ document.addEventListener("payday:refresh", () => { if (dialog && dialog.open) r
 // --- part C: BUILD A MONTH FROM THIS FILE, added to the import dialog ---
 // Loaded on demand so Part A does not depend on the part C module existing.
 function setupBuildMonthIfPresent() {
-  import("./build-month.js?v=18")
+  import("./build-month.js?v=19")
     .then((m) => { if (m && typeof m.setupBuildMonth === "function") m.setupBuildMonth({ BUILD }); })
     .catch(() => { /* part C not present in this build */ });
 }

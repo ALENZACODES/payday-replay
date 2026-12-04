@@ -1554,9 +1554,9 @@ def main():
         # --- item 11: small items (Requirement 6.41) ---
         si = b.new_page(viewport={"width": 1280, "height": 900})
         si.goto(url + "#fast"); si.click("#start", timeout=120000); si.wait_for_selector("body[data-ready='1']")
-        # The footer judges.html link is stamped ?v=18.
+        # The footer judges.html link is stamped ?v=19.
         jl = si.get_attribute("footer a[href*='judges.html']", "href")
-        assert jl and "?v=18" in jl, f"footer judges.html link not stamped: {jl}"
+        assert jl and "?v=19" in jl, f"footer judges.html link not stamped: {jl}"
         # Field border contrast at least 3:1 against the panel.
         contrast = si.evaluate(
             """() => {
@@ -1573,7 +1573,7 @@ def main():
         )
         assert contrast >= 3.0, f"field border contrast against the panel is {contrast:.2f}:1, under 3:1"
         si.close()
-        print(f"Small items: footer judges.html stamped ?v=18, field border contrast {contrast:.2f}:1")
+        print(f"Small items: footer judges.html stamped ?v=19, field border contrast {contrast:.2f}:1")
         # RETRY warning role="alert" is checked on a page where the sample actually fails.
         ra = b.new_page(auto_yes=False, viewport={"width": 1024, "height": 768})
         _raserved = {"n": 0}

@@ -165,3 +165,11 @@ Sessions 9 and 10 made the Build 15 fixes in Kiro. These pieces around them were
 * Sessions 19 and 20 ran side by side in their own worktrees. I merged them by hand (merge commits 187c917 and 16a987e): one block of imports at the top of `docs/app.js` clashed and I kept session 19's version; session 20 had numbered its criteria 6.53 and 6.54 and its tasks 123 to 126, the same numbers session 19 used, so I renumbered session 20's to 6.55, 6.56 and 129 to 132 in the spec, the dev log, its smoke script, its test and two code comments. Session 19 ran on the ?v=16 tree, so its new import lines were moved to the current stamp.
 * `scripts/kiro_share.py` now counts sessions 19 and 20 (commits 2a23200 and 03917ca). Recounted at 16a987e: 6,786 of 11,978 code lines (57 percent) and 3,825 of 5,384 test lines (71 percent).
 * Every stamp moved to `?v=18` and links to the b18 tag; KIRO.md, the evidence dialog and the judges page list sessions 19 and 20 and 82 automatic financial hook runs; the README and the judges page describe the custom cushion, SAVE PLAN and 1986 DEMO; the transcripts of sessions 19 and 20 were saved; the judges page, screenshots and storyboard were regenerated from Build 18.
+
+## Build 19 (Dec 4, made outside Kiro)
+
+* A Kiro session (session 21) was started for three items (the register hint's warning sign, offline use and a small headline reveal). It was still setting up its browser checks when the feature freeze moved earlier, so I stopped it before it changed any file. It has no commit and is not counted.
+* The register hint began with a warning sign (U+26A0) that VT323 has no glyph for, so browsers drew it from another font or as a box. I replaced it with the word NOTE: (commit 93f010c).
+* CI now also runs `scripts/layout_check.py`, `smoke_extra_life.py`, `smoke_transport.py`, `smoke_files.py`, `smoke_session19.py` and `smoke_session20.py` on every push, not only `smoke_test.py` (commit 93f010c).
+* The judges page gained an "Engineering proof in one table" section: each claim, the test or file that proves it, and the command to check it.
+* Recounted at 93f010c: 6,786 of 12,037 code lines (56 percent) and 3,825 of 5,397 test lines (71 percent). Stamps moved to `?v=19` and links to the b19 tag; the judges page, screenshots and storyboard were regenerated from Build 19.

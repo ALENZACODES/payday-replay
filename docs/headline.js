@@ -2,7 +2,7 @@
 // puts the verdict and one plain sentence at the top of the Timeline panel. It never does money
 // math: every amount it shows is copied, as text, from a score tile the page already rendered.
 // It reads window.__payday.state and listens for the payday:refresh events app.js dispatches.
-import { dayLabel } from "./rules.js?v=18";
+import { dayLabel } from "./rules.js?v=19";
 
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "";
 

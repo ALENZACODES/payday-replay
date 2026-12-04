@@ -7,7 +7,7 @@
 //
 // The build stamp comes from this module's own URL, so the stylesheet and any local fetch
 // carry the same ?v= as the rest of the deploy.
-import { dayLabel } from "./rules.js?v=18";
+import { dayLabel } from "./rules.js?v=19";
 
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "";
 
