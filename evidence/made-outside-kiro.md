@@ -127,3 +127,14 @@ No Kiro session, no outside patch, no money spent. Task 56 in [`tasks.md`](../.k
 * **Wording.** With no paycheck marked CAN BE LATE the ghost legend says so instead of "paycheck 3 days late". Before REPLAY the message gives the days below zero for the on time and late timelines separately. A bad save file has its own heading. Row labels for screen readers follow the order on screen.
 * **SAMPLE is a menu.** It offers the demo month and the six worked scenarios from [`tests/fixtures/scenarios`](../tests/fixtures/scenarios/), copied into `docs/scenarios.json` by [`make_scenarios.py`](../scripts/make_scenarios.py); a test fails if the two drift apart.
 * **Links.** The Crew links and the two links in the app now point at tagged commits instead of `main`.
+
+### Build 14 write-up, share recount and Crew pin (Dec 4, made outside Kiro)
+
+Sessions 7 and 8 themselves were Kiro sessions (commits d88ac7b and 38ccd21). After those sessions, these pieces were made outside Kiro:
+
+* A plainer NO SAFE REPLAY explanation when the cushion is $0 (it now says "below zero" instead of "your $0.00 cushion").
+* The in-app HOW KIRO WAS USED dialog lists sessions 7 and 8 and says the financial hook ran by itself 40 times.
+* `scripts/make_storyboard.py` and five pictures in `docs/assets/storyboard/`, taken from this build.
+* `scripts/release_report.py`, the judges page generator updated for Build 14, and this file, the README, KIRO.md and the judges page updated for 290 tests and the new share count.
+* The Kiro share script now counts sessions 7 and 8 and leaves `tests/fixtures/` out for every commit (0434cb2). Recounted: 1,492 of 6,059 code lines (25 percent) and 886 of 2,409 test lines (37 percent).
+* This repo's Crew companion workflow now checks out payday-replay-crew at efceab8. The Crew repo, also updated outside Kiro, copied the Build 14 engine (output of every existing fixture unchanged) and pins this repo at 38ccd21.
