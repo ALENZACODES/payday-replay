@@ -1,12 +1,13 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-const PY_FILES = ["model.py", "engine.py", "optimizer.py", "api.py"];
+const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py"];
 const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=5";
+import { createAudio } from "./audio.js?v=6";
+import { setupBills } from "./bills.js?v=6";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false };
@@ -72,7 +73,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=5`);
+  const r = await fetch(`py/${f}?v=6`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -637,6 +638,7 @@ async function main() {
   let resizeTimer = null;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.result && renderChart(), 150); });
   window.__payday = { state, load, refresh, audio };
+  setupBills({ api: () => state.api, getScenario: () => state.scenario, applyScenario: (sc) => { load(sc); sfx.blip(); }, audio, sfx });
   document.body.dataset.ready = "1";
 }
 main().catch((err) => {

@@ -204,6 +204,84 @@ def main():
         ap.close(); na.close()
         print("Sound toggle, default on, remembered, silent when off, no audio errors, works without Web Audio")
 
+        # --- IMPORT BILLS: CSV, PDF and picture fixtures (made up data), review table, merge, bad files ---
+        bp = b.new_page(viewport={"width": 1280, "height": 900})
+        bill_errors = []
+        bp.on("pageerror", lambda e: bill_errors.append(str(e)))
+        bp.goto(url + "#fast")
+        bp.click("#start", timeout=120000)
+        bp.wait_for_selector("body[data-ready='1']")
+        assert bp.get_attribute("#btn-bills", "aria-label").startswith("Import bills"), "IMPORT BILLS needs an aria label"
+        FIXD = ROOT / "tests" / "fixtures"
+
+        def read_bills(name):
+            bp.click("#btn-bills")
+            assert "Your file stays in your browser." in bp.inner_text("#bills-dialog")
+            bp.set_input_files("#bills-file", str(FIXD / name))
+            bp.wait_for_function("!document.querySelector('#bills-review').classList.contains('hidden') "
+                                 "|| document.querySelector('#bills-status').classList.contains('bad')", timeout=180000)
+            return bp.evaluate("""() => [...document.querySelectorAll('#bills-list li')].map(li => ({
+                name: li.querySelector('[data-f=label]').value, amount: li.querySelector('[data-f=amount]').value,
+                day: li.querySelector('[data-f=day]').value, on: li.querySelector('[data-f=pick]').checked,
+                low: li.classList.contains('low')}))""")
+
+        rows_csv = read_bills("bank-sample.csv")
+        by = {r["name"]: r for r in rows_csv}
+        assert by["Elmwood Property Rent"]["amount"] == "1450.00" and by["Elmwood Property Rent"]["day"] == "1", rows_csv
+        assert by["Brightwave Wireless"]["day"] == "15" and by["Brightwave Wireless"]["on"], rows_csv
+        low_rows = [r for r in rows_csv if r["low"]]
+        assert low_rows and all(not r["on"] for r in low_rows), "low confidence rows should start unticked"
+        before_rows = bp.locator("#rows tr").count()
+        ticked = sum(1 for r in rows_csv if r["on"])
+        bp.click("#bills-add")
+        bp.wait_for_function("!document.querySelector('#bills-dialog').open")
+        assert bp.locator("#rows tr").count() == before_rows + ticked, "bills were not merged into the register"
+        assert "Elmwood Property Rent" in bp.inner_text("#rows") or any(
+            "Elmwood" in v for v in bp.eval_on_selector_all('#rows input[data-f="label"]', "els => els.map(e => e.value)"))
+        assert bp.evaluate("document.activeElement.id") == "btn-bills", "focus should return to IMPORT BILLS"
+        for name in ("statement.pdf", "statement.png"):
+            got = {r["name"]: r for r in read_bills(name)}
+            assert any("Rent" in n and r["amount"] == "1450.00" and r["day"] == "1" for n, r in got.items()), (name, got)
+            assert any("Brightwave" in n and r["amount"] == "65.00" and r["day"] == "15" for n, r in got.items()), (name, got)
+            bp.click("#bills-close")
+        # empty, wrong type and a bad row leave the register alone
+        n_rows = bp.locator("#rows tr").count()
+        for fake, data, want in (("empty.csv", b"", "empty"), ("notes.zip", b"PK\x03\x04junk", "not supported"),
+                                 ("words.csv", b"nothing useful here\nat all", "")):
+            tmp = pathlib.Path(tempfile.gettempdir()) / fake
+            tmp.write_bytes(data)
+            bp.click("#btn-bills")
+            bp.set_input_files("#bills-file", str(tmp))
+            bp.wait_for_function("document.querySelector('#bills-status').classList.contains('bad')", timeout=20000)
+            assert want in bp.inner_text("#bills-status"), (fake, bp.inner_text("#bills-status"))
+            assert bp.locator("#bills-review").is_hidden()
+            bp.click("#bills-close")
+            tmp.unlink()
+        assert bp.locator("#rows tr").count() == n_rows
+        # a bad row typed in the review table is refused and nothing is added
+        read_bills("bank-sample.csv")
+        bp.fill('#bills-list li:first-child [data-f="amount"]', "abc")
+        bp.click("#bills-add")
+        assert bp.locator("#bills-dialog").evaluate("d => d.open"), "dialog should stay open on a bad row"
+        assert "not a dollar amount" in bp.inner_text("#bills-status")
+        assert bp.locator("#rows tr").count() == n_rows
+        bp.click("#bills-close")
+        # accessibility of the open dialog with the review table showing
+        read_bills("bank-sample.csv")
+        try:
+            bp.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.9.1/axe.min.js")
+            bp.wait_for_function("typeof window.axe !== 'undefined'", timeout=15000)
+            res = bp.evaluate("axe.run(document).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => v.id + ': ' + v.nodes.length))")
+            assert not res, f"axe violations with the import dialog open: {res}"
+        except Exception as e:  # CDN not reachable: report, do not fail on the network
+            if "axe violations" in str(e):
+                raise
+            print("axe check of the import dialog skipped:", e)
+        bp.click("#bills-close")
+        assert not bill_errors, bill_errors
+        bp.close()
+        print("Import bills: CSV, PDF and picture fixtures read, low confidence unticked, merged, bad files refused")
+
         # --- Mobile 390×844: no horizontal scroll ---
         mobile = b.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(url + "#fast")

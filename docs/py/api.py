@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from engine import timelines
-from model import ValidationError, fmt, parse_scenario
+from model import ValidationError, fmt, parse_scenario, to_cents
 from optimizer import replay
 
 VERSION = "1.0.0"
@@ -162,3 +162,99 @@ def run(text: str) -> str:
         return json.dumps(analyze(data))
     except Exception as e:  # last line of defence for the browser
         return json.dumps({"ok": False, "errors": [f"Unexpected error: {e}"]})
+
+
+# ---------- bill import ----------
+
+def find_bills(text: str, kind: str = "csv") -> dict:
+    """Recurring bills found in CSV text or in text lines read from a PDF or photo."""
+    import bills  # imported here so the engine files stay usable without the importer
+    return bills.extract(text, kind)
+
+
+def run_bills(text: str, kind: str = "csv") -> str:
+    try:
+        return json.dumps(find_bills(text, kind))
+    except Exception as e:  # last-resort safety net
+        return json.dumps({"ok": False, "errors": [f"Could not read that file: {e}"]})
+
+
+def add_bills(scenario_text: str, bills_text: str) -> dict:
+    """Merge reviewed bills into a scenario and validate the result like a save file.
+
+    Each bill is {label, amount (dollars, positive), day}. They become fixed expenses.
+    A day past the end of the month is moved to the last day. A bill that is already in
+    the register (same label and amount) is skipped. The merged scenario goes through
+    load_save, so the same limits and checks apply as for an imported file.
+    """
+    try:
+        sc = json.loads(scenario_text)
+        picked = json.loads(bills_text)
+    except (TypeError, ValueError):
+        return {"ok": False, "errors": ["Could not read the bills."]}
+    if not isinstance(sc, dict) or not isinstance(sc.get("transactions"), list) or not isinstance(picked, list):
+        return {"ok": False, "errors": ["Could not read the bills."]}
+    if not picked:
+        return {"ok": False, "errors": ["No bills were chosen."]}
+    horizon = sc.get("horizon_days", 30)
+    horizon = horizon if isinstance(horizon, int) and not isinstance(horizon, bool) and horizon > 0 else 30
+    txs = [dict(t) for t in sc["transactions"] if isinstance(t, dict)]
+    taken = {str(t.get("id")) for t in txs}
+    have = set()
+    for t in txs:
+        try:
+            have.add((str(t.get("label", "")).strip().lower(), abs(to_cents(t.get("amount")))))
+        except ValueError:
+            pass
+    added, skipped, moved = 0, [], []
+    n = 0
+    for b in picked:
+        if not isinstance(b, dict):
+            return {"ok": False, "errors": ["Could not read the bills."]}
+        label = str(b.get("label", "")).strip()
+        try:
+            cents = abs(to_cents(str(b.get("amount", "")).lstrip("-")))
+        except ValueError:
+            return {"ok": False, "errors": [f"'{label or 'A bill'}': '{b.get('amount')}' is not a dollar amount"]}
+        day = b.get("day")
+        if isinstance(day, bool) or not isinstance(day, (int, str)):
+            return {"ok": False, "errors": [f"'{label or 'A bill'}': due day must be a whole number"]}
+        try:
+            day = int(day)
+        except ValueError:
+            return {"ok": False, "errors": [f"'{label or 'A bill'}': due day must be a whole number"]}
+        if day < 1:
+            return {"ok": False, "errors": [f"'{label or 'A bill'}': due day must be at least 1"]}
+        if (label.lower(), cents) in have:
+            skipped.append(label)
+            continue
+        if day > horizon:
+            moved.append(label)
+            day = horizon
+        n += 1
+        while f"bill{n}" in taken:
+            n += 1
+        taken.add(f"bill{n}")
+        txs.append({"id": f"bill{n}", "label": label, "amount": f"-{cents // 100}.{cents % 100:02d}", "day": day, "kind": "fixed"})
+        have.add((label.lower(), cents))
+        added += 1
+    if added == 0:
+        return {"ok": False, "errors": ["Those bills are already in the register."], "skipped": skipped}
+    merged = dict(sc)
+    merged.pop("format", None)
+    merged["transactions"] = txs
+    out = load_save(json.dumps(merged))
+    if not out.get("ok"):
+        return out
+    out["added"] = added
+    out["skipped"] = skipped
+    out["moved"] = moved
+    return out
+
+
+def run_add_bills(scenario_text: str, bills_text: str) -> str:
+    try:
+        return json.dumps(add_bills(scenario_text, bills_text))
+    except Exception as e:  # last-resort safety net
+        return json.dumps({"ok": False, "errors": [f"Unexpected error: {e}"]})
+

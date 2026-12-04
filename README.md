@@ -70,6 +70,10 @@ python3 -m http.server -d docs 8000
 # open http://localhost:8000
 ```
 
+## Import bills
+
+IMPORT BILLS reads a bank or card export (CSV), a statement PDF or a picture (JPG, PNG, WEBP) and finds the bills that come back every month. It runs in your browser and your file is not uploaded. CSV is parsed with a header guess (date, description or payee, amount, or debit and credit columns). A PDF is read with pdf.js and a picture with tesseract.js, both loaded only when you pick that kind of file. The lines of text then go through the same Python parser (`docs/py/bills.py`): a payee that charges about the same time each month, or a description with a bill word such as rent, hydro, phone, internet, insurance, loan or card, becomes a candidate. You get a review table with a name, an amount and a due day for each, tick boxes and editable fields. Rows that are only guesses are marked CHECK and start unticked. ADD TO SCENARIO sends the ticked rows through the same validation as a save file and merges them as fixed expenses. Duplicates are skipped and a day past the end of the month moves to the last day. Empty, wrong type and unreadable files give a message and change nothing. The test files in `tests/fixtures` hold made up data only.
+
 ## Tests
 
 ```bash

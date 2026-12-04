@@ -174,3 +174,29 @@ tr.moved td.day input { color: var(--replay); }
 .skip { position: absolute; left: 8px; top: -80px; z-index: 20; background: var(--gold); color: var(--shadow); font-family: var(--px); font-size: 12px; padding: 12px 14px; text-decoration: none; box-shadow: 4px 4px 0 var(--shadow); }
 .skip:focus-visible { top: 8px; outline: 3px solid var(--cream); outline-offset: 2px; }
 .chart-empty { margin: 0; padding: 60px 24px; text-align: center; color: var(--cream); font-size: 24px; }
+
+/* ---------- IMPORT BILLS dialog ---------- */
+dialog.bills { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--cream);
+  border: 4px solid var(--steel); box-shadow: 8px 8px 0 var(--shadow); padding: 16px 20px; font-family: var(--vt); font-size: 22px; }
+dialog.bills::backdrop { background: rgba(7, 10, 20, 0.82); }
+dialog.bills h2 { margin-bottom: 10px; }
+.bills-private { margin: 0 0 12px; }
+.bills-status { min-height: 1.4em; margin: 8px 0; }
+.bills-status.bad { color: var(--danger); }
+.bill-head, .bill-row { display: grid; grid-template-columns: 34px minmax(0, 1.6fr) 120px 90px minmax(0, 1.4fr); gap: 8px; align-items: center; }
+.bill-head { font-family: var(--px); font-size: 10px; color: var(--gold); padding: 0 0 6px; }
+.bill-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.bill-row { padding: 6px 0; border-top: 2px solid var(--steel); }
+.bill-row input[type="text"] { width: 100%; min-width: 0; font-size: 20px; }
+.bill-row input[type="checkbox"] { width: 26px; height: 26px; }
+.bill-row .conf { font-size: 20px; color: #cfd6ea; }
+.bill-row.low .conf { color: var(--danger); }
+.bills-actions { margin: 14px 0 0; text-align: right; }
+@media (max-width: 700px) {
+  .bill-head { display: none; }
+  .bill-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr); }
+  .bill-row input[type="text"][data-f="label"] { grid-column: 2 / -1; }
+  .bill-row [data-f="amount"] { grid-column: 2; }
+  .bill-row [data-f="day"] { grid-column: 3; }
+  .bill-row .conf { grid-column: 2 / -1; }
+}
