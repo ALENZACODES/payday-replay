@@ -6,15 +6,15 @@
 
 Payday Replay brings back the electronic check register from the 1980s and gives it a new job. The old register told you where your money went. This one lets you play through the next 30 days before they happen, see the exact day you run short, test what happens if your paycheck is late, and get the smallest change that fixes it.
 
-**Play it:** https://alenza.dev/payday-replay/?v=19 · **Demo video:** [https://youtu.be/8Mp_RxXG4GQ](https://youtu.be/8Mp_RxXG4GQ) · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html?v=19)
+**Play it:** https://alenza.dev/payday-replay/?v=19&sample=demo&delay=2 · **Demo video:** [https://youtu.be/8Mp_RxXG4GQ](https://youtu.be/8Mp_RxXG4GQ) · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html?v=19)
 
-MIT licensed. No server, no account, no bank link: the Python runs in your browser and nothing you type leaves it.
+MIT licensed. No account, bank connection or backend financial processing. The Python financial engine runs locally in your browser, and statement contents are not uploaded for processing. External runtime libraries may be downloaded when needed.
 
 Kiroween 2026 entry, Resurrection category. The thing brought back is the floppy disk era electronic check register for the 1980s home computer, which only recorded the past. The pixel art is the costume. The new part is the job: playing the next 30 days forward, so you see the day you run short while you can still do something about it.
 
 ## Judge it in 60 seconds
 
-1. Open the [live app](https://alenza.dev/payday-replay/?v=19) and press PRESS START. The sample month loads with the paycheck two days late: on time low -$85.00, ghost low -$130.00, ending $470.00, SHORTFALL AHEAD.
+1. Open the [preloaded demo](https://alenza.dev/payday-replay/?v=19&sample=demo&delay=2). The app loads the demo month with the paycheck two days late, with no PRESS START click (or press SAMPLE, then pick THE DEMO MONTH). ON-TIME LOW is -$85.00, GHOST LOW is -$130.00, and the ending balance is $470.00. SHORTFALL AHEAD.
 2. Press REPLAY. It says REPLAY CLEAR, the low becomes $65.00, the headphones move from day 3 to day 11 and the equipment from day 5 to day 12, and the month still ends at $470.00.
 3. Press REWIND, then +3 and REPLAY. With a three day delay no allowed schedule is safe, so it says NO SAFE REPLAY and shows the closest option, a low of -$30.00.
 4. Open DAILY BALANCE TABLE under the chart for every day's low as text, or untick CAN BE LATE on the paycheck to keep it on time in Ghost Mode.
@@ -32,7 +32,7 @@ Most budgeting tools look at how much you spend. Payday Replay looks at when mon
 
 1. **Check register.** Enter a starting balance and your entries: paychecks, fixed bills and flexible purchases. A flexible purchase gets one other day you would accept instead.
 2. **Timeline.** A stepped pixel chart shows your balance every day. Bills post before deposits on the same day, so the chart never hides a morning shortfall.
-3. **Ghost Mode.** Pick a delay of 1 to 5 days. A ghost timeline replays the month with every paycheck that late.
+3. **Ghost Mode.** Select a delay of 1 to 5 days to stress-test paychecks marked CAN BE LATE. Paychecks not marked as delayable remain on their scheduled dates. HAUNT ALL additionally evaluates combinations of independent paycheck delays.
 4. **Replay.** Python checks every schedule you allowed (2 to the power of the number of flexible purchases, up to 1,024) against both timelines. It returns the fewest changes that keep every timeline at or above zero. Ties go to the higher worst balance, then the fewest days moved. If nothing works, it says so and shows the closest option: the highest low, then the fewest days below zero.
 5. **Cushion and plan.** Pick a safety cushion of $0, $25, $50 or $100, or type any whole amount up to $1,000. After REPLAY, SAVE PLAN downloads the moves, the four lows and the verdict as a plain text file.
 6. **Save files.** Download your month as a JSON save file and load it later, like a game save. You can also keep a save slot in your browser if you switch it on. A shared link never replaces your saved month unless you say so.

@@ -4,11 +4,11 @@
 
 ## Judge this project in 60 seconds
 
-1. Open Payday Replay and select SAMPLE.
-2. Set the paycheck delay to two days.
-3. Press REPLAY.
-4. Compare the original projected low of −$130 with the replay low of $65.
-5. Review the two permitted date changes and confirm that the ending balance remains $470.
+1. [Open the preloaded demo](https://alenza.dev/payday-replay/?v=19&sample=demo&delay=2). No PRESS START click is needed. (Or press SAMPLE, then pick THE DEMO MONTH.) It loads with GHOST MODE +2: payday two days late, SHORTFALL AHEAD.
+2. Read GHOST LOW −$130 vs ON-TIME LOW −$85. The −$130.00 is the lowest balance if the paycheck lands two days late; on time the low is −$85.00.
+3. Press REPLAY. It says REPLAY CLEAR and REPLAY LOW becomes $65.00.
+4. Read the two moves: Headphones day 3 to day 11 and Equipment day 5 to day 12. The ending balance is still $470.00.
+5. Press +3, then REPLAY. It says NO SAFE REPLAY and shows −$30.00, the closest option, still short.
 
 The full development record, reproducible tests and Kiro Crew implementation are linked below.
 
