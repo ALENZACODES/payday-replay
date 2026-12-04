@@ -1,8 +1,10 @@
 """Builds docs/judges.html from JUDGES.md so the two never drift. Run: python3 scripts/make_judges_page.py (needs the markdown package)."""
 import re, pathlib, markdown
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-REPO = "https://github.com/ALENZACODES/payday-replay/blob/main/"
-TREE = "https://github.com/ALENZACODES/payday-replay/tree/main/"
+# Links are pinned to the submission tag so judges see exactly what was submitted.
+TAG = "kiroween-submission-2026-12-04-b11"
+REPO = f"https://github.com/ALENZACODES/payday-replay/blob/{TAG}/"
+TREE = f"https://github.com/ALENZACODES/payday-replay/tree/{TAG}/"
 md = (ROOT / "JUDGES.md").read_text()
 def fix(m):
     url = m.group(2)
@@ -46,7 +48,7 @@ code {{ font-size: 17px; overflow-wrap: anywhere; }}
 <div class="card">
 {body}
 </div>
-<p>MIT licensed. Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a>.</p>
+<p>MIT licensed. Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a>. Build 11, Dec 4 2026, links pinned to <a href="https://github.com/ALENZACODES/payday-replay/tree/{TAG}">{TAG}</a>.</p>
 </main></body></html>
 """
 (ROOT / "docs" / "judges.html").write_text(html)
