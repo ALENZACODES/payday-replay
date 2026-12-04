@@ -5,7 +5,7 @@ Counts lines ADDED in git history (not lines that survive), for these files:
   code  = docs/py/*.py, docs/*.js, docs/*.css, docs/index.html, scripts/*.py, scripts/*.sh, tools/*.py
   tests = tests/*, except tests/fixtures/ (sample months, statements and a generated snapshot are data, not test code,
           and are left out for every commit, Kiro or not)
-Kiro session commits counted as Kiro are the sixteen that were finished in Kiro (sessions 1, 2, 4, 5 and 7 to 18; there is no session 3 in this repo). Session 6 has a transcript but is mixed and is not in this set.
+Kiro session commits counted as Kiro are the eighteen that were finished in Kiro (sessions 1, 2, 4, 5 and 7 to 20; there is no session 3 in this repo). Session 6 has a transcript but is mixed and is not in this set.
 The session 6 commit is mixed: Kiro hit its free plan limit mid-session and the rest of that commit was
 finished outside Kiro. Its lines are NOT credited to Kiro. They are reported on their own as "mixed".
 """
@@ -18,7 +18,8 @@ import sys
 KIRO = {"cefc00e", "730c9d8", "5fb2e38", "e4dc4d4",              # sessions 1, 2, 4, 5 (Dec 3)
         "d88ac7b", "38ccd21", "4ddd0c7", "0bdc74c",               # sessions 7, 8, 9, 10 (Dec 4)
         "229e1b3", "f107cfd", "bcbb4a6",                          # sessions 11, 12, 13 (Dec 4)
-        "c35c091", "860efdc", "10a0ade", "84b3f5b", "006494e"}    # sessions 14 to 18 (Dec 4, lanes 1 to 5)
+        "c35c091", "860efdc", "10a0ade", "84b3f5b", "006494e",    # sessions 14 to 18 (Dec 4, lanes 1 to 5)
+        "2a23200", "03917ca"}                                     # sessions 19 and 20 (Dec 4)
 MIXED = {"2d714d8"}                                               # session 6 (Dec 3), not credited to Kiro
 
 
@@ -35,7 +36,7 @@ def kind(path):
 def count(last="HEAD"):
     """Return {"commit", "code": [kiro, total, percent], "tests": [kiro, total, percent], "mixed": {"code": n, "tests": n}}.
 
-    kiro counts only the sixteen finished Kiro session commits; the mixed session 6 commit is counted in total and in mixed, never in kiro."""
+    kiro counts only the eighteen finished Kiro session commits; the mixed session 6 commit is counted in total and in mixed, never in kiro."""
     full = subprocess.run(["git", "rev-parse", "--short=7", last], capture_output=True, text=True, check=True).stdout.strip()
     log = subprocess.run(["git", "log", "--reverse", "--format=C %h", "--numstat", last],
                          capture_output=True, text=True, check=True).stdout

@@ -1,5 +1,5 @@
-@font-face { font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf?v=17") format("truetype"); font-display: swap; }
-@font-face { font-family: "VT323"; src: url("fonts/VT323-Regular.ttf?v=17") format("truetype"); font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf?v=18") format("truetype"); font-display: swap; }
+@font-face { font-family: "VT323"; src: url("fonts/VT323-Regular.ttf?v=18") format("truetype"); font-display: swap; }
 :root {
   --midnight: #111526; --panel: #1B2338; --steel: #425475; --cream: #F7EFD6; --gold: #F9DC89;
   --ghost: #B6A4FF; --replay: #72E0B4; --danger: #FF8994; --shadow: #070A14; --phosphor: #8CF5A6;

@@ -11,7 +11,7 @@ rules live here (Requirements 6.43–6.45):
 * no empty <th> survives (axe "table header must have text"): an all-empty
   header row becomes a plain body row, a mixed header row keeps the row but
   fills each empty cell with visually-hidden text;
-* every local asset and font is stamped ?v=17 and every GitHub repo link is
+* every local asset and font is stamped ?v=18 and every GitHub repo link is
   pinned to the submission tag below.
 """
 import re
@@ -22,10 +22,10 @@ import markdown
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # The shared build stamp for every local asset the page loads.
-VERSION = "17"
+VERSION = "18"
 STAMP = f"?v={VERSION}"
 # Links are pinned to the submission tag so judges see exactly what was submitted.
-TAG = "kiroween-submission-2026-12-04-b17"
+TAG = "kiroween-submission-2026-12-04-b18"
 REPO = f"https://github.com/ALENZACODES/payday-replay/blob/{TAG}/"
 TREE = f"https://github.com/ALENZACODES/payday-replay/tree/{TAG}/"
 

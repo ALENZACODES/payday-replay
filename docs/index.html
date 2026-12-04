@@ -6,7 +6,7 @@
 <title>Payday Replay</title>
 <meta name="description" content="The old electronic check register, back as a cash flow arcade. Play through the next 30 days before they happen.">
 <meta name="author" content="John Khan">
-<meta name="build" content="17">
+<meta name="build" content="18">
 <meta property="og:title" content="Payday Replay">
 <meta property="og:description" content="The 1980s check register, back as a cash flow arcade. Play the next 30 days before they happen.">
 <meta property="og:type" content="website">
@@ -15,8 +15,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
-<link rel="icon" href="assets/favicon.svg?v=17" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="icon" href="assets/favicon.svg?v=18" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -26,7 +26,7 @@
     <div class="boot-bar" aria-hidden="true"><div id="boot-fill"></div></div>
     <p id="boot-title" class="boot-logo hidden">PAYDAY<br>REPLAY</p>
     <div id="title-art" class="title-art hidden" aria-hidden="true">
-      <img src="assets/coin.svg?v=17" width="72" height="72" alt=""><img src="assets/ghost.svg?v=17" width="96" height="96" alt=""><img src="assets/disk.svg?v=17" width="72" height="72" alt="">
+      <img src="assets/coin.svg?v=18" width="72" height="72" alt=""><img src="assets/ghost.svg?v=18" width="96" height="96" alt=""><img src="assets/disk.svg?v=18" width="72" height="72" alt="">
       <p>THE CHECK REGISTER THAT PLAYS THE FUTURE</p>
     </div>
     <button id="start" class="btn btn-gold hidden" type="button">PRESS START</button>
@@ -36,7 +36,7 @@
 <a class="skip" id="skip" href="#delay-btns" inert>Skip to Ghost Mode and Replay</a>
 <header class="top" inert>
   <div class="brand">
-    <img src="assets/ghost.svg?v=17" width="56" height="56" alt="">
+    <img src="assets/ghost.svg?v=18" width="56" height="56" alt="">
     <div>
       <h1 class="title" tabindex="-1">PAYDAY REPLAY</h1>
       <p class="tag">Life has no reset button. Your budget can.</p>
@@ -48,7 +48,7 @@
     <button id="btn-load" class="btn" type="button">LOAD SAVE</button>
     <input id="file-in" type="file" accept="application/json,.json" hidden>
     <button id="btn-bills" class="btn" type="button" aria-label="Import bills from a file. Your file stays in your browser." aria-haspopup="dialog">IMPORT BILLS</button>
-    <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg?v=17" width="20" height="20" alt=""> SAVE</button>
+    <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg?v=18" width="20" height="20" alt=""> SAVE</button>
     <button id="btn-sound" class="btn" type="button" aria-pressed="true">SOUND ON</button>
   </nav>
 </header>
@@ -58,7 +58,7 @@
     <div class="panel-head">
       <h2 id="tl-h">TIMELINE</h2>
       <div class="delay" role="group" aria-label="Ghost Mode: paycheck delay in days">
-        <span class="delay-label"><img src="assets/ghost.svg?v=17" width="22" height="22" alt=""> GHOST MODE</span>
+        <span class="delay-label"><img src="assets/ghost.svg?v=18" width="22" height="22" alt=""> GHOST MODE</span>
         <div id="delay-btns" tabindex="-1"></div>
       </div>
     </div>
@@ -91,7 +91,7 @@
     </div>
 
     <div class="controls">
-      <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg?v=17" width="28" height="18" alt=""> REWIND</button>
+      <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg?v=18" width="28" height="18" alt=""> REWIND</button>
       <button id="btn-replay" class="btn btn-big btn-replay" type="button">&#9654; REPLAY</button>
       <button id="btn-share" class="btn" type="button" aria-label="Copy a share link for this scenario and settings">COPY SHARE LINK</button>
     </div>
@@ -102,7 +102,7 @@
       <p id="outside-window-note" class="ow-note hidden"></p>
       <p class="verdict" id="verdict">READY</p>
       <div class="message-row">
-        <img src="assets/ghost.svg?v=17" width="32" height="32" alt="" class="msg-ghost" aria-hidden="true">
+        <img src="assets/ghost.svg?v=18" width="32" height="32" alt="" class="msg-ghost" aria-hidden="true">
         <p id="message">Enter your month or load the sample, then hit Replay when you&#8217;re ready.</p>
       </div>
       <ul id="moves" class="moves"></ul>
@@ -210,7 +210,7 @@
       <tr><td>Spec review: no rule for which timelines count as safe, and an unwritten tie break</td><td>requirements 3.2 and 3.5, <code>optimizer.py</code></td><td><code>test_ghost_requires_both_timelines_safe</code>, <code>test_infeasible_closest_tie_break_by_fewest_changes</code></td></tr>
       <tr><td>Bugfix Spec: HTML typed into a description, and a bad save file that wiped the register</td><td><code>.kiro/specs/untrusted-save-files</code>, <code>api.load_save</code></td><td><code>test_load_save_never_trusts_stored_replay</code>, <code>test_failed_import_returns_no_scenario</code>, the browser test</td></tr>
       <tr><td>Steering: money is whole cents, Replay only uses the day you allowed</td><td><code>.kiro/steering/financial-correctness.md</code>, <code>model.py</code></td><td><code>test_to_cents_exact</code>, <code>test_replay_properties</code></td></tr>
-      <tr><td>Hook: the financial check ran by itself 73 times (18 on Dec 3, 55 in sessions 7 to 18), and its own script bug was fixed</td><td><code>.kiro/hooks</code>, <code>scripts/hook-check.sh</code></td><td><code>evidence/hook-runs.log</code></td></tr>
+      <tr><td>Hook: the financial check ran by itself 82 times (18 on Dec 3, 64 in sessions 7 to 20), and its own script bug was fixed</td><td><code>.kiro/hooks</code>, <code>scripts/hook-check.sh</code></td><td><code>evidence/hook-runs.log</code></td></tr>
       <tr><td>Property tests with an independent oracle that ranks every schedule</td><td><code>tests/test_properties.py</code></td><td><code>test_optimizer_exact_winning_move_set</code></td></tr>
       <tr><td>Playwright MCP: Kiro looked at the phone and desktop layouts</td><td><code>docs/style.css</code>, session 6</td><td><code>scripts/smoke_test.py</code> at 390 and 1440 px</td></tr>
       <tr><td>Session 7: payday stress test for every delay from 0 to 5 days, and a safety cushion, spec first with tests failing first</td><td>requirements 8 and 9, <code>api.stress_test</code></td><td><code>tests/test_stress.py</code>, <code>tests/test_buffer.py</code></td></tr>
@@ -225,16 +225,18 @@
       <tr><td>Session 16: the answer-first headline and the transport bar</td><td><code>.kiro/specs/transport</code>, <code>docs/headline.js</code>, <code>docs/transport.js</code></td><td><code>scripts/smoke_transport.py</code></td></tr>
       <tr><td>Session 17: EXPORT (a link with your month, QIF, print, a FAT12 floppy image) and a month built from a bank file</td><td><code>.kiro/specs/files-in-and-out</code>, <code>docs/files.js</code></td><td><code>tests/test_floppy_image.py</code>, <code>tests/test_build_month.py</code></td></tr>
       <tr><td>Session 18: the engine as an MCP server, a read-only auditor agent, a Kiro power</td><td><code>tools/payday_mcp.py</code>, <code>.kiro/agents/payday-auditor.json</code>, <code>powers/payday-replay</code></td><td><code>tests/test_mcp_server.py</code>, <code>tests/test_kiro_surfaces.py</code></td></tr>
+      <tr><td>Session 19: a custom cushion up to $1,000, SAVE PLAN, 1986 DEMO, focus never under the sticky bar</td><td>requirements 6.53, 6.54, 9.11, 10.18</td><td><code>tests/test_sample_1986.py</code>, <code>scripts/smoke_session19.py</code></td></tr>
+      <tr><td>Session 20: pixel icons where the font had no glyph, GOT IT clear of the sticky bar</td><td>requirements 6.55, 6.56</td><td><code>tests/test_glyphs.py</code>, <code>scripts/smoke_session20.py</code></td></tr>
       <tr><td>Kiro Crew companion that runs the same engine</td><td>the separate payday-replay-crew repository</td><td>The Crew companion has 58 tests: 57 pass on their own and 1 more runs when the web repository sits next to it.</td></tr>
     </tbody></table></div>
-  <p class="hint">Every transcript is in <a href="https://github.com/ALENZACODES/payday-replay/tree/kiroween-submission-2026-12-04-b17/evidence/kiro-sessions" target="_blank" rel="noopener">evidence/kiro-sessions</a>. The full account, including where Kiro was wrong, is in <a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b17/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</p>
+  <p class="hint">Every transcript is in <a href="https://github.com/ALENZACODES/payday-replay/tree/kiroween-submission-2026-12-04-b18/evidence/kiro-sessions" target="_blank" rel="noopener">evidence/kiro-sessions</a>. The full account, including where Kiro was wrong, is in <a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b18/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</p>
   <p class="bills-actions"><button id="evidence-close" class="btn" type="button">CLOSE</button></p>
 </dialog>
 
 <footer class="foot" inert>
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
-  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html?v=17">Judge guide</a> <span class="build" id="build">Build 17, Dec 4 2026</span></p>
+  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html?v=18">Judge guide</a> <span class="build" id="build">Build 18, Dec 4 2026</span></p>
 </footer>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

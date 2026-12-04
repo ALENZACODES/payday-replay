@@ -1,21 +1,21 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
 // One build number stamps every fetch so a new deploy never serves a stale mix of files.
-const BUILD = "17";
+const BUILD = "18";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py", "rescue.py", "odds.py"];
 const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-import "./files.js?v=17";
+import "./files.js?v=18";
 
-import "./headline.js?v=17";
-import "./transport.js?v=17";
-import { createAudio } from "./audio.js?v=17";
-import "./extra-life.js?v=17";
-import { setupBills } from "./bills.js?v=17";
-import { qifToRows } from "./bills.js?v=17";
-import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey, customBufferProblem, buildPlanText } from "./rules.js?v=17";
+import "./headline.js?v=18";
+import "./transport.js?v=18";
+import { createAudio } from "./audio.js?v=18";
+import "./extra-life.js?v=18";
+import { setupBills } from "./bills.js?v=18";
+import { qifToRows } from "./bills.js?v=18";
+import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey, customBufferProblem, buildPlanText } from "./rules.js?v=18";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null, slotHeld: false };

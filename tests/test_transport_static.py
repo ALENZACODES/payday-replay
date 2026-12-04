@@ -13,8 +13,8 @@ APP = DOCS / "app.js"
 
 def test_transport_module_is_imported_with_the_build_stamp():
     src = APP.read_text()
-    assert 'import "./transport.js?v=17";' in src, (
-        "app.js must import ./transport.js?v=17 (see APP.JS EDITS edit 1)"
+    assert 'import "./transport.js?v=18";' in src, (
+        "app.js must import ./transport.js?v=18 (see APP.JS EDITS edit 1)"
     )
 
 
