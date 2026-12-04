@@ -1,0 +1,17 @@
+# Tasks: Extra Life and Haunt All
+- [x] 1. Failing tests for the rescue search (tests/test_rescue.py)
+  - _Requirements: 1.2, 1.3, 1.4, 1.8_
+- [x] 2. docs/py/rescue.py
+  - _Requirements: 1.2, 1.3, 1.4, 1.8_
+- [x] 3. Extra Life block, TRY IT and the app.js edits (docs/extra-life.js, docs/extra-life.css)
+  - _Requirements: 1.1, 1.5, 1.6, 1.7, 1.9_
+- [x] 4. Browser checks for Extra Life (scripts/smoke_extra_life.py)
+  - _Requirements: 1.1, 1.5, 1.6, 1.7, 1.9_
+- [x] 5. Failing tests for the odds count (tests/test_odds.py)
+  - _Requirements: 2.2, 2.4_
+- [x] 6. docs/py/odds.py and the Haunt All block
+  - _Requirements: 2.1, 2.2, 2.3, 2.4_
+- [x] 7. Browser checks for Haunt All
+  - _Requirements: 2.1, 2.3_
+- [x] 8. Session 15 checks run: pytest, check_sample, smoke_test (unchanged) and smoke_extra_life all pass
+  - _Requirements: 1.1 to 1.9, 2.1 to 2.4_

@@ -410,3 +410,27 @@ ERROR tests/test_judges_page.py::test_every_repo_link_is_pinned_to_b16 - Attr...
 4 failed, 349 passed, 6 errors in 15.72s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=1 sample=0
+== 2026-12-04 10:56:46 EST  hook=financial-agent-save
+ERROR tests/test_rescue.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.32s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=2 sample=0
+== 2026-12-04 10:57:11 EST  hook=financial-agent-save
+ERROR tests/test_rescue.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.33s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=2 sample=0
+== 2026-12-04 10:57:45 EST  hook=financial-agent-save
+ERROR tests/test_odds.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.23s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=2 sample=0
+== 2026-12-04 10:58:06 EST  hook=financial-agent-save
+........................................................................ [ 95%]
+.................                                                        [100%]
+377 passed in 18.73s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0

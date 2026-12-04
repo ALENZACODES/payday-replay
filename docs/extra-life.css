@@ -1,0 +1,47 @@
+/* Extra Life and Haunt All add-on blocks.
+   Colours and fonts come only from .kiro/steering/visual-design.md.
+   Palette used: Midnight #111526, Panel #1B2338, Steel #425475, Cream #F7EFD6,
+   Gold #F9DC89, Shadow #070A14. Shade used: Rule #2A3452 (dashed register row lines).
+   Body text is VT323 at 20px, the minimum the steering allows. */
+
+.extra-life {
+  margin-top: 14px;
+}
+.extra-life.hidden,
+.haunt-all.hidden {
+  display: none;
+}
+
+.extra-life .el-out,
+.haunt-all .ha-out {
+  margin-top: 10px;
+}
+
+.el-sentence,
+.ha-sentence {
+  font-family: VT323, monospace;
+  font-size: 20px;
+  line-height: 1.3;
+  color: #F7EFD6;            /* Cream */
+  background: #1B2338;        /* Panel */
+  border: 2px solid #425475; /* Steel */
+  border-bottom: 4px solid #070A14; /* Shadow: a hard pixel shadow under the card */
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  word-break: break-word;    /* never force a horizontal scroll on a phone */
+}
+
+/* TRY IT and the two gold action buttons: at least 44px tall for a comfortable tap target. */
+#el-try,
+#el-btn,
+#ha-btn {
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+/* A dashed rule above the Haunt All block, echoing the register's dashed row lines. */
+.haunt-all {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px dashed #2A3452; /* Rule */
+}
