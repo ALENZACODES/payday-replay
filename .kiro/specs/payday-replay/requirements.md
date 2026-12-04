@@ -102,6 +102,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 14. THE Interface SHALL keep the phone header about 150 px tall at 390 pixels wide, and SHALL scroll the REPLAY verdict into view after REPLAY on a phone. (Made outside Kiro.)
 15. THE Interface SHALL offer a 1986 VIEW toggle that draws the same register as green text on black, changing only how it looks. (Made outside Kiro.)
 16. THE Interface SHALL keep body text, hints and chart labels at 20 px or larger. (Made outside Kiro.)
+17. THE Interface SHALL label the balance column with the schedule it describes: Original balance (the dates as entered, paychecks on time) before REPLAY, and Replay balance (the proposed schedule, paychecks on time, moved purchases on their proposed day, rows in posting order) after it, with a visible note, and SHALL say the replay balance is the closest option and still short WHEN the verdict is NO SAFE REPLAY. Both sets of numbers are computed by the Python engine, never in JavaScript. (Made outside Kiro.)
 
 ## Requirement 7: Bill import (built outside Kiro)
 
@@ -119,7 +120,7 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 6. THE Importer SHALL give each suggested bill the due day and an amount that was actually charged in the file, never an average that was not.
 7. THE Importer SHALL number the months of lines that have no year in file order, so that a file running November, December, January counts three months.
 8. THE Interface SHALL show the suggestions in a review table with a tick box and editable name, amount and day, SHALL leave low confidence rows unticked, and SHALL merge only ticked rows as fixed expenses WHEN the user presses ADD TO SCENARIO.
-9. THE Importer SHALL send the merged month through the same validation as a save file, SHALL skip a bill already in the register, SHALL move a day past the end of the month to the last day, and SHALL leave the register unchanged on any error.
+9. THE Importer SHALL send the merged month through the same validation as a save file, SHALL skip a bill already in the register (same name, amount and due day, and an expense), SHALL move a day past the end of the month to the last day, and SHALL leave the register unchanged on any error.
 10. THE Interface SHALL give a clear message and change nothing WHEN the file is empty, too large, of an unsupported type, unreadable or contains no bills.
 11. THE Interface SHALL offer TRY A SAMPLE STATEMENT, a made up statement paired with a made up month, so a visitor can try the import with one click.
 12. THE Importer SHALL NOT guess when slash dates could be read month first or day first and the two readings find different bills. It SHALL say what each reading would find, show no bills, and wait for the user to choose month/day/year or day/month/year.
@@ -129,4 +130,6 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 16. THE Interface SHALL ignore the result of a file read that was overtaken by a newer read, and SHALL disable the import controls while a file is being read.
 17. THE Interface SHALL ask before it replaces a month the user has changed or played (edited it, changed the Ghost Mode delay or pressed REPLAY), whether the replacement is the SAMPLE, the STARTER MONTH, a loaded save or the sample statement's own month, and SHALL NOT ask when nothing has changed or the month was just saved.
 18. THE Importer SHALL read a comma before one or two final digits as the decimal point (-950,00 is $950.00, 1.234,56 is $1,234.56) and a comma before three digits as a thousands separator. (Made outside Kiro.)
+19. THE Importer SHALL use one amount grammar for CSV cells, statement text, picture text and a single invoice, SHALL read a comma amount in statement and picture text (-950,00) the same way as in a CSV, and SHALL refuse a malformed amount (12,3456, 1,23,456, 1.234,5678, 1,2345.00) instead of guessing, counting it in a visible note that says how many lines were skipped. (Made outside Kiro.)
+20. THE Importer SHALL treat two bills with the same name and amount on different due days as two bills, and SHALL skip and name a bill that matches an existing expense on name, amount and due day. A $1,500 start with two $950 rents on different days ends at -$400.00. (Made outside Kiro.)
 

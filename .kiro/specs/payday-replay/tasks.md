@@ -186,3 +186,18 @@ Fixes made outside Kiro after the second outside re-grade (Dec 3 2026, commit a8
 Made outside Kiro: sound (Dec 3 2026, commit c63cbd3 at 10:09 PM, no Kiro session): requirement 6 sound item changed from "start muted" to on after the first click; new docs/audio.js (Web Audio chiptune effects and a quiet loop, no audio files); SOUND ON/OFF toggle with aria-pressed and a remembered choice; AudioContext created and resumed on the first gesture; cache key ?v=5 on app.js, style.css, audio.js and the Python modules; new smoke checks. See KIRO.md.
 
 Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro session): new docs/bills.js (dialog, CSV/PDF/picture reading in the browser, review table), docs/py/bills.py (parsing and recurring bill detection), api.find_bills/run_bills and api.add_bills/run_add_bills (merge, then the load_save validation), pdf.js and tesseract.js pinned and listed in THIRD_PARTY_NOTICES.md, tests/test_bills.py with fixtures in tests/fixtures, smoke test checks, cache key ?v=6. Nothing is uploaded. See KIRO.md.
+
+- [x] 43. Amount grammar for every import path (built outside Kiro, no Kiro session)
+  - One amount grammar for CSV cells, statement text, picture text and single invoices: 950.00, 1,234.56, 950,00 and 1.234,56 are read; 12,3456, 1,23,456, 1.234,5678 and 1,2345.00 are refused and counted in a visible note. Statement text with -950,00 is detected, and -1.234,56 is no longer read as -$1.23. The tests failed first, see evidence/amount-grammar-first-run.txt (11 failed against the previous importer).
+  - _Requirements: 7.18, 7.19_
+
+- [x] 44. Bills keep their due day (built outside Kiro, no Kiro session)
+  - api.add_bills now keys a duplicate on name, amount, due day (after moving a late day to the last day) and expense direction. Two $950 rents on different days are both kept ($1,500 start ends at -$400.00, not +$550.00), a same name, amount and day bill is skipped and named, and an income with the same name is not a duplicate.
+  - _Requirements: 7.9, 7.20_
+
+- [x] 45. Balance column says which schedule it shows (built outside Kiro, no Kiro session)
+  - engine.row_balances takes the replay moves, api.analyze returns replay_row_balances, and the column is headed Original balance, or Replay balance after REPLAY with moved purchases on their proposed day and a visible note, including the closest option for NO SAFE REPLAY. Property 13 checks it on 250 generated months, plus the $65.00 clear case and the -$30.00 dead end. No money is added up in JavaScript.
+  - _Requirements: 6.17_
+
+- [x] 46. Crew checked as far as free (built outside Kiro, no Kiro session)
+  - kirocrew doctor ran with no sign in. The coach agent registered once the install was outside /tmp (Agents registered: 1, Skills registered: 1), the engine files were re-synced and have the same SHA-256 as docs/py, and the tool and coach prompt now say the ending balance is the on time ending balance. No chat was opened and no credits were used. Evidence is in the Crew repo, evidence/crew-install-check-2026-12-04.txt.

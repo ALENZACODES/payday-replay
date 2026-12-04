@@ -30,12 +30,20 @@ code { font-size: 17px; overflow-wrap: anywhere; }
 <div class="card">
 <h1>For the judges: why Payday Replay should win</h1>
 <p><a href="https://alenza.dev/payday-replay/" target="_blank" rel="noopener">Payday Replay</a> is small on purpose: one real problem, an exact answer you can check in a minute, and a Kiro trail that shows its work, including where Kiro was wrong. It is entered for <strong>Resurrection</strong>, <strong>Best Demo</strong> and <strong>Best Kiro Crew App</strong>. Every claim below has a link. The demo video is not public yet, so there is no link here.</p>
+<h2>At a glance</h2>
+<ul>
+<li><strong>Live app:</strong> <a href="https://alenza.dev/payday-replay/" target="_blank" rel="noopener">alenza.dev/payday-replay</a>. No account, nothing uploaded.</li>
+<li><strong>The sample month:</strong> low of <strong>-$85.00</strong> on time, <strong>-$130.00</strong> if the paycheck is two days late, ending <strong>$470.00</strong>. Press REPLAY: two authorized date changes lift the worst balance from <strong>-$130.00</strong> to <strong>$65.00</strong> (4 permitted schedules checked, 1 feasible).</li>
+<li><strong>The honest dead end:</strong> with the paycheck 3 days late there is no safe schedule. It says NO SAFE REPLAY and shows the closest option, <strong>-$30.00</strong>, marked still short.</li>
+<li><strong>Checked by:</strong> 218 tests including thirteen correctness properties, a browser test with an axe scan, and an exact search that agrees with two independent oracles.</li>
+<li><strong>Demo video:</strong> not yet public, so there is no link here.</li>
+</ul>
 <h2>Test it in 60 seconds</h2>
 <ol>
 <li>Open the <a href="https://alenza.dev/payday-replay/" target="_blank" rel="noopener">live app</a>. A 1986 ledger boots and warns that it only knows the past (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/docs/app.js" target="_blank" rel="noopener">boot text</a>). Press PRESS START. A three step hint (look at the low, press REPLAY, press REWIND) sits above the register until you press GOT IT, and on a phone REPLAY is on the first screen.</li>
-<li>The sample month loads with the paycheck two days late. The register keeps a running balance beside every entry, read only and red below zero, so you can see the money fall day by day (and a 1986 VIEW button shows the same register as green text on black): on time low <strong>-$85.00</strong>, ghost low <strong>-$130.00</strong>, ending <strong>$470.00</strong>, SHORTFALL AHEAD, with 6 days below zero.</li>
-<li>Press <strong>REPLAY</strong>: REPLAY CLEAR, the low becomes <strong>$65.00</strong>, headphones move from day 3 to day 11, equipment from day 5 to day 12, and the proof line reads "4 permitted schedules checked. 1 feasible. 2 authorized changes. Same ending balance."</li>
-<li>Press REWIND, then <strong>+3</strong>, then REPLAY. It says NO SAFE REPLAY and shows the closest option, a low of <strong>-$30.00</strong>.</li>
+<li>The sample month loads with the paycheck two days late. The register keeps a running balance beside every entry, headed Original balance (the dates as you typed them, paychecks on time), read only and red below zero, so you can see the money fall day by day (and a 1986 VIEW button shows the same register as green text on black): on time low <strong>-$85.00</strong>, ghost low <strong>-$130.00</strong>, ending <strong>$470.00</strong>, SHORTFALL AHEAD, with 6 days below zero.</li>
+<li>Press <strong>REPLAY</strong>: REPLAY CLEAR, the low becomes <strong>$65.00</strong>, headphones move from day 3 to day 11, equipment from day 5 to day 12, the balance column becomes Replay balance (the moved purchases sit on their new days and the column ends at $470.00), and the proof line reads "4 permitted schedules checked. 1 feasible. 2 authorized changes. Same ending balance."</li>
+<li>Press REWIND, then <strong>+3</strong>, then REPLAY. It says NO SAFE REPLAY and shows the closest option, a low of <strong>-$30.00</strong>, and the balance note says that option is still short.</li>
 <li>SAVE downloads the month and LOAD SAVE brings it back. Try loading any other JSON file: the register stays as it was and you get a readable error.</li>
 <li>Sound is on after your first click (chiptune made in the browser with Web Audio, no audio files). The SOUND ON/OFF button in the header turns it off and the choice is remembered.</li>
 <li>Press <strong>IMPORT BILLS</strong>, then <strong>TRY A SAMPLE STATEMENT</strong>. A made up statement is read in your browser (your own files stay in your browser too, nothing is uploaded) and four monthly bills are found and ticked, plus one guess (an annual card fee) marked CHECK and left unticked. Because you have already played with the sample month (pressing REPLAY or changing Ghost Mode counts, not only typing), the dialog asks before replacing it, and NEW, SAMPLE and LOAD SAVE ask the same way: KEEP MY MONTH or REPLACE IT. Press ADD TO SCENARIO and the month it belongs to loads with a low of <strong>-$564.02</strong>. Press REPLAY and 7 moves lift the low to <strong>$40.98</strong> after 256 permitted schedules were checked, 2 feasible. Try <strong>+3</strong> for the dead end.</li>
@@ -80,6 +88,50 @@ code { font-size: 17px; overflow-wrap: anywhere; }
 </tr>
 </tbody>
 </table></div>
+<p>Forecasting a balance is not new, and this does not claim it is. What Payday Replay adds is a late paycheck stress test and an exact search of only the date changes you authorized. The middle column is a general description of such apps, not a review of any one of them:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Classic register</th>
+<th>Typical forecast calendar</th>
+<th>Payday Replay</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running balance</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes, original and replay, computed in Python</td>
+</tr>
+<tr>
+<td>Projected cash flow</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes, 30 days</td>
+</tr>
+<tr>
+<td>Explicit late paycheck stress test</td>
+<td>No</td>
+<td>Varies by app</td>
+<td>Yes, Ghost Mode, 1 to 5 days</td>
+</tr>
+<tr>
+<td>Exact search of the date changes you authorized</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, up to 1,024 schedules, fewest changes</td>
+</tr>
+<tr>
+<td>1980s register interaction</td>
+<td>Yes</td>
+<td>No</td>
+<td>Yes, including a 1986 VIEW</td>
+</tr>
+</tbody>
+</table></div>
+<p>Payday Replay resurrects the electronic check register as a playable cash flow simulation. It tests late paycheck scenarios and finds the minimum number of purchase date changes you actually authorized.</p>
 <p>The idea that was resurrected is the register's whole interaction: columns, a running balance, save to disk, a cartridge screen. What is new is the job it does. The pixel art is only the costume. The innovation is turning a tool that only recorded the past into one you can rewind and replay to decide what to do next (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/README.md" target="_blank" rel="noopener">README</a>).</p>
 <h2>Potential impact</h2>
 <p>You can have enough for the month and still be short before payday (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/README.md#the-problem" target="_blank" rel="noopener">the problem</a>). It is aimed at students and young workers (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/steering/product.md" target="_blank" rel="noopener">product steering</a>). It needs no account, bank link or server, and nothing you type leaves the browser (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/README.md#how-it-works" target="_blank" rel="noopener">how it works</a>). It only moves purchases you marked flexible, and only to the one day you allowed (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/requirements.md#requirement-3-replay-optimizer" target="_blank" rel="noopener">requirement 3.1</a>). The engine is four standard library Python files anyone can reuse (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/README.md#reuse-the-engine" target="_blank" rel="noopener">reuse</a>).</p>
@@ -135,18 +187,18 @@ code { font-size: 17px; overflow-wrap: anywhere; }
 <td>Crew</td>
 <td>A companion app that runs the same engine</td>
 <td><a href="https://github.com/ALENZACODES/payday-replay-crew" target="_blank" rel="noopener">payday-replay-crew</a></td>
-<td>its 50 tests</td>
+<td>its 52 tests</td>
 </tr>
 </tbody>
 </table></div>
 <ul>
-<li><strong>Honest start and Kiro's share.</strong> The first 12 tasks were not made with Kiro. They were made before Kiro CLI was set up, 1,119 lines of code and 329 lines of tests in commits three minutes apart (15:01 and 15:04 on Dec 3), and I do not claim they were typed by hand. Seven saved Kiro sessions followed, all on Dec 3. Recounted from git at commit 3d209b5, the last commit that changed code or tests, the five Kiro session commits added 828 of 4,230 lines of code (20 percent) and 401 of 1,631 lines of tests (25 percent). These are lines added, not lines that survive; recount with <code>python scripts/kiro_share.py 3d209b5</code> (a <a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_kiro_share.py" target="_blank" rel="noopener">test</a> fails if these numbers drift from git). Everything made after Kiro's free plan hit its monthly limit in session 6 (sound, IMPORT BILLS, layout, importer, first use and review fixes) was made outside Kiro, and each piece is dated by commit in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/tasks.md" target="_blank" rel="noopener">tasks.md</a> and <a href="https://github.com/ALENZACODES/payday-replay/blob/main/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</li>
+<li><strong>Honest start and Kiro's share.</strong> The first 12 tasks were not made with Kiro. They were made before Kiro CLI was set up, 1,119 lines of code and 329 lines of tests in commits three minutes apart (15:01 and 15:04 on Dec 3), and I do not claim they were typed by hand. Seven saved Kiro sessions followed, all on Dec 3. Recounted from git at commit 9336f55, the last commit that changed code or tests, the five Kiro session commits added 828 of 4,355 lines of code (19 percent) and 401 of 1,753 lines of tests (23 percent). These are lines added, not lines that survive; recount with <code>python scripts/kiro_share.py 9336f55</code> (a <a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_kiro_share.py" target="_blank" rel="noopener">test</a> fails if these numbers drift from git). Everything made after Kiro's free plan hit its monthly limit in session 6 (sound, IMPORT BILLS, layout, importer, first use and review fixes) was made outside Kiro, and each piece is dated by commit in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/tasks.md" target="_blank" rel="noopener">tasks.md</a> and <a href="https://github.com/ALENZACODES/payday-replay/blob/main/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</li>
 <li><strong>Kiro surprised me.</strong> It said two hook trigger names were wrong. I probed it instead of trusting it: its suggested names never fire, and one of my own was wrong too (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/kiro-sessions/hook-trigger-check.md" target="_blank" rel="noopener">probe</a>, <a href="https://github.com/ALENZACODES/payday-replay/commit/bc4e4a4b66bd5da552be3f30a363db7ad8105ba9" target="_blank" rel="noopener">fix</a>). After the fix the save hook fired on its own 18 times: 3 in session 2, 11 in session 4 and 4 in session 6, none in session 5 (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/hook-runs.log" target="_blank" rel="noopener">hook log</a>). The task completion hook never fired in our runs.</li>
 <li><strong>Spec review.</strong> Session 1 found five places where the spec and the code disagreed and opened tasks to close them (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/kiro-sessions/session-1-spec-review.md" target="_blank" rel="noopener">transcript</a>, <a href="https://github.com/ALENZACODES/payday-replay/commit/cefc00e643e182e4911b5080b07566e46dc03879" target="_blank" rel="noopener">commit</a>).</li>
 <li><strong>Bugfix Spec.</strong> Session 5 ran in spec mode and wrote <a href="https://github.com/ALENZACODES/payday-replay/tree/main/.kiro/specs/untrusted-save-files/" target="_blank" rel="noopener">untrusted-save-files</a> (bugfix, design, tasks) before fixing HTML injection and save files that could wipe the register (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/kiro-sessions/session-5-bugfix-spec.md" target="_blank" rel="noopener">transcript</a>, <a href="https://github.com/ALENZACODES/payday-replay/commit/e4dc4d453fcbe55802aa02842d0295df563a65f4" target="_blank" rel="noopener">commit</a>).</li>
 <li><strong>Feature spec tasks 13 to 32.</strong> Sessions 4 and 6 edited requirements first, then Kiro built most of strict cent parsing, a save file loader, a phone layout, keyboard access and more; the last smoke test and copy fixes were made outside Kiro (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/tasks.md" target="_blank" rel="noopener">tasks</a>, <a href="https://github.com/ALENZACODES/payday-replay/commit/5fb2e38793904c0b1c2fbb927be2a9405d2caa2f" target="_blank" rel="noopener">session 4</a>, <a href="https://github.com/ALENZACODES/payday-replay/commit/2d714d82956f51da039bb091c3b76df1bc4dd3b6" target="_blank" rel="noopener">session 6</a>).</li>
 <li><strong>MCP.</strong> In session 6 Kiro drove the app through the Playwright MCP server at phone and desktop sizes (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/settings/mcp.json" target="_blank" rel="noopener">mcp.json</a>, <a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/kiro-sessions/session-6-interface.md" target="_blank" rel="noopener">transcript</a>).</li>
-<li><strong>Underneath.</strong> Whole cents everywhere, an exact search over every allowed schedule, and 188 tests, including twelve correctness properties (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/design.md#correctness-properties" target="_blank" rel="noopener">properties</a>). The first seven (250 generated months and an independent ranking oracle) came with Kiro's spec (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_properties.py" target="_blank" rel="noopener">tests</a>). Properties 8 to 12 were made outside Kiro: four for IMPORT BILLS (a planted monthly bill must come back, slash dates are never silently misread, credits never hide a real bill, two bills to one landlord stay two, in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_bills_properties.py" target="_blank" rel="noopener">these tests</a>) and one for the running balance column (its lowest value equals the reported low). The spec now has 42 tasks. Kiro built most of tasks 13 to 32; tasks 1 to 12 and 33 to 42 were made outside Kiro.</li>
+<li><strong>Underneath.</strong> Whole cents everywhere, an exact search over every allowed schedule, and 218 tests, including thirteen correctness properties (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/.kiro/specs/payday-replay/design.md#correctness-properties" target="_blank" rel="noopener">properties</a>). The first seven (250 generated months and an independent ranking oracle) came with Kiro's spec (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_properties.py" target="_blank" rel="noopener">tests</a>). Properties 8 to 12 were made outside Kiro: four for IMPORT BILLS (a planted monthly bill must come back, slash dates are never silently misread, credits never hide a real bill, two bills to one landlord stay two, in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/tests/test_bills_properties.py" target="_blank" rel="noopener">these tests</a>) and one for the running balance column (its lowest value equals the reported low). The spec now has 42 tasks. Kiro built most of tasks 13 to 32; tasks 1 to 12 and 33 to 42 were made outside Kiro.</li>
 <li><strong>Importer accuracy, fixed outside Kiro.</strong> An outside review found four defects in IMPORT BILLS: a statement with more credits than charges hid real bills, an incoming transfer could look like a high confidence bill, an ambiguous international date was read one way without asking, and two different bills to one payee in a month could merge. A later review found a fifth, decimal commas (-950,00 was read as $95,000). Each now has tests, and the new tests failed against the old importer first (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/bill-importer-defects-first-run.txt" target="_blank" rel="noopener">first run</a>, <a href="https://github.com/ALENZACODES/payday-replay/blob/main/evidence/decimal-comma-first-run.txt" target="_blank" rel="noopener">decimal commas</a>).</li>
 </ul>
 <h2>Design</h2>
@@ -156,7 +208,7 @@ code { font-size: 17px; overflow-wrap: anywhere; }
 <h2>Presentation and Best Demo</h2>
 <p>The demo follows one example, the sample month, from -$130.00 to $65.00 (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/media/still-1-ghost.png" target="_blank" rel="noopener">still 1</a>, <a href="https://github.com/ALENZACODES/payday-replay/blob/main/media/still-2-replay.png" target="_blank" rel="noopener">still 2</a>). Those numbers are pinned by a unit test, the hook script and the browser test, so the story cannot drift from the app. The soundtrack is original and generated by a script in the repo (<a href="https://github.com/ALENZACODES/payday-replay/blob/main/scripts/make_music.py" target="_blank" rel="noopener">make_music.py</a>).</p>
 <h2>Best Kiro Crew App</h2>
-<p><a href="https://github.com/ALENZACODES/payday-replay-crew" target="_blank" rel="noopener">Payday Replay Crew</a> brings the same check into a Crew chat. Kiro wrote it spec first in its own repo (<a href="https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/kiro-session-3.md" target="_blank" rel="noopener">transcript</a>): a payday coach agent, a replay skill and a Check a month command (<a href="https://github.com/ALENZACODES/payday-replay-crew/blob/main/app.json" target="_blank" rel="noopener">app.json</a>), running this repo's engine with a bundled sample. The tool prints the verdict, including NO SAFE REPLAY, and labels a dead end's move as the closest option that is still short. Its 50 tests pass when it is cloned on its own (<a href="https://github.com/ALENZACODES/payday-replay-crew/tree/main/tests" target="_blank" rel="noopener">tests</a>). I also installed the standalone Crew command line in a throwaway home folder with no sign in and no credits: the app installed, enabled, and a local gateway served its manifest and command. I did not open a chat (that needs a signed in account and credits) and the coach agent did not register in that throwaway setup, so chat is not verified (<a href="https://github.com/ALENZACODES/payday-replay-crew#installing-in-kiro-crew" target="_blank" rel="noopener">details</a>).</p>
+<p><a href="https://github.com/ALENZACODES/payday-replay-crew" target="_blank" rel="noopener">Payday Replay Crew</a> brings the same check into a Crew chat. Kiro wrote it spec first in its own repo (<a href="https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/kiro-session-3.md" target="_blank" rel="noopener">transcript</a>): a payday coach agent, a replay skill and a Check a month command (<a href="https://github.com/ALENZACODES/payday-replay-crew/blob/main/app.json" target="_blank" rel="noopener">app.json</a>), running this repo's engine with a bundled sample. The tool prints the verdict, including NO SAFE REPLAY, and labels a dead end's move as the closest option that is still short. Its 52 tests pass when it is cloned on its own (<a href="https://github.com/ALENZACODES/payday-replay-crew/tree/main/tests" target="_blank" rel="noopener">tests</a>). I also installed the standalone Crew command line in an isolated home folder with no sign in and no credits: <code>kirocrew doctor</code> ran, the app installed and enabled with Agents registered: 1 and Skills registered: 1, the installed skill printed the sample numbers, and its engine files have the same SHA-256 as this repo's <code>docs/py</code> (<a href="https://github.com/ALENZACODES/payday-replay-crew/blob/main/evidence/crew-install-check-2026-12-04.txt" target="_blank" rel="noopener">output</a>). I did not open a chat (that needs a signed in account and credits), so chat is not verified (<a href="https://github.com/ALENZACODES/payday-replay-crew#installing-in-kiro-crew" target="_blank" rel="noopener">details</a>).</p>
 </div>
 <p>MIT licensed. Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a>.</p>
 </main></body></html>
