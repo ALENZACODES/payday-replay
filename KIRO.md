@@ -22,13 +22,13 @@ I used the Kiro CLI only, in headless mode (`kiro-cli chat --no-interactive`). I
 
 ## 2. Custom agents
 
-Not used. Every session ran with Kiro CLI's default agent.
+One custom agent, used in the Kiro CLI. Session 11 ran with the default agent and wrote [`.kiro/agents/payday-reviewer.json`](.kiro/agents/payday-reviewer.json), a release reviewer. Its prompt makes the steering files binding, puts acceptance criteria and failing tests before code, keeps money in integer cents, and forbids `git commit`, `git push` and `git tag`. It has the read, shell and write tools and loads every steering file as a resource. Sessions 12 and 13 ran with `--agent payday-reviewer`; the run line is at the top of each transcript. Every session before 12 ran with the default agent. I did not try custom agents in the Kiro IDE.
 
 ## 3. Agent hooks
 
 | Hook | Trigger | Action | Fired by Kiro? |
 | --- | --- | --- | --- |
-| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | `scripts/hook-check.sh` | yes, 43 times: 3 in session 2, 11 in session 4, 4 in session 6, 17 in session 7, 5 in session 8, 1 in session 9, 2 in session 10 |
+| `financial-regression.json` | `PostFileSave` on `docs/py/*.py` or `tests/*.py` | `scripts/hook-check.sh` | yes, 54 times through session 13: 3 in session 2, 11 in session 4, 4 in session 6, 17 in session 7, 5 in session 8, 1 in session 9, 2 in session 10, 3 in session 11, 7 in session 12, 1 in session 13 |
 | `requirement-coverage-review.json` | `Stop` | agent checks its changes against `requirements.md` | yes, it closes sessions 2, 4, 5, 7, 8, 9 and 10 |
 | `spec-task-verification.json` | `PostTaskExec` | `scripts/hook-check.sh` | never fired in our runs (see below) |
 
@@ -36,11 +36,11 @@ Not used. Every session ran with Kiro CLI's default agent.
 
 | Label in `hook-runs.log` | Who started it | Entries |
 | --- | --- | --- |
-| `financial-agent-save` | the hook, fired by Kiro saving a file (automatic) | 43 |
+| `financial-agent-save` | the hook, fired by Kiro saving a file (automatic) | 54 through session 13 |
 | `kiro-session-4`, `kiro-session-5` | Kiro, running the script as a command during those sessions (manual, inside Kiro) | 2 |
 | `engine-tasks-2-to-8`, `spec-task-12`, `manual-after-session-6`, `manual-hand-fixes-after-regrade`, `manual-final-regrade2`, `final`, `manual-build-14` | me, by hand, outside Kiro | 10 |
 
-The entries labelled `final` are historical: the last one (Dec 4, 01:06) reports 218 tests because that was the count then. It is not the Build 15 result. The newest automatic run is the last session 13 entry (Dec 4, 08:14). The hand run labelled `manual-build-14` (290 passed) belongs to Build 14. Build 16 has 359 tests, the count of `python -m pytest -q` on the b16 tag. Several automatic runs in sessions 7 to 13 report failures: those are the new tests failing before the code that satisfies them existed, which is the point of writing them first.
+The entries labelled `final` are historical: the last one (Dec 4, 01:06) reports 218 tests because that was the count then. It is not the current build's result. The newest automatic run is the last session 13 entry (Dec 4, 08:14). The hand run labelled `manual-build-14` (290 passed) belongs to Build 14. Build 16 has 359 tests, the count of `python -m pytest -q` on the b16 tag. Several automatic runs in sessions 7 to 13 report failures: those are the new tests failing before the code that satisfies them existed, which is the point of writing them first.
 
 The task completion hook (`spec-task-verification.json`) never fired in any of our runs. I do not know why: our sessions ran in the CLI, and Kiro's own documentation lists task triggers for the CLI agent too, so I am not claiming it only works in the IDE. I did not get to the bottom of it.
 

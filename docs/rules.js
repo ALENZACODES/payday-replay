@@ -209,6 +209,37 @@ export function buildDeepLink(state) {
   return SHARE_BASE + "?" + q.toString();
 }
 
+// Where to scroll a REPLAY result (Requirement 6.50). Pure: the result box height and the viewport
+// height in, "verdict" or "result" out. Centring a box taller than the viewport pushes its top above
+// the screen, so when the box is taller than the viewport minus 24 px the caller scrolls the verdict
+// headline to the top instead; otherwise it centres the box as before.
+export function resultScrollTarget(resultHeight, viewportHeight) {
+  return resultHeight > viewportHeight - 24 ? "verdict" : "result";
+}
+
+// Whether the browser save slot may be written (Requirement 10.16). Pure: a small state object in,
+// a boolean out. Writing is allowed only when the save-slot box is ticked, no deep link is driving
+// the interface, and the slot is not being held open (a deep link opened over a kept saved month).
+// The hold is cleared only by a confirmed tick, so the first gesture on a linked month cannot replace
+// the saved month by surprise.
+export function slotWriteAllowed({ checked, deepActive, held } = {}) {
+  return checked === true && deepActive !== true && held !== true;
+}
+
+// A stable key for a month's rows (Requirement 10.17), used to tell whether a sample on screen is
+// still the sample as loaded. Pure: a scenario in, a string out. It covers the starting balance, the
+// number of days and every transaction, and ignores the Ghost Mode delay, the cushion and the name,
+// so a share link names the sample whatever the delay, cushion, start date or REPLAY state, and only
+// says "not your own rows" once a row actually differs. No money math: the amounts stay as written.
+export function rowsKey(scenario) {
+  const sc = scenario || {};
+  const txns = (sc.transactions || []).map((t) => ({
+    id: t.id, label: t.label, amount: t.amount, day: t.day, kind: t.kind,
+    alt_day: t.alt_day ?? null, delayable: t.delayable ?? null,
+  }));
+  return JSON.stringify([sc.start_balance ?? null, sc.horizon_days ?? null, txns]);
+}
+
 // Calendar label for a day number (Requirement 6.42). Pure: a 1-based day and an ISO start date in,
 // "day N (Mon D)" out; with no start (empty or invalid) it returns "day N" unchanged, so every
 // existing caption is untouched. The date is built in local time from the ISO parts (never

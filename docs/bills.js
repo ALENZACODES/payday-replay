@@ -19,29 +19,41 @@ const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 // turns these rows into a small CSV and runs them through the existing Python importer (bills.extract),
 // which parses amounts to cents with decimal.Decimal. Only !Type:Bank records are read.
 export function qifToRows(text) {
-  if (typeof text !== "string") return [];
+  return qifScan(text).rows;
+}
+
+// Scan QIF text, returning both the rows and the number of records that produced no row (no readable
+// date, no amount, or no payee or memo), for the status line (Requirement 7.25). A record is any
+// block ended by a `^` terminator, plus a trailing block with at least one field. Pure: QIF text in,
+// { rows, skipped } out. No cents math here; the Python importer parses amounts.
+export function qifScan(text) {
+  if (typeof text !== "string") return { rows: [], skipped: 0 };
   const rows = [];
+  let skipped = 0;
   let cur = {};
   let started = false;
+  let hasFields = false;
+  const flush = () => {
+    const row = recordToRow(cur);
+    if (row) rows.push(row);
+    else if (hasFields) skipped += 1;   // a real record that produced no row
+    cur = {};
+    hasFields = false;
+  };
   for (const raw of text.split(/\r\n|\r|\n/)) {
     const line = raw.replace(/\s+$/, "");
     if (!line) continue;
-    if (line[0] === "!") { started = true; cur = {}; continue; }   // header such as !Type:Bank
-    if (line === "^") {
-      const row = recordToRow(cur);
-      if (row) rows.push(row);
-      cur = {};
-      continue;
-    }
+    if (line[0] === "!") { started = true; cur = {}; hasFields = false; continue; }   // header such as !Type:Bank
+    if (line === "^") { flush(); continue; }
     const code = line[0];
     const val = line.slice(1).trim();
+    hasFields = true;
     // First field wins for a given code within a record (a well-formed QIF has one each).
     if (!(code in cur)) cur[code] = val;
   }
   // A file may end without a trailing ^; flush the last record too.
-  const last = recordToRow(cur);
-  if (last) rows.push(last);
-  return started ? rows : [];
+  flush();
+  return started ? { rows, skipped } : { rows: [], skipped: 0 };
 }
 
 function recordToRow(cur) {
@@ -61,16 +73,30 @@ function qifAmount(t) {
   return s ? s : null;
 }
 
-// Parse a QIF date, "M/D'YY" (two-digit apostrophe year) or "M/D/YYYY" (and the dash/dot variants),
-// into "YYYY-MM-DD" in local-calendar terms (no time zones). Returns null when it is not a date.
+// Parse a QIF date into "YYYY-MM-DD" in local-calendar terms (no time zones). Quicken pads the day
+// and month with spaces (e.g. "6/ 1/94", "12/ 5'03"), so whitespace is stripped before matching.
+// Years after an apostrophe may be one to four digits: a one-digit year means 2000 plus the digit
+// ("' 8" -> 2008, "' 0" -> 2000); a two-digit year uses the 'YY convention; a three-digit year is
+// rejected. Returns null when it is not a date.
 function qifDateToIso(d) {
   if (d == null) return null;
-  const s = String(d).trim();
-  const m = /^(\d{1,2})[\/\-.](\d{1,2})['\/\-.](\d{2,4})$/.exec(s);
+  const s = String(d).replace(/\s+/g, "");   // Quicken pads with spaces; ignore them all
+  const m = /^(\d{1,2})[\/\-.](\d{1,2})(['\/\-.])(\d{1,4})$/.exec(s);
   if (!m) return null;
   const mo = Number(m[1]), day = Number(m[2]);
-  let yr = Number(m[3]);
-  if (m[3].length === 2) yr = yr < 70 ? 2000 + yr : 1900 + yr;    // Quicken 'YY convention
+  const sep = m[3], yDigits = m[4];
+  let yr;
+  if (yDigits.length === 1) {
+    if (sep !== "'") return null;   // one digit is valid only after an apostrophe
+    yr = 2000 + Number(yDigits);
+  } else if (yDigits.length === 2) {
+    const y2 = Number(yDigits);
+    yr = y2 < 70 ? 2000 + y2 : 1900 + y2;    // Quicken 'YY convention
+  } else if (yDigits.length === 3) {
+    return null;   // three-digit years are not a Quicken form
+  } else {
+    yr = Number(yDigits);   // four-digit year as written
+  }
   if (mo < 1 || mo > 12 || day < 1 || day > 31) return null;
   return `${yr}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -88,14 +114,14 @@ export function fileKind(file) {
 // A QIF file's rows become a small CSV in exactly the shape the CSV path feeds Python, so the same
 // recurring detection, review table, validation and merge are reused. No cents math in JavaScript.
 function qifToCsv(text) {
-  const rows = qifToRows(text);
+  const { rows, skipped } = qifScan(text);
   const esc = (v) => {
     const s = String(v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const lines = ["Date,Description,Amount"];
   for (const r of rows) lines.push([r.date, r.desc, r.amount].map(esc).join(","));
-  return { csv: lines.join("\n"), count: rows.length };
+  return { csv: lines.join("\n"), count: rows.length, skipped, total: rows.length + skipped };
 }
 
 async function pdfText(file) {
@@ -149,12 +175,13 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
   let found = [];
   let pairedBase = null;   // set by TRY A SAMPLE STATEMENT: the month the sample bills belong to
   let lastRead = null;     // { text, mode } so the two options below can re-read the same file
+  let qifSkip = null;      // { total, skipped } for the QIF status sentence (Requirement 7.25)
   let ticket = 0;          // every read gets a number; an older read that finishes late is dropped
   const signSel = $("bills-sign"), dateSel = $("bills-datefmt");
   const busy = (on) => ["bills-choose", "bills-sample", "bills-add", "bills-sign", "bills-datefmt"].forEach((id) => { $(id).disabled = on; });
 
   const say = (msg, bad = false) => { status.textContent = msg; status.className = "bills-status" + (bad ? " bad" : ""); };
-  const reset = () => { found = []; pairedBase = null; lastRead = null; list.replaceChildren(); review.classList.add("hidden"); say(""); };
+  const reset = () => { found = []; pairedBase = null; lastRead = null; qifSkip = null; list.replaceChildren(); review.classList.add("hidden"); say(""); };
 
   function renderRows() {
     list.replaceChildren();
@@ -193,6 +220,7 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
         const out = qifToCsv(await file.text());
         text = out.csv;
         qifCount = out.count;
+        qifSkip = { total: out.total, skipped: out.skipped };
       } else if (kind === "pdf") text = await pdfText(file);
       else text = await imageText(file, say);
     } catch (e) {
@@ -234,7 +262,12 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     const low = found.filter((b) => b.confidence === "low").length;
     const how = out.money_out === "positive" ? " Money out was read as a plain positive number."
       : out.money_out === "negative" ? " Money out was read as a minus number." : "";
-    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") + how +
+    // QIF files report how many records were skipped for having no readable date, amount or payee
+    // (Requirement 7.25). The sentence appears only when something was skipped.
+    const qifNote = (qifSkip && qifSkip.skipped > 0)
+      ? ` Read ${qifSkip.total} QIF records, skipped ${qifSkip.skipped} that had no readable date, amount or payee.`
+      : "";
+    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") + how + qifNote +
       (pairedBase ? " Adding them sets up the sample month they belong to, so it replaces your register." : " Review them, fix anything, then add. If the bills look wrong, change the options above."));
     sfx.start();
   }

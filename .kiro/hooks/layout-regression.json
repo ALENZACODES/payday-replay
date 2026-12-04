@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Layout regression on agent save",
+      "description": "Runs the controls-row layout check whenever the agent saves a CSS, HTML or JS file under docs/.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)docs/[^/]+\\.(css|html|js)$",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/layout-check.sh layout-agent-save"
+      },
+      "timeout": 120
+    }
+  ]
+}

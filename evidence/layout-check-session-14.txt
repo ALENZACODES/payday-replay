@@ -1,0 +1,14 @@
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS

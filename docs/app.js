@@ -10,10 +10,10 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 
 import { createAudio } from "./audio.js?v=16";
 import { setupBills } from "./bills.js?v=16";
-import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote } from "./rules.js?v=16";
+import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey } from "./rules.js?v=16";
 const audio = createAudio();
 const sfx = audio.fx;
-const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null };
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null, slotHeld: false };
 
 // A month counts as worked on when the user has edited it, changed the Ghost Mode delay or pressed REPLAY
 // since it was loaded or saved. Loading the sample, a starter month or a save over a month like that asks
@@ -22,6 +22,20 @@ const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, s
 const isDirty = () => !!state.scenario && (state.played || state.baseline === null || fingerprint(state.scenario) !== state.baseline);
 function confirmReplace(what) {
   if (!isDirty()) return Promise.resolve(true);
+  const dlg = $("confirm-dialog");
+  if (typeof dlg.showModal !== "function") return Promise.resolve(window.confirm(what));
+  $("confirm-text").textContent = what;
+  dlg.returnValue = "";
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "yes"), { once: true });
+    dlg.showModal();
+  });
+}
+
+// Like confirmReplace but always asks, even when the month on screen is unedited. Used when the save
+// slot is held open after a deep link: ticking the box must ask before replacing the saved month,
+// whether or not the linked month has been changed (Requirement 10.16).
+function confirmAlways(what) {
   const dlg = $("confirm-dialog");
   if (typeof dlg.showModal !== "function") return Promise.resolve(window.confirm(what));
   $("confirm-text").textContent = what;
@@ -50,10 +64,20 @@ function monthStartIso() {
 const dayTag = (day) => dayLabel(day, monthStartIso());
 
 // Bring the REPLAY result into view after a replay at every width, not only on a phone
-// (Requirement 6.34). Respects prefers-reduced-motion by not animating the scroll.
+// (Requirement 6.34). Respects prefers-reduced-motion by not animating the scroll. When the result
+// box is taller than the viewport, centring it would push the verdict headline off the top, so the
+// verdict headline is scrolled to the top of the viewport instead (Requirement 6.50, resultScrollTarget).
 function scrollResultIntoView() {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("result").scrollIntoView(reduce ? { block: "nearest" } : { block: "center" });
+  const result = $("result");
+  const verdict = $("verdict");
+  const resultH = result.getBoundingClientRect().height;
+  if (verdict && resultScrollTarget(resultH, innerHeight) === "verdict") {
+    // Scroll the whole verdict headline into view at the top (scroll-margin-top: 12px in CSS).
+    verdict.scrollIntoView(reduce ? { block: "start" } : { block: "start", behavior: "auto" });
+    return;
+  }
+  result.scrollIntoView(reduce ? { block: "nearest" } : { block: "center" });
 }
 
 // The safety cushion in cents, from the scenario's min_buffer (dollars, e.g. "100.00"). 0 when unset.
@@ -70,7 +94,11 @@ function bufferCentsNow() {
 // link, so we still copy the sample/settings link but say the link covers samples and settings.
 async function shareLink() {
   const bufferDollars = bufferCentsNow() / 100;   // 0, 25, 50 or 100
-  const isSample = !!state.sampleId && !isDirty();
+  // The link names the sample on screen only while its rows are unchanged from the sample as loaded
+  // (Requirement 10.17), whatever the Ghost Mode delay, cushion, start date or REPLAY state. rowsKey
+  // ignores those settings, so isDirty() (true after REPLAY or a delay change) no longer hides the
+  // sample identity.
+  const isSample = !!state.sampleId && rowsKey(state.scenario) === state.sampleRows;
   const st = {
     sample: isSample ? state.sampleId : "demo",
     delay: state.scenario ? state.scenario.ghost_delay_days : 0,
@@ -886,11 +914,11 @@ async function upload(file) {
 }
 
 // Item 10: wrap localStorage in try/catch.
-// While a deep link drives the interface and the month is unedited (state.deepActive), do not write
-// the save slot, so a shared link never overwrites a kept saved month (Requirement 6.35, 10.12).
+// The slot is written only when slotWriteAllowed is true (rules.js): the box is ticked, no deep link
+// is driving the interface, and the slot is not being held open over a kept saved month. So a shared
+// link never overwrites a kept saved month (Requirement 6.35, 10.12, 10.15, 10.16).
 function saveSlot() {
-  if (!$("slot").checked) return;
-  if (state.deepActive) return;
+  if (!slotWriteAllowed({ checked: $("slot").checked, deepActive: state.deepActive, held: state.slotHeld })) return;
   try { localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); } catch { /* storage blocked */ }
 }
 
@@ -899,6 +927,9 @@ function load(sc, { touched = false, sampleId = null } = {}) {
   state.scenario = JSON.parse(JSON.stringify(sc));
   state.baseline = touched ? null : fingerprint(state.scenario);
   state.sampleId = sampleId;   // which sample this is, for share links; null for a starter/loaded month
+  // The rows of the sample as loaded, so a share link can tell whether they are still unchanged
+  // (Requirement 10.17). Null for a starter or loaded month, which never names a sample.
+  state.sampleRows = sampleId ? rowsKey(state.scenario) : null;
   state.played = false;
   state.mode = "original";
   renderRegister(); renderDelay(); refresh();
@@ -1140,11 +1171,15 @@ async function main() {
       if (slotOut.ok) {
         $("slot").checked = true;
         first = slotOut.scenario;
-        // A deep link opened over a kept save slot: say the saved month is still kept (Requirement 6.35).
+        // A deep link opened over a kept save slot: hold the slot for the whole visit so no later
+        // action replaces it by surprise (Requirement 10.15). The box shows unticked and the notice
+        // says the saved month is kept and how to replace it.
         if (deepActive) {
+          state.slotHeld = true;
+          $("slot").checked = false;
           const keep = document.createElement("p");
           keep.className = "deeplink-kept";
-          keep.textContent = "Opened a shared link. Your saved month is still kept.";
+          keep.textContent = "Opened a shared link. Your saved month is still kept. Tick the box to replace it with this month.";
           $("result").prepend(keep);
         }
       } else {
@@ -1282,9 +1317,31 @@ async function main() {
     if (e.target.files[0]) await upload(e.target.files[0]);
     e.target.value = "";
   });
-  $("slot").addEventListener("change", (e) => {
-    if (e.target.checked) saveSlot();
-    else { try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ } }
+  $("slot").addEventListener("change", async (e) => {
+    if (e.target.checked) {
+      // While the slot is held (a deep link opened over a kept saved month), ask before replacing,
+      // even when the month on screen is unedited (Requirement 10.16).
+      if (state.slotHeld) {
+        const ok = await confirmAlways("Replace your saved month with the month on screen?");
+        if (!ok) {
+          // KEEP MY MONTH: untick the box and leave the stored slot byte for byte unchanged.
+          e.target.checked = false;
+          return;
+        }
+        // REPLACE IT: end the hold and the deep-link state, then write the month on screen.
+        state.slotHeld = false;
+        state.deepActive = false;
+        saveSlot();
+        const keep = $("result").querySelector(".deeplink-kept");
+        if (keep) keep.textContent = "Saved. This month replaced your saved month.";
+        return;
+      }
+      saveSlot();
+    } else {
+      // While the slot is held, unticking must not remove the stored saved month.
+      if (state.slotHeld) return;
+      try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ }
+    }
   });
   // Re-render chart on resize so the viewBox adapts (item 1)
   let resizeTimer = null;

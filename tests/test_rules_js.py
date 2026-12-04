@@ -464,3 +464,92 @@ def test_qif_fixture_round_trips_record_count():
     assert all(set(r) >= {"date", "desc", "amount"} for r in rows), rows
     # Two-digit apostrophe years and four-digit years both normalise to 2026.
     assert all(r["date"].startswith("2026-") for r in rows), rows
+
+
+# ---- resultScrollTarget (Requirement 6.50) ----
+
+def result_scroll_target(result_h, viewport_h):
+    return run_js(f"console.log(JSON.stringify(R.resultScrollTarget({result_h}, {viewport_h})))")
+
+
+def test_result_scroll_target_prefers_verdict_for_tall_boxes():
+    # Taller than the viewport minus 24 px: scroll the verdict to the top instead of centring.
+    assert result_scroll_target(768, 640) == "verdict"
+    assert result_scroll_target(617, 640) == "verdict"
+    # At or under the viewport minus 24 px: centre the box as before.
+    assert result_scroll_target(616, 640) == "result"
+    assert result_scroll_target(364, 640) == "result"
+
+
+# ---- slotWriteAllowed (Requirement 10.16) ----
+
+def slot_write_allowed(checked, deep_active, held):
+    body = (f"console.log(JSON.stringify(R.slotWriteAllowed("
+            f"{{checked: {json.dumps(checked)}, deepActive: {json.dumps(deep_active)}, held: {json.dumps(held)}}})))")
+    return run_js(body)
+
+
+def test_slot_write_allowed_truth_table():
+    # Writing is allowed only when the box is ticked, no deep link is active, and the slot is not held.
+    for checked in (True, False):
+        for deep_active in (True, False):
+            for held in (True, False):
+                got = slot_write_allowed(checked, deep_active, held)
+                want = checked is True and deep_active is False and held is False
+                assert got is want, (checked, deep_active, held, got)
+    # Spell out the named cases from the spec.
+    assert slot_write_allowed(False, False, False) is False   # never when unchecked
+    assert slot_write_allowed(True, False, True) is False      # never while held
+    assert slot_write_allowed(True, True, False) is False      # never while a deep link is active
+    assert slot_write_allowed(True, False, False) is True      # the only true case
+
+
+# ---- rowsKey (Requirement 10.17) ----
+
+SAMPLE_SCENARIO = {
+    "name": "Student month",
+    "start_balance": "540.00",
+    "horizon_days": 30,
+    "ghost_delay_days": 2,
+    "min_buffer": "0.00",
+    "transactions": [
+        {"id": "rent", "label": "Rent share", "amount": "-350.00", "day": 2, "kind": "fixed"},
+        {"id": "phones", "label": "Headphones", "amount": "-95.00", "day": 3, "kind": "flexible", "alt_day": 11},
+        {"id": "pay", "label": "Paycheck", "amount": "600.00", "day": 8, "kind": "income", "delayable": True},
+    ],
+}
+
+
+def rows_key(scenario):
+    return run_js(f"console.log(JSON.stringify(R.rowsKey({json.dumps(scenario)})))")
+
+
+def test_rows_key_ignores_settings_and_name():
+    import copy
+    base = rows_key(SAMPLE_SCENARIO)
+    # Differing only by ghost_delay_days, min_buffer and name gives the same key.
+    other = copy.deepcopy(SAMPLE_SCENARIO)
+    other["ghost_delay_days"] = 5
+    other["min_buffer"] = "100.00"
+    other["name"] = "Renamed month"
+    assert rows_key(other) == base, (rows_key(other), base)
+
+    # A changed transaction amount gives a different key.
+    amt = copy.deepcopy(SAMPLE_SCENARIO)
+    amt["transactions"][0]["amount"] = "-351.00"
+    assert rows_key(amt) != base
+
+    # A changed alt_day gives a different key.
+    alt = copy.deepcopy(SAMPLE_SCENARIO)
+    alt["transactions"][1]["alt_day"] = 12
+    assert rows_key(alt) != base
+
+    # A changed start_balance gives a different key.
+    sb = copy.deepcopy(SAMPLE_SCENARIO)
+    sb["start_balance"] = "541.00"
+    assert rows_key(sb) != base
+
+    # A changed horizon_days gives a different key.
+    hz = copy.deepcopy(SAMPLE_SCENARIO)
+    hz["horizon_days"] = 29
+    assert rows_key(hz) != base

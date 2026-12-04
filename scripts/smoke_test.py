@@ -1593,6 +1593,206 @@ def main():
         ra.close()
         print("Small items: RETRY warning has role=alert")
 
+        # ================= Session 14: review fixes =================
+
+        # --- 6.49: controls row keeps REWIND and REPLAY on one row, COPY SHARE LINK on its own,
+        # no clip, no overlap, bar no taller than 140px, after PRESS START. ---
+        def controls_measure(pg):
+            return pg.evaluate(r"""() => {
+                const rewind = document.getElementById('btn-rewind');
+                const replay = document.getElementById('btn-replay');
+                const share = document.getElementById('btn-share');
+                const bar = document.querySelector('.play .controls');
+                const cs = (el) => getComputedStyle(el);
+                const rr = rewind.getBoundingClientRect(), rp = replay.getBoundingClientRect(), rs = share.getBoundingClientRect();
+                const inside = (btn) => { const b = btn.getBoundingClientRect();
+                    return [...btn.querySelectorAll('img')].every(k => { const r = k.getBoundingClientRect();
+                        return r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5; }); };
+                return {
+                    rewindNowrap: cs(rewind).whiteSpace === 'nowrap', replayNowrap: cs(replay).whiteSpace === 'nowrap',
+                    rewindClip: rewind.scrollWidth - rewind.clientWidth, replayClip: replay.scrollWidth - replay.clientWidth,
+                    overlap: rr.right > rp.left + 0.5 && rp.right > rr.left + 0.5,
+                    rewindInside: inside(rewind), replayInside: inside(replay),
+                    shareBelowReplay: rs.top >= rp.bottom - 0.5, barHeight: Math.round(bar.getBoundingClientRect().height),
+                };
+            }""")
+
+        for w, h in ((320, 568), (375, 667), (390, 844), (1024, 768), (1366, 768), (1440, 900)):
+            cw = b.new_page(viewport={"width": w, "height": h})
+            cw.goto(url + "#fast")
+            cw.click("#start", timeout=120000)
+            cw.wait_for_selector("body[data-ready='1']")
+            cw.wait_for_timeout(100)
+            m = controls_measure(cw)
+            assert m["rewindNowrap"] and m["replayNowrap"], f"{w}x{h}: big button label can wrap: {m}"
+            assert m["rewindClip"] <= 0 and m["replayClip"] <= 0, f"{w}x{h}: a big button is clipped: {m}"
+            assert not m["overlap"], f"{w}x{h}: REWIND and REPLAY overlap: {m}"
+            assert m["rewindInside"] and m["replayInside"], f"{w}x{h}: button content outside its box: {m}"
+            assert m["shareBelowReplay"], f"{w}x{h}: COPY SHARE LINK is not on its own row below REPLAY: {m}"
+            assert m["barHeight"] <= 140, f"{w}x{h}: controls bar is {m['barHeight']}px, over 140px"
+            cw.close()
+        print("Controls row: REWIND and REPLAY share one row (no clip, no overlap), COPY SHARE LINK on its own row, bar <=140px, at six widths")
+
+        # --- 6.50: the whole verdict headline stays in view for tall results, at the eight viewports,
+        # for REPLAY CLEAR and NO SAFE REPLAY, after a replay=1 deep link and after pressing REPLAY. ---
+        def verdict_in_view(pg):
+            return pg.evaluate("""() => {
+                const v = document.querySelector('#result #verdict').getBoundingClientRect();
+                return v.top >= 0 && v.bottom <= window.innerHeight;
+            }""")
+
+        verdict_viewports = ((320, 568), (320, 640), (360, 640), (375, 553), (390, 664), (390, 844), (1024, 768), (1366, 768))
+        for query, verdict in (("?delay=2&replay=1", "REPLAY CLEAR"),
+                               ("?delay=3&replay=1", "NO SAFE REPLAY"),
+                               ("?sample=bills-exceed-funds&replay=1", None)):
+            for w, h in verdict_viewports:
+                vp = b.new_page(viewport={"width": w, "height": h})
+                vp.goto(url + query + "#fast")
+                vp.wait_for_selector("body[data-ready='1']", timeout=120000)
+                vp.wait_for_function("document.querySelector('#verdict') && document.querySelector('#verdict').textContent.trim().length > 0", timeout=15000)
+                if verdict:
+                    vp.wait_for_function(f"document.querySelector('#verdict').textContent.trim() === {json.dumps(verdict)}", timeout=10000)
+                vp.wait_for_timeout(300)
+                assert verdict_in_view(vp), f"{query} at {w}x{h}: verdict headline not fully in view"
+                vp.close()
+        # After pressing +3 then REPLAY at two small heights (NO SAFE REPLAY, a tall box).
+        for w, h in ((320, 640), (375, 553)):
+            pr3 = b.new_page(viewport={"width": w, "height": h})
+            pr3.goto(url + "#fast")
+            pr3.click("#start", timeout=120000)
+            pr3.wait_for_selector("body[data-ready='1']")
+            pr3.click("[data-delay='3']")
+            pr3.click("#btn-replay")
+            pr3.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+            pr3.wait_for_timeout(300)
+            assert verdict_in_view(pr3), f"+3 REPLAY at {w}x{h}: verdict headline not fully in view"
+            pr3.close()
+        print("Verdict in view: the whole headline stays on screen for REPLAY CLEAR and NO SAFE REPLAY at eight viewports and after +3 REPLAY")
+
+        # --- 10.15, 10.16: the save slot is held for the whole visit after a deep link. ---
+        held_ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        hp = held_ctx.new_page()
+        hp.add_locator_handler(hp.locator("#confirm-yes"), lambda: hp.click("#confirm-yes"))
+        hp.goto(url + "#fast")
+        hp.click("#start", timeout=120000)
+        hp.wait_for_selector("body[data-ready='1']")
+        saved_sc = {
+            "name": "Held month", "start_balance": "888.00", "horizon_days": 30, "ghost_delay_days": 0,
+            "transactions": [{"id": f"r{i}", "label": f"Bill {i}", "amount": "-10.00", "day": i + 1, "kind": "fixed"} for i in range(6)]
+                            + [{"id": "pay", "label": "Paycheck", "amount": "500.00", "day": 15, "kind": "income", "delayable": True}],
+        }
+        hp.check("#slot")
+        hp.evaluate("sc => window.__payday.load(sc)", saved_sc)
+        hp.wait_for_timeout(200)
+        hp.evaluate("() => { window.__payday.state.deepActive = false; window.__payday.refresh(); }")
+        hp.wait_for_timeout(200)
+        held_stored = hp.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert held_stored and "888.00" in held_stored, held_stored
+        hp.close()
+        # Open a deep link over the held slot; the box is unticked and the notice says it is kept.
+        dh = held_ctx.new_page()
+        dh.goto(url + "?delay=2&replay=1#fast")
+        dh.wait_for_selector("body[data-ready='1']", timeout=120000)
+        dh.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        dh.wait_for_timeout(300)
+        assert dh.is_checked("#slot") is False, "save-slot box should be unticked while held"
+        notice = dh.inner_text("#result")
+        assert "Your saved month is still kept" in notice and "Tick the box to replace it" in notice, notice
+        # Press +3, REPLAY and change the cushion: the first gesture must not clear the hold.
+        dh.click("[data-delay='3']")
+        dh.click("#btn-replay")
+        dh.wait_for_timeout(200)
+        dh.select_option("#buffer", "100.00")
+        dh.wait_for_timeout(300)
+        after_actions = dh.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert after_actions == held_stored, f"an action after the deep link changed the held slot:\n{held_stored}\n--became--\n{after_actions}"
+        dh.close()
+        print("Deep link holds the save slot: box unticked, notice names the hold, +3/REPLAY/cushion leave the stored month unchanged")
+
+        # Tick then KEEP MY MONTH: the slot is unchanged and the box unticks. Use a page that does not auto-accept.
+        kp = held_ctx.new_page()
+        kp.goto(url + "?delay=2&replay=1#fast")
+        kp.wait_for_selector("body[data-ready='1']", timeout=120000)
+        kp.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        kp.check("#slot")
+        kp.wait_for_selector("#confirm-dialog[open]", timeout=5000)
+        assert "Replace your saved month" in kp.inner_text("#confirm-dialog"), kp.inner_text("#confirm-dialog")
+        kp.click("#confirm-no")   # KEEP MY MONTH
+        kp.wait_for_timeout(300)
+        assert kp.is_checked("#slot") is False, "box should untick after KEEP MY MONTH"
+        kept_stored = kp.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert kept_stored == held_stored, f"KEEP MY MONTH changed the slot:\n{held_stored}\n--became--\n{kept_stored}"
+        kp.close()
+        # Plain reload after the KEEP path brings the saved month back.
+        kr = held_ctx.new_page()
+        kr.goto(url + "#fast")
+        kr.click("#start", timeout=120000)
+        kr.wait_for_selector("body[data-ready='1']")
+        kr.wait_for_timeout(300)
+        back = kr.evaluate("() => window.__payday.state.scenario")
+        assert back["start_balance"] == "888.00" and back["name"] == "Held month", back
+        kr.close()
+        print("Deep link + KEEP MY MONTH: the saved month is unchanged, the box unticks, and a plain reload brings it back")
+
+        # Tick then REPLACE IT: the slot holds the linked month and the hold ends.
+        rpl = held_ctx.new_page()
+        rpl.goto(url + "?delay=2&replay=1#fast")
+        rpl.wait_for_selector("body[data-ready='1']", timeout=120000)
+        rpl.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        rpl.check("#slot")
+        rpl.wait_for_selector("#confirm-dialog[open]", timeout=5000)
+        rpl.click("#confirm-yes")   # REPLACE IT
+        rpl.wait_for_timeout(300)
+        replaced = rpl.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert replaced and replaced != held_stored, "REPLACE IT should write the linked month to the slot"
+        assert "888.00" not in replaced, f"the held month should be gone after REPLACE IT: {replaced}"
+        rpl.close()
+        held_ctx.close()
+        print("Deep link + REPLACE IT: the linked month replaces the saved slot and the hold ends")
+
+        # --- 10.17: the share link names the sample on screen when its rows are unchanged. ---
+        sh14, sh14_errs = open_deeplink("?sample=freelancer&replay=1")
+        sh14.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url.rstrip("/"))
+        sh14.wait_for_function("document.querySelector('#verdict') && document.querySelector('#verdict').textContent.trim().length > 0", timeout=15000)
+        sh14.click("#btn-share")
+        sh14.wait_for_function("document.querySelector('#share-live') && document.querySelector('#share-live').textContent.includes('Link copied')", timeout=5000)
+        link = sh14.evaluate("navigator.clipboard.readText()")
+        assert "sample=freelancer" in link and "replay=1" in link, link
+        assert "not your own rows" not in sh14.inner_text("#share-live"), sh14.inner_text("#share-live")
+        assert not sh14_errs, sh14_errs
+        # Edit one amount: now the rows differ from the sample, so the sentence appears.
+        amt = sh14.locator('#rows input[data-f="amount"]').first
+        amt.click(); amt.press("Control+a"); amt.fill("-12.34"); amt.dispatch_event("change")
+        sh14.wait_for_timeout(300)
+        sh14.click("#btn-share")
+        sh14.wait_for_function("document.querySelector('#share-live') && document.querySelector('#share-live').textContent.includes('not your own rows')", timeout=5000)
+        sh14.close()
+        print("Share link: ?sample=freelancer&replay=1 names sample=freelancer with no rows sentence; editing one amount adds the sentence")
+
+        # --- 7.25: the QIF status line counts skipped records. ---
+        import re as _re14
+        def qif_status_for(path_text):
+            qf = b.new_page(viewport={"width": 1280, "height": 900})
+            qf.goto(url + "#fast")
+            qf.click("#start", timeout=120000)
+            qf.wait_for_selector("body[data-ready='1']")
+            qf.click("#btn-bills")
+            qf.set_input_files("#bills-file", files={"name": "padded.qif", "mimeType": "application/octet-stream",
+                                                     "buffer": path_text.encode("utf-8")})
+            qf.wait_for_function("!document.querySelector('#bills-review').classList.contains('hidden') "
+                                 "|| document.querySelector('#bills-status').classList.contains('bad')", timeout=60000)
+            txt = qf.inner_text("#bills-status")
+            qf.close()
+            return txt
+        padded = (ROOT / "tests" / "fixtures" / "quicken-padded.qif").read_text()
+        clean_status = qif_status_for(padded)
+        assert "skipped" not in clean_status.lower(), f"clean QIF should have no skipped sentence: {clean_status}"
+        # Break one date: 15 records, 1 skipped.
+        broken = padded.replace("D9/ 1'26", "Dnot-a-date", 1)
+        broken_status = qif_status_for(broken)
+        assert "Read 15 QIF records, skipped 1" in broken_status, broken_status
+        print("QIF status: clean padded file has no skipped sentence; one broken date reads 'Read 15 QIF records, skipped 1'")
+
         b.close()
 
 

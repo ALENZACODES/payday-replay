@@ -88,14 +88,24 @@ def _heading_before(body, pos):
 
 
 def _wrap_tables(body):
-    """Wrap each <table> in a focusable, named region (Requirement 6.43)."""
+    """Wrap each <table> in a focusable, named region with a unique name (Requirements 6.43, 6.51).
+
+    Each region's name comes from the nearest heading before it. When more than one table follows the
+    same heading, the first region keeps the heading text and each later one gets the table's position
+    appended (e.g. "Resurrection, table 2"), so no two regions share an accessible name and axe-core's
+    landmark-unique rule raises no violation.
+    """
     out = []
     pos = 0
     n = 0
+    seen = {}   # heading text -> how many regions have used it so far
     for m in re.finditer(r"<table>.*?</table>", body, re.S):
         n += 1
         out.append(body[pos:m.start()])
-        label = _heading_before(body, m.start()) or f"Table {n}"
+        heading = _heading_before(body, m.start()) or f"Table {n}"
+        count = seen.get(heading, 0) + 1
+        seen[heading] = count
+        label = heading if count == 1 else f"{heading}, table {count}"
         label = label.replace('"', "&quot;")
         out.append(
             f'<div class="tw" tabindex="0" role="region" aria-label="{label}">'

@@ -1,0 +1,3 @@
+axe-core 4.9.1 scan of docs/judges.html with EVERY rule enabled (Session 14, b16 tag)
+judges.html 390x844 (phone): 0 violations
+judges.html 1366x768 (laptop): 0 violations

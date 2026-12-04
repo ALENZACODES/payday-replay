@@ -1,0 +1,59 @@
+Session 14 first run: tests and checks written BEFORE any implementation code.
+Date: 2026-12-04 10:54 EST
+Environment: python3 3.13.5, node v24.22.1
+
+================ pytest (new tests) ================
+=== Session 14 first run: pytest (new tests only) ===
+command: python3 -m pytest -q tests/test_rules_js.py tests/test_bills.py tests/test_layout_css.py tests/test_judges_page.py tests/test_kiro_docs.py
+
+FAILED tests/test_rules_js.py::test_result_scroll_target_prefers_verdict_for_tall_boxes
+FAILED tests/test_rules_js.py::test_slot_write_allowed_truth_table - Assertio...
+FAILED tests/test_rules_js.py::test_rows_key_ignores_settings_and_name - Asse...
+FAILED tests/test_bills.py::test_qif_padded_quicken_dates_are_read - Assertio...
+FAILED tests/test_bills.py::test_qif_scan_counts_skipped_records - AssertionE...
+FAILED tests/test_bills.py::test_qif_padded_fixture_finds_every_bill - Assert...
+FAILED tests/test_layout_css.py::test_controls_row_wraps - AssertionError: `....
+FAILED tests/test_layout_css.py::test_big_buttons_do_not_wrap_their_label - A...
+FAILED tests/test_judges_page.py::test_table_regions_have_unique_names - Asse...
+FAILED tests/test_kiro_docs.py::test_custom_agents_section_matches_agents_folder
+FAILED tests/test_kiro_docs.py::test_hook_counts_are_consistent - AssertionEr...
+11 failed, 173 passed in 12.70s
+
+First-failure reason, one line per new test:
+  test_result_scroll_target_prefers_verdict_for_tall_boxes - R.resultScrollTarget is not exported from rules.js
+  test_slot_write_allowed_truth_table                      - R.slotWriteAllowed is not exported from rules.js
+  test_rows_key_ignores_settings_and_name                  - R.rowsKey is not exported from rules.js
+  test_qif_padded_quicken_dates_are_read                   - qifDateToIso rejects spaces and one-digit years
+  test_qif_scan_counts_skipped_records                     - qifScan is not exported from bills.js
+  test_qif_padded_fixture_finds_every_bill                 - padded dates dropped, bills missing
+  test_controls_row_wraps                                  - .play .controls still declares flex-wrap: nowrap
+  test_big_buttons_do_not_wrap_their_label                 - no .play .controls .btn-big white-space: nowrap rule
+  test_table_regions_have_unique_names                     - two 'Resurrection' region labels on judges.html
+  test_custom_agents_section_matches_agents_folder         - KIRO.md Custom agents still says 'Not used'
+  test_hook_counts_are_consistent                          - KIRO.md states 43, docs state 54
+
+================ scripts/layout_check.py ================
+ 320px  rewind=44 replay=44 share=156 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+ 360px  rewind=44 replay=44 share=196 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+ 375px  rewind=44 replay=44 share=211 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+ 390px  rewind=44 replay=44 share=226 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+ 414px  rewind=44 replay=44 share=250 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+ 768px  rewind=121 replay=119 share=408 rewindClip=33 replayClip=0 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 33px; share not below replay)
+1024px  rewind=133 replay=131 share=640 rewindClip=21 replayClip=0 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 21px; share not below replay)
+1280px  rewind=112 replay=109 share=289 rewindClip=42 replayClip=9 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 42px; replay clipped 9px; share not below replay)
+1366px  rewind=115 replay=113 share=324 rewindClip=39 replayClip=5 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 39px; replay clipped 5px; share not below replay)
+1440px  rewind=117 replay=115 share=354 rewindClip=37 replayClip=3 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 37px; replay clipped 3px; share not below replay)
+1536px  rewind=120 replay=118 share=394 rewindClip=34 replayClip=0 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 34px; share not below replay)
+1920px  rewind=130 replay=127 share=560 rewindClip=24 replayClip=0 bar=88  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 24px; share not below replay)
+ 683px  rewind=44 replay=44 share=519 rewindClip=35 replayClip=17 bar=74  FAIL(rewind not nowrap; replay not nowrap; rewind clipped 35px; replay clipped 17px; rewind content outside box; share not below replay)
+layout check: FAIL
+
+================ scripts/smoke_test.py (first failing assertion) ================
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 1800, in <module>
+    main()
+    ~~~~^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 1627, in main
+    assert m["rewindNowrap"] and m["replayNowrap"], f"{w}x{h}: big button label can wrap: {m}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 320x568: big button label can wrap: {'rewindNowrap': False, 'replayNowrap': False, 'rewindClip': 35, 'replayClip': 17, 'overlap': False, 'rewindInside': False, 'replayInside': True, 'shareBelowReplay': False, 'barHeight': 74}

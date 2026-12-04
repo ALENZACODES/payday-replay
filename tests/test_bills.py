@@ -662,3 +662,69 @@ def test_qif_records_round_trip_to_the_same_cents():
         want = cents if income else -cents
         assert got == want, (signed, rows[0]["amount"], got, want)
         assert rows[0]["date"] == f"2026-{mo:02d}-{dy:02d}", (date_field, rows[0]["date"])
+
+
+# ---------- QIF padded Quicken dates and skip counting (Requirements 7.24, 7.25) ----------
+
+def qif_scan(text: str):
+    """Run docs/bills.js qifScan(text) in Node and return {rows, skipped}."""
+    script = (
+        f"import {{ qifScan }} from {json.dumps((ROOT / 'docs' / 'bills.js').as_uri())};\n"
+        f"console.log(JSON.stringify(qifScan({json.dumps(text)})));"
+    )
+    out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@needs_node
+def test_qif_padded_quicken_dates_are_read():
+    """Dates as Quicken pads them: spaces inside the field, and a one-digit year after an apostrophe."""
+    cases = [
+        ("D6/ 1/94", "1994-06-01"),
+        ("D12/ 5'03", "2003-12-05"),
+        ("D3/ 1' 8", "2008-03-01"),
+        ("D1/ 1' 0", "2000-01-01"),
+        # Two- and four-digit years keep their current meaning.
+        ("D1/3'26", "2026-01-03"),
+        ("D1/9/2026", "2026-01-09"),
+    ]
+    for date_field, iso in cases:
+        text = f"!Type:Bank\n{date_field}\nT-10.00\nPSome Payee\n^\n"
+        rows = qif_to_rows(text)
+        assert len(rows) == 1, (date_field, rows)
+        assert rows[0]["date"] == iso, (date_field, rows[0]["date"], iso)
+
+
+@needs_node
+def test_qif_scan_counts_skipped_records():
+    """A file of 5 good records plus one bad-date and one no-payee record: 5 rows, 2 skipped."""
+    good = "".join(
+        f"D1/{d}'26\nT-10.00\nPPayee {d}\n^\n" for d in range(1, 6)
+    )
+    bad_date = "Dnot-a-date\nT-10.00\nPBad Date Payee\n^\n"
+    no_payee = "D1/7'26\nT-10.00\n^\n"
+    text = "!Type:Bank\n" + good + bad_date + no_payee
+    got = qif_scan(text)
+    assert len(got["rows"]) == 5, got
+    assert got["skipped"] == 2, got
+    # qifToRows returns the same 5 rows.
+    rows = qif_to_rows(text)
+    assert rows == got["rows"], (rows, got["rows"])
+
+
+@needs_node
+def test_qif_padded_fixture_finds_every_bill():
+    """The padded fixture (15 records) runs through the same CSV harness and finds all four bills."""
+    text = (FIX / "quicken-padded.qif").read_text()
+    rows = qif_to_rows(text)
+    assert len(rows) == 15, rows
+    out = find_bills(rows_to_csv(rows), "csv")
+    assert out["ok"], out
+    names = by_name(out)
+    assert any("Elmwood" in n and names[n]["day"] == 1 for n in names), names
+    assert any("Brightwave" in n and names[n]["day"] == 5 for n in names), names
+    assert any("Northlight" in n and names[n]["day"] == 12 for n in names), names
+    assert any("City Water" in n and names[n]["day"] == 21 for n in names), names
+    # Payroll is money in, never a bill.
+    assert not any("Payroll" in n or "Northbank" in n for n in names), names

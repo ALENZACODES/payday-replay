@@ -221,6 +221,13 @@ This page is out of scope for the `docs/app.js` `BUILD`-stamp test (6.32) becaus
 Validates: Requirements 6.43, 6.44, 6.45, 6.46, 6.47.
 
 
+## Session 14: review fixes (Requirements 6.48 to 6.51, 7.24, 7.25, 10.15 to 10.17)
+
+Root causes, one line each. Controls row: `#btn-share` asks for the whole row (`flex: 1 1 100%`) in a row that never wraps, so the two big buttons shrink below their label width; the row must wrap, and the big buttons must refuse to break their label (`white-space: nowrap`) and share the first row (`flex: 1 1 0`). Verdict: centring a box taller than the viewport hides its top; a pure helper `resultScrollTarget(resultHeight, viewportHeight)` in `docs/rules.js` returns `"verdict"` when `resultHeight > viewportHeight - 24` and `"result"` otherwise, and `.verdict` gets `scroll-margin-top: 12px`. Save slot: `saveSlot()` stops only while `state.deepActive`, which the first gesture clears; a separate `state.slotHeld` flag, set when a deep link opens over a valid saved month, is cleared only by the confirmed tick. Share link: sample identity must depend on the rows, not on `isDirty()`; `state.sampleRows = rowsKey(scenario)` is stored when a sample loads. QIF: strip whitespace from the date before matching and allow one digit after an apostrophe. Judges page: `_wrap_tables` labels each region from the heading before it, so two tables under one heading collide.
+
+No money math changes. No Python engine file changes. All new decisions are pure functions in `docs/rules.js` or `docs/bills.js` so they are unit tested in Node from pytest.
+
+
 ## Correctness properties
 
 1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.

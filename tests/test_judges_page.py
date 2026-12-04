@@ -141,6 +141,18 @@ def test_every_table_wrapper_has_an_accessible_name(html):
         assert name, f"div.tw has no accessible name (aria-label): {w}"
 
 
+def test_table_regions_have_unique_names(html):
+    """Requirement 6.51: every role=region aria-label on the judges page is unique, so axe-core's
+    landmark-unique rule raises no violation (two tables under one heading must not collide)."""
+    names = []
+    for w in _tw_attrs(html):
+        if (w.get("role") or "") == "region":
+            names.append((w.get("aria-label") or "").strip())
+    assert names, "expected the page to contain role=region table wrappers"
+    dups = {n for n in names if names.count(n) > 1}
+    assert not dups, f"duplicate region names on the judges page: {sorted(dups)} in {names}"
+
+
 def test_table_wrappers_have_a_visible_focus_ring(html):
     # A :focus-visible rule on .tw must exist so focus is never colour alone.
     assert re.search(r"\.tw:focus-visible\b", html), "no .tw:focus-visible rule"

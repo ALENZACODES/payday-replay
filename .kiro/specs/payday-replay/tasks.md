@@ -474,3 +474,31 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 113. Session 13 reviewer checks run
   - `python3 -m pytest -q` and `python3 scripts/smoke_test.py` pass; the sample numbers (on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00) and every Build 16 `?v=16` stamp in `docs/` are unchanged; everything from Sessions 11 and 12 still works. Append a Session 13 entry to `evidence/development-log.md`.
   - _Requirements: 6.43, 6.44, 6.45, 6.46, 6.47_
+
+- [x] 114. Controls row never clips or wraps
+  - Fix `docs/style.css` so criterion 6.48 holds; add `scripts/layout_check.py`; add the smoke assertions; add a static pytest that no rule for `.play .controls` declares `flex-wrap: nowrap` and at least one declares `flex-wrap: wrap`.
+  - _Requirements: 6.48, 6.49_
+- [x] 115. Layout hook and steering rule
+  - Add `.kiro/hooks/layout-regression.json` (PostFileSave on `docs/*.css`, `docs/*.html`, `docs/*.js`) running `bash scripts/layout-check.sh layout-agent-save`, which runs `scripts/layout_check.py` and appends the real output to `evidence/hook-runs.log`; add a "Controls row" rule to `.kiro/steering/visual-design.md`.
+  - _Requirements: 6.49_
+- [x] 116. Verdict headline stays in view for tall results
+  - `resultScrollTarget` in `docs/rules.js` with unit tests; `scrollResultIntoView()` uses it; smoke checks at the eight viewports of 6.50 for `?delay=2&replay=1`, `?delay=3&replay=1` and `?sample=bills-exceed-funds&replay=1`, and after pressing REPLAY at +3.
+  - _Requirements: 6.50_
+- [x] 117. Save slot is held after a deep link
+  - `slotWriteAllowed` in `docs/rules.js` with unit tests; `state.slotHeld`; unticked box, new notice, confirm on tick; smoke: after the deep link press +3, REPLAY and change the cushion, slot unchanged; tick then KEEP MY MONTH, slot unchanged and box unticked; tick then REPLACE IT, slot holds the linked month; plain reload after the KEEP path brings the saved month back.
+  - _Requirements: 10.15, 10.16_
+- [x] 118. Share link names the right sample
+  - `rowsKey` in `docs/rules.js` with unit tests; `shareLink()` uses it; smoke: `?sample=freelancer&replay=1` gives a link with `sample=freelancer` and `replay=1` and no rows sentence; after editing one amount the sentence appears.
+  - _Requirements: 10.17_
+- [x] 119. QIF dates as Quicken writes them, and no silent skips
+  - `qifScan` in `docs/bills.js`; date fix; status sentence; new fixture `tests/fixtures/quicken-padded.qif`; tests through the existing QIF harness in `tests/test_bills.py`.
+  - _Requirements: 7.24, 7.25_
+- [x] 120. Judges page regions have unique names
+  - Fix `_wrap_tables` in `scripts/make_judges_page.py`, regenerate `docs/judges.html`, test in `tests/test_judges_page.py`, axe with every rule enabled at 390x844 and 1366x768 saved to `evidence/judges-axe-session-14.txt`.
+  - _Requirements: 6.51_
+- [x] 121. KIRO.md matches the repository
+  - Apply the three exact replacements from the session prompt; add `tests/test_kiro_docs.py`.
+  - _Requirements: 6.52_
+- [x] 122. Session 14 reviewer checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py`, `python3 scripts/layout_check.py` and `python3 scripts/smoke_test.py` pass; sample numbers and every `?v=16` stamp unchanged; Sessions 11 to 13 still work. Append a Session 14 entry to `evidence/development-log.md`.
+  - _Requirements: 6.48, 6.49, 6.50, 6.51, 6.52, 7.24, 7.25, 10.15, 10.16, 10.17_

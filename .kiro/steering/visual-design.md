@@ -46,3 +46,9 @@ Rules:
 - Fonts: Press Start 2P for headings, VT323 for body, both under the SIL Open Font License.
 - Body text at least 20px VT323. Contrast at least 4.5 to 1.
 - Never rely on color alone: every timeline also has a label and a line pattern.
+
+## Controls row
+
+- No control label may wrap or leave its button.
+- A full-width button (COPY SHARE LINK) never shares a no-wrap row with the big buttons; the controls row wraps so the share button drops onto its own line under REWIND and REPLAY.
+- After any change to `docs/*.css` or `docs/index.html`, run `python3 scripts/layout_check.py`.

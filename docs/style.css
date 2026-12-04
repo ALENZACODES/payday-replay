@@ -146,7 +146,7 @@ tr.moved td.day input { color: var(--replay); }
 
 .controls { display: flex; gap: 14px; margin: 16px 0; }
 .result { background: var(--midnight); border: 3px dashed var(--steel); padding: 10px 16px; min-height: 120px; }
-.verdict { font-family: var(--px); font-size: 20px; margin: 6px 0; color: var(--gold); }
+.verdict { font-family: var(--px); font-size: 20px; margin: 6px 0; color: var(--gold); scroll-margin-top: 12px; }
 .verdict.clear { color: var(--replay); text-shadow: 3px 3px 0 #145a40; }
 .verdict.bad { color: var(--danger); }
 .message-row { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0; }
@@ -297,19 +297,22 @@ td input, td select { vertical-align: middle; }
 dialog.confirm { width: min(520px, calc(100vw - 24px)); }
 dialog.confirm form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 /* REPLAY stays on screen at every width while the timeline panel is in view, so it is in the first screen on a laptop too */
-.play .controls { position: sticky; bottom: 0; z-index: 6; margin: 12px -18px 0; padding: 10px 18px;
+.play .controls { position: sticky; bottom: 0; z-index: 6; margin: 12px -18px 0; padding: 10px 18px; flex-wrap: wrap;
   background: var(--panel); border-top: 4px solid var(--steel); box-shadow: 0 -6px 0 var(--shadow); }
+/* The two big buttons share the first row and never break their label; COPY SHARE LINK wraps below. */
+.play .controls .btn-big { flex: 1 1 0; white-space: nowrap; justify-content: center; }
 @media (max-width: 700px) {
   .steps { font-size: 20px; gap: 4px 12px; padding: 6px 8px; }
   .steps li b { width: 24px; height: 24px; font-size: 11px; }
-  .play .controls { flex-wrap: nowrap; gap: 10px; margin: 12px -12px 0; padding: 10px 12px; }
+  .play .controls { flex-wrap: wrap; gap: 10px; margin: 12px -12px 0; padding: 10px 12px; }
   .play .controls .btn-big { flex: 1 1 0; justify-content: center; padding: 12px 8px; }
 }
+@media (max-width: 360px) { .play .controls .btn-big { font-size: 12px; padding: 12px 6px; } }
 
 .linkbtn { background: none; border: 0; padding: 4px 2px; margin: 0 6px; color: var(--replay); font: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
 
 /* COPY SHARE LINK sits in the controls row and wraps onto its own line under the big buttons */
-.controls #btn-share { flex: 1 1 100%; justify-content: center; }
+.controls #btn-share { flex: 1 1 100%; justify-content: center; min-height: 40px; padding: 8px 12px; }
 .share-live { font-family: var(--vt); font-size: 20px; color: #CFD6EA; margin: 8px 0 0; min-height: 1.2em; }
 .share-field-wrap { display: block; font-family: var(--vt); font-size: 20px; color: #CFD6EA; margin: 8px 0 0; }
 .share-field-wrap input { width: 100%; margin-top: 4px; box-sizing: border-box; }
