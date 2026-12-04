@@ -282,3 +282,35 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 65. Smoke test for the cushion and stress row
   - `scripts/smoke_test.py` checks the stress row shows SAFE SAFE SAFE SHORT SHORT SHORT and max 2 days for the demo month, clicking +3 shows NO SAFE REPLAY with the explanation, and the $100 cushion at +2 shows extra cash needed $35.00. axe reports 0 violations.
   - _Requirements: 8.3, 9.4_
+
+- [x] 66. One build number for every asset (build 14)
+  - `docs/app.js` carries a single `BUILD` constant ("14") used for every fetch (the Python modules, `sample.json`, `scenarios.json`, `kiro-share.json`); `docs/index.html` stamps every local asset with `?v=14`, the footer reads "Build 14, Dec 4 2026". `tests/test_build_version.py` fails if any local asset in `index.html` or any fetch in `app.js` lacks `?v=14`, or if the footer build number differs.
+  - _Requirements: 6.19_
+
+- [x] 67. Sample download failure warning with RETRY
+  - WHEN `sample.json` fails to load, `app.js` shows a warning in the result area ("The sample month did not load. Check your connection and press RETRY.") with a RETRY button that re-fetches, instead of a silent blank month. The STARTER MONTH and the rest of the app stay usable. The smoke test routes `sample.json` to a 503 once, checks the warning, presses RETRY and sees the sample numbers.
+  - _Requirements: 6.20_
+
+- [x] 68. Ending balance clarity, on-time and late payday
+  - The ending score keeps the ON-TIME ENDING label and, when the ghost timeline is on screen, shows a second small line "Late payday ending $X" (baseline[1].ending). WHEN a delayed deposit lands past the last day the line says "(paycheck lands after day N, not counted)" from `outside_window_labels`. The browser only formats; numbers come from the engine. The smoke test asserts both the normal line and the past-horizon line (a paycheck on day 28 delayed 5 days).
+  - _Requirements: 6.21_
+
+- [x] 69. axe across interface states, failing loudly
+  - `scripts/smoke_test.py` runs axe-core on the boot screen, the sample selector dialog, the IMPORT BILLS dialog, an invalid register, replay success, replay failure with the NO SAFE REPLAY explanation visible, and the evidence dialog, printing one line per state "axe <state>: N violations". axe is loaded from the pinned CDN with one retry and the test FAILS (does not skip) if it cannot load.
+  - _Requirements: 6.22, 6.3_
+
+- [x] 70. Widths and zoom in the smoke test
+  - The smoke test loads the sample at widths 320, 360, 375, 390, 768, 1024 and 1366 (height 800, plus 844 for phones) and at 200% zoom (683x384 at device scale factor 2), asserting no horizontal page scroll, REPLAY and the stress row visible after scrolling into view, and no clipped text in the score cards. One line printed per width.
+  - _Requirements: 6.23, 6.12_
+
+- [x] 71. Evidence dialog Crew test count
+  - The HOW KIRO WAS USED dialog in `index.html` describes the Crew companion as "The Crew companion has 58 tests: 57 pass on their own and 1 more runs when the web repository sits next to it." No other number in the dialog changes.
+  - _Requirements: 6.24_
+
+- [x] 72. Shortfall explanation at the default $0 cushion
+  - `api.analyze` attaches `shortfall` on every NO SAFE REPLAY result, buffer 0 included, with every other key and value identical at buffer 0 (demo month +3: lowest -$30.00, first day 11, 1 day below zero, extra cash $30.00). `_shortfall` asserts the first day below the cushion instead of defaulting to day 1. `tests/test_buffer.py` and the buffer-0 snapshot say exactly that, the +3 numbers are checked with an independent calculation, and the smoke test shows the +3 explanation list at $0.
+  - _Requirements: 9.4, 9.6_
+
+- [x] 73. Session 8 production interface checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build14.txt` and `evidence/development-log.md` has a Session 8 entry.
+  - _Requirements: 6.19, 6.20, 6.21, 6.22, 6.23, 6.24, 9.6_

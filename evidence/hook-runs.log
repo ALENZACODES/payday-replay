@@ -290,3 +290,33 @@ exit codes: pytest=1 sample=0
 285 passed in 6.10s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=0 sample=0
+== 2026-12-04 03:41:52 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_buffer.py::test_buffer_zero_matches_snapshot - AssertionErr...
+1 failed, 284 passed in 5.80s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:42:04 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_buffer.py::test_buffer_zero_matches_snapshot - AssertionErr...
+1 failed, 284 passed in 5.59s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:42:53 EST  hook=financial-agent-save
+=========================== short test summary info ============================
+FAILED tests/test_buffer.py::test_demo_buffer_zero_plus3_has_shortfall - Stop...
+1 failed, 285 passed in 6.12s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 03:43:14 EST  hook=financial-agent-save
+........................................................................ [ 75%]
+......................................................................   [100%]
+286 passed in 6.07s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-04 03:46:45 EST  hook=financial-agent-save
+........................................................................ [ 99%]
+..                                                                       [100%]
+290 passed in 6.04s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0

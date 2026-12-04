@@ -183,7 +183,14 @@
   "start": 20000,
   "verdict": "NO SAFE REPLAY",
   "version": "1.0.0",
-  "worst_before": -102000
+  "worst_before": -102000,
+  "shortfall": {
+   "lowest": -100000,
+   "first_day": 1,
+   "days": 30,
+   "cash_needed": 100000,
+   "buffer": 0
+  }
  },
  "deposit-outside-window.json": {
   "baseline": [
@@ -1399,7 +1406,14 @@
   "start": 40000,
   "verdict": "NO SAFE REPLAY",
   "version": "1.0.0",
-  "worst_before": -42000
+  "worst_before": -42000,
+  "shortfall": {
+   "lowest": -30000,
+   "first_day": 8,
+   "days": 3,
+   "cash_needed": 30000,
+   "buffer": 0
+  }
  },
  "student.json": {
   "baseline": [

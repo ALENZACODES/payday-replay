@@ -1,4 +1,6 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
+// One build number stamps every fetch so a new deploy never serves a stale mix of files.
+const BUILD = "14";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py"];
 const SLOT_KEY = "payday-replay-slot";
@@ -6,9 +8,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=13";
-import { setupBills } from "./bills.js?v=13";
-import { replayShortNote, dailyRows } from "./rules.js?v=13";
+import { createAudio } from "./audio.js?v=14";
+import { setupBills } from "./bills.js?v=14";
+import { replayShortNote, dailyRows } from "./rules.js?v=14";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
@@ -93,7 +95,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=13`);
+  const r = await fetch(`py/${f}?v=${BUILD}`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -452,9 +454,25 @@ function renderResult() {
   setScore("s-ghost", ghost ? ghost.worst : null, state.mode === "replay");
   setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay");
 
-  // Item 8: ON-TIME ENDING label; starting balance shown in s-on span as day 0
+  // Item: ON-TIME ENDING label kept. baseline[1].ending is the late-payday ending.
   $("s-end").querySelector("b").textContent = money(on.ending);
   $("s-end").querySelector("b").className = "";
+  // Second small line under the ending: the ghost (late payday) ending when that timeline is on screen.
+  const endGhost = $("s-end-ghost");
+  const ghostOwLabels = ghost ? (ghost.outside_window_labels || []) : [];
+  if (ghost) {
+    if (ghostOwLabels.length > 0) {
+      // A delayed deposit fell past the horizon, so it is not in the ghost ending.
+      const word = ghostOwLabels.length === 1 ? "paycheck lands" : "paychecks land";
+      endGhost.textContent = `Late payday ending ${money(ghost.ending)} (${word} after day ${r.horizon}, not counted)`;
+    } else {
+      endGhost.textContent = `Late payday ending ${money(ghost.ending)}`;
+    }
+    endGhost.classList.remove("hidden");
+  } else {
+    endGhost.textContent = "";
+    endGhost.classList.add("hidden");
+  }
 
   // Item 8: update score labels — keep them short, put shortfall detail in proof/message
   $("s-on").querySelector("span").textContent = "ON-TIME LOW";
@@ -559,6 +577,8 @@ function clearResult() {
   markBalances();
   $("s-end").querySelector("b").textContent = "--";
   $("s-end").querySelector("b").className = "";
+  const endGhostClear = $("s-end-ghost");
+  if (endGhostClear) { endGhostClear.textContent = ""; endGhostClear.classList.add("hidden"); }
 }
 
 let wasNeg = null;
@@ -704,7 +724,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=13");
+      const r = await fetch(`kiro-share.json?v=${BUILD}`);
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
@@ -729,7 +749,7 @@ let scenarioMenu = [];
 // Fills the SAMPLE menu. If the file cannot be read the menu still offers the demo month.
 async function loadScenarioMenu() {
   try {
-    const r = await fetch("scenarios.json?v=13");
+    const r = await fetch(`scenarios.json?v=${BUILD}`);
     if (!r.ok) throw new Error();
     scenarioMenu = await r.json();
   } catch { scenarioMenu = []; return; }
@@ -742,19 +762,57 @@ async function loadScenarioMenu() {
     li.append(b, " ", span); list.append(li);
   }
 }
+async function fetchSample() {
+  // One build-stamped fetch of the demo month. Returns the parsed scenario or throws.
+  const r = await fetch(`sample.json?v=${BUILD}`);
+  if (!r.ok) throw new Error(`sample.json: ${r.status}`);
+  return r.json();
+}
+
+// Item: when the sample month cannot be downloaded, say so in the result area and offer RETRY.
+// The rest of the app keeps working: the register holds the STARTER MONTH and every control is live.
+function showSampleWarning() {
+  const result = $("result");
+  if ($("sample-warning")) return; // only one at a time
+  const box = document.createElement("div");
+  box.id = "sample-warning";
+  box.className = "sample-warning";
+  const p = document.createElement("p");
+  p.textContent = "The sample month did not load. Check your connection and press RETRY.";
+  const retry = document.createElement("button");
+  retry.id = "sample-retry";
+  retry.className = "btn btn-gold";
+  retry.type = "button";
+  retry.textContent = "RETRY";
+  retry.addEventListener("click", async () => {
+    retry.disabled = true;
+    try {
+      const data = await fetchSample();
+      sample = data;
+      box.remove();
+      load(data);
+    } catch {
+      retry.disabled = false;
+      p.textContent = "Still could not load the sample month. Check your connection and press RETRY.";
+    }
+  });
+  box.append(p, retry);
+  result.prepend(box);
+}
+
 async function main() {
   loadScenarioMenu();
-  // Item 10: parallel fetch with response.ok checks
   const pyPromise = loadPython().catch((err) => { throw new Error(`Python failed to load: ${err.message}`); });
-  let sampleData;
+  // Try the sample month while boot runs. A failure no longer swaps in a blank month
+  // silently; the app starts on the STARTER MONTH and the result area shows a RETRY warning.
+  let sampleData = null;
+  let sampleFailed = false;
   try {
-    const r = await fetch("sample.json");
-    if (!r.ok) throw new Error(`sample.json: ${r.status}`);
-    sampleData = await r.json();
+    sampleData = await fetchSample();
   } catch (e) {
-    sampleData = blank(); // fallback so the app still starts
+    sampleFailed = true;
   }
-  sample = sampleData;
+  sample = sampleData; // null until a successful load or RETRY
 
   try {
     await boot(pyPromise);
@@ -773,8 +831,9 @@ async function main() {
   // Unlock header/main/footer (item 9 — inert until PRESS START)
   document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
 
-  // Item 10: safe localStorage read
-  let first = sample;
+  // Item 10: safe localStorage read. The month the app opens on: the saved slot if it loads,
+  // otherwise the sample, otherwise (sample download failed) the STARTER MONTH.
+  let first = sample || blank();
   try {
     const saved = localStorage.getItem(SLOT_KEY);
     if (saved) {
@@ -795,6 +854,7 @@ async function main() {
     }
   } catch { /* localStorage blocked entirely — ignore */ }
   load(first);
+  if (sampleFailed) showSampleWarning();
 
   // Item 9: focus moves into app after start
   // Keyboard users land on the skip link. After a mouse or touch start, focus goes to the title so the
@@ -881,7 +941,11 @@ async function main() {
     if (!b) return;
     sampleDlg.close();
     const pick = b.dataset.sample === "demo" ? sample : (scenarioMenu.find((x) => x.id === b.dataset.sample) || {}).scenario;
-    if (!pick) return;
+    if (!pick) {
+      // The demo month never downloaded; point the user at the RETRY warning.
+      if (b.dataset.sample === "demo") showSampleWarning();
+      return;
+    }
     clearTimeout(editTimer);
     const what = b.dataset.sample === "demo" ? "the demo month" : `"${pick.name}"`;
     if (!(await confirmReplace(`Load ${what}? ` + REPLACE_MSG))) return;

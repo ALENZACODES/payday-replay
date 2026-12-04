@@ -93,6 +93,8 @@ tr.moved td.day input { color: var(--replay); }
 
 /* NO SAFE REPLAY cushion explanation: a short, informational list. */
 .shortfall { margin: 8px 0 2px; border-left: 3px solid var(--danger); padding-left: 10px; }
+.sample-warning { margin: 0 0 10px; border: 3px solid var(--danger); background: #4a1620; padding: 10px 12px; }
+.sample-warning p { font-size: 20px; color: var(--cream); margin: 0 0 8px; }
 .shortfall .sf-head { font-size: 20px; color: var(--cream); margin: 0 0 4px; }
 .shortfall .sf-list { margin: 0 0 6px; padding-left: 20px; font-size: 20px; color: var(--cream); }
 .shortfall .sf-list b { color: var(--gold); }
@@ -112,6 +114,8 @@ tr.moved td.day input { color: var(--replay); }
 .score.ghost { border-color: var(--ghost); } .score.ghost span { color: var(--ghost); }
 .score.replay { border-color: var(--replay); } .score.replay span { color: var(--replay); }
 .score b.neg { color: var(--danger); } .score b.pos { color: var(--replay); }
+/* Second line under the ending: the late-payday (ghost) ending. VT323 20px so it reads on a phone. */
+.score .s-end-ghost { display: block; margin-top: 6px; font-family: var(--vt); font-size: 20px; line-height: 1.15; color: var(--ghost); overflow-wrap: anywhere; }
 /* Raised from 0.45 — still visually muted but legible at 0.72 */
 .score.dim { opacity: 0.72; border-style: dashed; }
 

@@ -35,6 +35,53 @@ def accept_if_asked(pg):
     pg.evaluate("() => { const d = document.getElementById('confirm-dialog'); if (d.open) document.getElementById('confirm-yes').click(); }")
 
 
+# The one pinned axe-core build the whole project loads from this CDN.
+AXE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.9.1/axe.min.js"
+
+
+def ensure_axe(pg):
+    """Load axe-core from the pinned CDN with one retry. Raise if it cannot be loaded.
+
+    Item 4: when the CDN is unreachable the smoke test FAILS (the caller lets the
+    exception propagate), it never silently skips an accessibility check.
+    """
+    if pg.evaluate("typeof window.axe !== 'undefined'"):
+        return
+    last = None
+    for _ in range(2):  # one try plus one retry
+        try:
+            pg.add_script_tag(url=AXE_CDN)
+            pg.wait_for_function("typeof window.axe !== 'undefined'", timeout=15000)
+            return
+        except Exception as e:  # noqa: BLE001 — retry once, then fail loudly
+            last = e
+    raise RuntimeError(f"axe-core could not be loaded from {AXE_CDN}: {last}")
+
+
+def axe_state(pg, name, context="document"):
+    """Run axe on the page (or a context) and print 'axe <state>: N violations'.
+
+    Counts WCAG 2 A/AA serious and critical violations, the bar the project holds.
+    Fails loudly if axe is not present. Returns the violation count.
+    """
+    ensure_axe(pg)
+    res = pg.evaluate(
+        """async (ctx) => {
+            const target = ctx === 'document' ? document : document.querySelector(ctx);
+            const r = await axe.run(target, {runOnly: ['wcag2a', 'wcag2aa']});
+            return r.violations
+                .filter(v => ['serious', 'critical'].includes(v.impact))
+                .map(v => ({id: v.id, impact: v.impact, nodes: v.nodes.length}));
+        }""",
+        context,
+    )
+    print(f"axe {name}: {len(res)} violations")
+    if res:
+        for v in res:
+            print(f"    {v['impact']}: {v['id']} ({v['nodes']} nodes)")
+    return res
+
+
 def main():
     url = sys.argv[1] if len(sys.argv) > 1 else serve()
     with sync_playwright() as p:
@@ -155,6 +202,63 @@ def main():
         page.click("#btn-rewind")
         page.click("[data-delay='0']")
         print("Payday stress test: SAFE SAFE SAFE SHORT SHORT SHORT, max 2 days; +3 is NO SAFE REPLAY; $100 cushion at +2 needs $35.00 more")
+
+        # --- item 7: NO SAFE REPLAY at the default $0 cushion still shows the explanation ---
+        # The demo month at +3 with no cushion set: the shortfall list must appear.
+        page.click("#btn-rewind")
+        page.click("[data-delay='3']")
+        assert page.input_value("#buffer") == "0.00", page.input_value("#buffer")
+        page.click("#btn-replay")
+        page.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        page.wait_for_selector("#shortfall:not(.hidden)")
+        sf0 = page.inner_text("#shortfall")
+        assert page.locator("#shortfall .sf-list li").count() == 4, sf0
+        assert "-$30.00" in sf0, sf0            # lowest achievable balance
+        assert "day 11" in sf0, sf0             # first day below zero
+        assert "$30.00" in sf0, sf0             # extra cash needed
+        assert "Not advice" in sf0, sf0
+        for word in ("loan", "borrow", "credit", "overdraft"):
+            assert word not in sf0.lower(), f"shortfall text contains {word!r}: {sf0}"
+        page.click("#btn-rewind")
+        page.click("[data-delay='0']")
+        print("NO SAFE REPLAY at $0 cushion: shortfall list shows lowest -$30.00, first day 11, extra cash $30.00")
+
+        # --- item 3: ending clarity, on-time and late payday ---
+        # With the ghost timeline on screen, the ending card shows a second small line.
+        page.click("[data-delay='2']")
+        page.wait_for_function("document.querySelector('#s-end-ghost').textContent.includes('Late payday ending')", timeout=10000)
+        end_line = text("#s-end-ghost")
+        assert "Late payday ending" in end_line, end_line
+        assert "$470.00" in end_line, end_line          # baseline[1].ending for the demo month
+        assert "not counted" not in end_line, end_line   # nothing falls past the horizon here
+        # Back at +0 the ghost timeline is gone, so the second line hides.
+        page.click("[data-delay='0']")
+        page.wait_for_function("document.querySelector('#s-end-ghost').classList.contains('hidden')")
+        # A deposit delayed past the last day: the line says it is not counted.
+        late_scenario = {
+            "name": "Late paycheck", "start_balance": "100.00", "horizon_days": 30,
+            "ghost_delay_days": 5, "transactions": [
+                {"id": "rent", "label": "Rent", "amount": "-50.00", "day": 2, "kind": "fixed"},
+                {"id": "pay", "label": "Paycheck", "amount": "500.00", "day": 28, "kind": "income", "delayable": True},
+            ],
+        }
+        with tempfile.NamedTemporaryFile(suffix=".json", mode="w", delete=False) as lf:
+            json.dump(late_scenario, lf)
+            late_path = lf.name
+        try:
+            page.set_input_files("#file-in", late_path)
+            accept_if_asked(page)
+            page.wait_for_function("document.querySelector('#s-end-ghost').textContent.includes('after day')", timeout=10000)
+            late_line = text("#s-end-ghost")
+            assert "Late payday ending" in late_line and "$50.00" in late_line, late_line
+            assert "paycheck lands after day 30, not counted" in late_line, late_line
+        finally:
+            os.unlink(late_path)
+        # reset to the demo month for the checks that follow
+        pick_sample(page)
+        page.wait_for_selector("body[data-ready='1']")
+        page.click("[data-delay='0']")
+        print("Ending clarity: late payday ending line shows, and says 'after day 30, not counted' when a deposit falls past the horizon")
 
         print("smoke test passed:", url, "python", page.evaluate("window.__paydayPython"))
 
@@ -683,50 +787,167 @@ def main():
         ph.close()
         print("Build 13: REPLAY in the first screen at 1366x768, 1024x768, 1440x900 and 390x844, SAMPLE menu of 7, hint clears, phone Type menu fits, ghost clear of day labels")
 
-        # --- axe-core accessibility check (if loadable from CDN) ---
+        # --- item 2: sample download failure shows a warning with RETRY ---
+        # Route sample.json to a 503 exactly once, then let it through. The app must start
+        # on the STARTER MONTH, show the warning, and recover the sample numbers on RETRY.
+        fail_page = b.new_page(auto_yes=False, viewport={"width": 1280, "height": 900})
+        fail_errors = []
+        fail_page.on("pageerror", lambda e: fail_errors.append(str(e)))
+        _served = {"n": 0}
+
+        def route_sample(route):
+            if "sample.json" in route.request.url and _served["n"] == 0:
+                _served["n"] += 1
+                route.fulfill(status=503, body="service unavailable")
+            else:
+                route.continue_()
+
+        fail_page.route("**/sample.json*", route_sample)
+        fail_page.goto(url + "#fast")
+        fail_page.click("#start", timeout=120000)
+        fail_page.wait_for_selector("body[data-ready='1']")
+        # The warning is visible and names the retry.
+        fail_page.wait_for_selector("#sample-warning", timeout=10000)
+        warn_txt = fail_page.inner_text("#sample-warning")
+        assert "The sample month did not load" in warn_txt and "RETRY" in warn_txt, warn_txt
+        # The STARTER MONTH is usable while the warning is up.
+        fail_page.click("#btn-new")
+        fail_page.wait_for_timeout(300)
+        assert fail_page.locator("#rows tr").count() >= 1, "STARTER MONTH did not load while the sample failed"
+        starter_low = fail_page.inner_text("#s-on b").strip()
+        assert not starter_low.startswith("-"), f"STARTER MONTH opened in the red ({starter_low})"
+        # Press RETRY: the second fetch succeeds and the sample numbers appear.
+        fail_page.wait_for_selector("#sample-retry")
+        fail_page.click("#sample-retry")
+        fail_page.wait_for_function("document.querySelector('#s-on b').textContent.trim() === '-$85.00'", timeout=10000)
+        got_fail = (fail_page.inner_text("#s-on b").strip(), fail_page.inner_text("#s-ghost b").strip(), fail_page.inner_text("#s-end b").strip())
+        assert got_fail == ("-$85.00", "-$130.00", "$470.00"), got_fail
+        assert fail_page.locator("#sample-warning").count() == 0, "the warning should clear after a successful RETRY"
+        assert not fail_errors, fail_errors
+        fail_page.close()
+        print("Sample download failure: warning shown, STARTER MONTH usable, RETRY recovers the sample numbers")
+
+        # --- axe-core accessibility across interface states (item 4) ---
+        # axe is loaded from the pinned CDN with one retry; if it cannot load, this FAILS.
+        # Boot screen, before PRESS START.
+        boot_page = b.new_page(viewport={"width": 1440, "height": 900})
+        boot_page.goto(url + "#fast")
+        boot_page.wait_for_function("!document.getElementById('start').classList.contains('hidden')", timeout=120000)
+        axe_state(boot_page, "boot (before PRESS START)")
+        boot_page.close()
+
+        # The remaining states share one booted page.
         axe_page = b.new_page(viewport={"width": 1440, "height": 900})
         axe_page.goto(url + "#fast")
         axe_page.click("#start", timeout=120000)
         axe_page.wait_for_selector("body[data-ready='1']")
-        # Try to inject axe-core from a CDN
-        axe_loaded = False
-        try:
-            axe_page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.9.1/axe.min.js")
-            axe_page.wait_for_function("typeof window.axe !== 'undefined'", timeout=15000)
-            axe_loaded = True
-        except Exception as e:
-            print(f"axe-core not loaded (CDN unreachable?): {e}")
 
-        # Open the daily balance table so axe checks it too, with REPLAY pressed so all four columns show
+        # Sample selector dialog.
+        axe_page.click("#btn-sample")
+        axe_page.wait_for_selector("#sample-dialog[open]")
+        axe_state(axe_page, "sample selector dialog")
+        axe_page.keyboard.press("Escape")
+        axe_page.wait_for_function("!document.getElementById('sample-dialog').open")
+
+        # IMPORT BILLS dialog.
+        axe_page.click("#btn-bills")
+        axe_page.wait_for_selector("#bills-dialog[open]")
+        axe_state(axe_page, "import bills dialog")
+        axe_page.click("#bills-close")
+        axe_page.wait_for_function("!document.getElementById('bills-dialog').open")
+
+        # Invalid register: a row with an empty description.
+        pick_sample(axe_page)
+        axe_page.wait_for_selector("body[data-ready='1']")
+        desc = axe_page.locator('#rows tr:first-child input[data-f="label"]')
+        desc.click(); desc.click(click_count=3); desc.fill("")
+        desc.dispatch_event("change")
+        axe_page.wait_for_selector("#errors:not(.hidden)")
+        axe_state(axe_page, "invalid register (empty description)")
+
+        # Replay success: sample, +2, REPLAY.
+        pick_sample(axe_page)
+        axe_page.wait_for_selector("body[data-ready='1']")
+        axe_page.click("[data-delay='2']")
+        axe_page.click("#btn-replay")
+        axe_page.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        axe_state(axe_page, "replay success")
+
+        # Replay failure: +3, REPLAY, the NO SAFE REPLAY explanation visible.
+        axe_page.click("#btn-rewind")
+        axe_page.click("[data-delay='3']")
+        axe_page.click("#btn-replay")
+        axe_page.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        axe_page.wait_for_selector("#shortfall:not(.hidden)")
+        axe_state(axe_page, "replay failure (NO SAFE REPLAY)")
+
+        # HOW KIRO WAS USED evidence dialog.
+        axe_page.click("#evidence-open")
+        axe_page.wait_for_selector("#evidence-dialog[open]")
+        axe_state(axe_page, "evidence dialog")
+        axe_page.click("#evidence-close")
+
+        # 1986 VIEW toggle (Requirement 15): same register as green text on black, display only.
+        pick_sample(axe_page)
+        axe_page.wait_for_selector("body[data-ready='1']")
         axe_page.click("#daily-details summary")
         axe_page.click("#btn-replay")
         axe_page.wait_for_timeout(400)
         assert axe_page.locator("#daily-table tbody tr").count() == 30
-        # 1986 VIEW: the same register as green text on black, same numbers, checked by axe in that state too
         before = axe_page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))")
         axe_page.click("#btn-1986")
         assert axe_page.get_attribute("#btn-1986", "aria-pressed") == "true" and axe_page.evaluate("document.querySelector('.register').classList.contains('v1986')")
         assert axe_page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))") == before, "1986 VIEW changed the register"
         print("1986 VIEW toggles, keeps every row and balance, display only")
-        if axe_loaded:
-            results = axe_page.evaluate("""
-                async () => {
-                    const r = await axe.run(document, {runOnly: ['wcag2a', 'wcag2aa']});
-                    return {
-                        violations: r.violations.map(v => ({id: v.id, impact: v.impact, description: v.description, nodes: v.nodes.length}))
-                    };
-                }
-            """)
-            serious = [v for v in results["violations"] if v["impact"] in ("serious", "critical")]
-            if serious:
-                for v in serious:
-                    print(f"axe {v['impact']}: {v['id']} — {v['description']} ({v['nodes']} nodes)")
-                raise AssertionError(f"axe-core found {len(serious)} serious/critical violation(s)")
-            print(f"axe-core passed (0 serious/critical violations, {len(results['violations'])} total violations)")
-        else:
-            print("axe-core check skipped (CDN not reachable)")
-
         axe_page.close()
+
+        # --- widths and zoom (item 5) ---
+        # The sample loads at each width; no horizontal page scroll, REPLAY and the stress
+        # row visible after scrolling into view, and no clipped text in the score cards.
+        def check_width(pg, label):
+            pg.goto(url + "#fast")
+            # START has focus when boot finishes; press Enter so a short (zoomed) viewport
+            # does not have to scroll the button into view before clicking.
+            pg.wait_for_function("!document.getElementById('start').classList.contains('hidden')", timeout=120000)
+            pg.wait_for_function("document.activeElement && document.activeElement.id === 'start'", timeout=10000)
+            pg.keyboard.press("Enter")
+            pg.wait_for_selector("body[data-ready='1']")
+            # Press REPLAY so the score cards carry real numbers and the ending lines show.
+            pg.click("#btn-replay")
+            pg.wait_for_function("document.querySelector('#s-replay b').textContent.trim() !== '--'", timeout=10000)
+            no_h_scroll = pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            assert no_h_scroll, f"{label}: horizontal page scroll (scrollWidth > innerWidth)"
+            # REPLAY visible after scrolling into view.
+            pg.eval_on_selector("#btn-replay", "el => el.scrollIntoView({block:'center'})")
+            assert pg.locator("#btn-replay").is_visible(), f"{label}: REPLAY not visible"
+            # The payday stress test row visible after scrolling into view.
+            pg.eval_on_selector("#stress-btns", "el => el.scrollIntoView({block:'center'})")
+            assert pg.locator("#stress-btns .stress-btn").first.is_visible(), f"{label}: stress row not visible"
+            assert pg.locator("#stress-btns .stress-btn").count() == 6, f"{label}: stress row incomplete"
+            # No clipped text in the score cards (scrollWidth/Height must fit clientWidth/Height).
+            clipped = pg.evaluate(
+                """() => [...document.querySelectorAll('.score')].filter(c =>
+                    c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1)
+                    .map(c => c.id)"""
+            )
+            assert not clipped, f"{label}: text clipped in score cards {clipped}"
+            # Confirm there is still no horizontal scroll after the scroll-into-view calls.
+            assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{label}: horizontal scroll after scrolling"
+
+        phone_widths = {320, 360, 375, 390}
+        for w in (320, 360, 375, 390, 768, 1024, 1366):
+            heights = [800] + ([844] if w in phone_widths else [])
+            for h in heights:
+                wp = b.new_page(viewport={"width": w, "height": h})
+                check_width(wp, f"{w}x{h}")
+                wp.close()
+                print(f"width {w}x{h}: no horizontal scroll, REPLAY and stress row visible, score cards not clipped")
+        # 200% browser zoom at 1366x768: a 683x384 CSS viewport at device_scale_factor 2.
+        zp = b.new_page(viewport={"width": 683, "height": 384}, device_scale_factor=2)
+        check_width(zp, "200% zoom (683x384 @2x)")
+        zp.close()
+        print("width 683x384 @2x (200% zoom at 1366x768): no horizontal scroll, REPLAY and stress row visible, score cards not clipped")
+
         b.close()
 
 

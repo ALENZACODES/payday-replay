@@ -39,6 +39,54 @@ def test_buffer_zero_adds_no_shortfall_when_feasible(sample):
     assert "shortfall" not in out
 
 
+# ---------- the demo month at the default $0 cushion: NO SAFE REPLAY still explains itself ----------
+
+def test_demo_buffer_zero_plus3_has_shortfall(sample):
+    """Requirement 9.4: every NO SAFE REPLAY carries a shortfall, buffer 0 included.
+
+    The +3 demo month's numbers are checked below with an independent balance walk,
+    not against the engine's own shortfall output.
+    """
+    out = api.analyze({**sample, "ghost_delay_days": 3})
+    assert out["verdict"] == "NO SAFE REPLAY"
+    assert "buffer" not in out, "a $0 cushion stays off the result so saves are byte-identical"
+    sf = out["shortfall"]
+    assert set(sf) == {"lowest", "first_day", "days", "cash_needed", "buffer"}
+
+    # Independent calculation of the closest option's worst timeline.
+    # The closest replay at +3 moves both flexible purchases to their alt days
+    # (Headphones -95 day 3->11, Equipment -100 day 5->12). The paycheck of +600
+    # lands 3 days late, on day 11. Walk the ghost (late-paycheck) timeline by day,
+    # outflows before inflows on the same day, starting from $540.00.
+    start = 54000
+    by_day = {
+        2: [-35000],            # Rent share
+        4: [-5000],             # Groceries
+        7: [-3000],             # Transit pass
+        9: [-4500],             # Groceries (food2)
+        11: [-9500, 60000],     # Headphones moved here; paycheck 3 days late (out before in)
+        12: [-10000],           # Equipment moved here
+    }
+    bal = start
+    lows = []
+    for day in range(1, out["horizon"] + 1):
+        day_low = bal
+        for amt in by_day.get(day, []):
+            bal += amt
+            day_low = min(day_low, bal)   # intra-day low: outflows post before the deposit
+        lows.append(day_low)
+    buffer = 0
+    expected_lowest = min(lows)
+    days_below = sum(1 for lo in lows if lo < buffer)
+    first_below = next(i for i, lo in enumerate(lows, start=1) if lo < buffer)
+    assert expected_lowest == -3000, lows
+    assert sf["lowest"] == -3000
+    assert sf["first_day"] == first_below == 11
+    assert sf["days"] == days_below == 1
+    assert sf["cash_needed"] == 3000           # 0 - (-3000)
+    assert sf["buffer"] == 0
+
+
 # ---------- the demo month with a cushion ----------
 
 def test_demo_buffer_50_is_replay_clear(sample):

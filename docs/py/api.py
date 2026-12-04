@@ -40,8 +40,9 @@ def analyze(data: dict) -> dict:
                    f"{'lift' if n != 1 else 'lifts'} the worst balance from {fmt(worst_before)} to {fmt(rep.worst)}.")
     else:
         verdict = "NO SAFE REPLAY"
-        if buffer > 0:
-            shortfall = _shortfall(rep, buffer)
+        # Requirement 9.4: every NO SAFE REPLAY carries a shortfall explanation,
+        # including the default buffer of 0 (the bar is then "at or above zero").
+        shortfall = _shortfall(rep, buffer)
         line = f"at or above {fmt(buffer)}" if buffer > 0 else "at or above zero"
         message = (f"No authorized schedule keeps every timeline {line}. "
                    f"The closest option reaches {fmt(rep.worst)}.")
@@ -92,9 +93,12 @@ def _shortfall(rep, buffer: int) -> dict:
                 if first_day is None or i < first_day:
                     first_day = i
         worst_days = max(worst_days, below_here)
+    # When no replay is safe, the closest option is below the cushion on some day,
+    # so first_day is always set here.
+    assert first_day is not None, "no day below the cushion in a NO SAFE REPLAY result"
     return {
         "lowest": lowest,
-        "first_day": first_day or 1,
+        "first_day": first_day,
         "days": worst_days,
         "cash_needed": max(0, buffer - lowest),
         "buffer": buffer,
