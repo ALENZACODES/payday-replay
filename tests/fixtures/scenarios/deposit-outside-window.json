@@ -1,0 +1,56 @@
+{
+ "about": "A three day delay pushes the day 13 paycheck past day 14. The ghost timeline leaves it out and names it, instead of quietly counting money that has not arrived.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Paycheck pushed past the last day",
+  "start_balance": "500.00",
+  "horizon_days": 14,
+  "ghost_delay_days": 3,
+  "transactions": [
+   {
+    "id": "food",
+    "label": "Groceries",
+    "amount": "-150.00",
+    "day": 4,
+    "kind": "fixed"
+   },
+   {
+    "id": "phone",
+    "label": "Phone",
+    "amount": "-80.00",
+    "day": 10,
+    "kind": "fixed"
+   },
+   {
+    "id": "concert",
+    "label": "Concert",
+    "amount": "-200.00",
+    "day": 12,
+    "kind": "flexible",
+    "alt_day": 14
+   },
+   {
+    "id": "pay",
+    "label": "Paycheck",
+    "amount": "900.00",
+    "day": 13,
+    "kind": "income"
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": 7000,
+  "on_worst_day": 12,
+  "on_ending": 97000,
+  "ghost_worst": 7000,
+  "ghost_ending": 7000,
+  "verdict": "CLEAR",
+  "replay_worst": 7000,
+  "moves": [],
+  "schedules_checked": 2,
+  "feasible_count": 2,
+  "outside_window": [
+   "Paycheck"
+  ]
+ }
+}

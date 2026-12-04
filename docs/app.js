@@ -6,8 +6,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=10";
-import { setupBills } from "./bills.js?v=10";
+import { createAudio } from "./audio.js?v=11";
+import { setupBills } from "./bills.js?v=11";
+import { replayShortNote, dailyRows } from "./rules.js?v=11";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
@@ -92,7 +93,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=10`);
+  const r = await fetch(`py/${f}?v=11`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -166,10 +167,12 @@ function rowHtml(t, i) {
     <td class="amt" data-th="AMOUNT"><input aria-label="Amount for ${lbl}" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
     <td class="bal" data-th="BALANCE"><output class="balance" aria-label="Balance after ${lbl}"></output></td>
     <td class="kind" data-th="TYPE"><select aria-label="Type for ${lbl}" data-f="kind">${kinds}</select></td>
-    <td class="alt" data-th="MOVE TO"><input aria-label="Alternative day for ${lbl}" data-f="alt_day" type="number" min="1"
+    <td class="alt" data-th="${t.kind === "income" ? "CAN BE LATE" : "MOVE TO"}">${t.kind === "income"
+      ? `<label class="late"><input type="checkbox" data-f="delayable" aria-label="Ghost Mode can delay ${lbl}" ${t.delayable === false ? "" : "checked"}><span aria-hidden="true">late?</span></label>`
+      : `<input aria-label="Alternative day for ${lbl}" data-f="alt_day" type="number" min="1"
       value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}"
       placeholder="${t.kind === "flexible" ? "day?" : ""}"
-      ${t.kind === "flexible" ? "" : "disabled"}></td>
+      ${t.kind === "flexible" ? "" : "disabled"}>`}</td>
     <td class="rm"><button class="del" type="button" aria-label="Remove ${lbl}" data-del="${i}">X</button></td></tr>`;
 }
 
@@ -297,7 +300,8 @@ function onEdit(e) {
   const f = el.dataset.f;
   const done = e.type === "change"; // leaving the field — safe to show errors and tidy value
 
-  let val = f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
+  let val = f === "delayable" ? el.checked
+    : f === "day" || f === "alt_day" ? (el.value === "" ? null : Number(el.value)) : el.value;
 
   // Item 2: Type decides sign — enforce on amount field
   if (f === "amount") {
@@ -405,6 +409,16 @@ function renderChart() {
   $("chart").setAttribute("aria-label", lines.filter((l) => !l.dim).map((l) => `${l.label}: worst ${money(l.tl.worst)} on day ${l.tl.worst_day}`).join(". "));
   $("legend").innerHTML = lines.map((l) => `<span style="opacity:${l.dim ? 0.5 : 1}"><i style="border-color:${l.color};border-top-style:${l.dash ? "dashed" : "solid"}"></i>${l.label}</span>`).join("");
 }
+// Daily balance table (text alternative to the chart). Values come from the Python timelines.
+function renderDaily() {
+  const table = $("daily-table");
+  if (!table) return;
+  const { columns, rows } = state.result && state.valid !== false ? dailyRows(state.result, state.mode === "replay") : { columns: [], rows: [] };
+  table.tHead.innerHTML = columns.length
+    ? `<tr><th scope="col">Day</th>${columns.map((c) => `<th scope="col">${esc(c.label)}</th>`).join("")}</tr>` : "";
+  table.tBodies[0].innerHTML = rows.map((r) =>
+    `<tr><th scope="row">Day ${dd(r.day)}</th>${r.cells.map((c) => `<td class="${c < 0 ? "neg" : ""}">${money(c)}</td>`).join("")}</tr>`).join("");
+}
 function niceStep(raw) {
   const p = Math.pow(10, Math.floor(Math.log10(raw)));
   return [1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= raw);
@@ -417,12 +431,6 @@ function setScore(id, cents, dim = false) {
   if (cents === null) { b.textContent = "--"; b.className = ""; return; }
   b.textContent = money(cents);
   b.className = cents < 0 ? "neg" : "pos";
-}
-
-// Item 8: shortfall days count — used in proof line
-function shortfallNote(tl) {
-  if (!tl || !tl.shortfall_days) return "";
-  return ` with ${tl.shortfall_days} day${tl.shortfall_days !== 1 ? "s" : ""} below zero`;
 }
 
 function renderResult() {
@@ -476,9 +484,8 @@ function renderResult() {
 
   // Item 8: feasible_count and shortfall days in proof line
   const sameEnd = rep.timelines[0].ending === on.ending;
-  const repShortDays = rep.timelines.reduce((s, tl) => s + (tl.shortfall_days || 0), 0);
   const feasNote = rep.feasible_count !== undefined ? ` ${rep.feasible_count} feasible.` : "";
-  const shortNote = repShortDays > 0 ? ` Replay has ${repShortDays} day${repShortDays !== 1 ? "s" : ""} below zero.` : "";
+  const shortNote = replayShortNote(rep.timelines);
   proof.textContent =
     `${rep.schedules_checked.toLocaleString("en-CA")} permitted schedule${rep.schedules_checked === 1 ? "" : "s"} checked.${feasNote} ` +
     `${rep.changes} authorized change${rep.changes === 1 ? "" : "s"}.` +
@@ -502,6 +509,7 @@ function clearResult() {
   const note = document.createElement("p"); note.className = "chart-empty"; note.textContent = why;
   $("chart").appendChild(note);
   $("legend").innerHTML = "";
+  renderDaily();
   setScore("s-on", null); setScore("s-ghost", null); setScore("s-replay", null);
   markBalances();
   $("s-end").querySelector("b").textContent = "--";
@@ -514,7 +522,7 @@ function refresh(quiet = false) {
     clearResult();
     return false;
   }
-  renderChart(); renderResult(); ensureOrder(); markMoves(); markBalances(); saveSlot();
+  renderChart(); renderDaily(); renderResult(); ensureOrder(); markMoves(); markBalances(); saveSlot();
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();
@@ -614,7 +622,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=10");
+      const r = await fetch("kiro-share.json?v=11");
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +

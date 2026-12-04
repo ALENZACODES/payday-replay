@@ -3,7 +3,8 @@
 // The file is never uploaded. The PDF and picture readers are code fetched on demand from a CDN.
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-const MAX_TEXT = 2 * 1024 * 1024, MAX_BINARY = 15 * 1024 * 1024, MAX_PAGES = 30;
+import { pdfPageProblem } from "./rules.js?v=11";
+const MAX_TEXT = 2 * 1024 * 1024, MAX_BINARY = 15 * 1024 * 1024;
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "bmp"];
 const TEXT_EXT = ["csv", "tsv", "txt"];
 
@@ -23,8 +24,11 @@ async function pdfText(file) {
   const pdfjs = await import(PDFJS + "pdf.min.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  // A long PDF is refused with a clear message instead of being read in part (rules.js).
+  const tooLong = pdfPageProblem(doc.numPages);
+  if (tooLong) { const err = new Error(tooLong); err.userMessage = tooLong; throw err; }
   const lines = [];
-  for (let p = 1; p <= Math.min(doc.numPages, MAX_PAGES); p++) {
+  for (let p = 1; p <= doc.numPages; p++) {
     const content = await (await doc.getPage(p)).getTextContent();
     const rows = [];
     for (const it of content.items) {
@@ -111,7 +115,8 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     } catch (e) {
       if (mine !== ticket) return;
       busy(false);
-      say(kind === "pdf" ? "That PDF could not be read. It may be protected or damaged." : (e && e.message) || "That file could not be read.", true);
+      say(e && e.userMessage ? e.userMessage
+        : kind === "pdf" ? "That PDF could not be read. It may be protected or damaged." : (e && e.message) || "That file could not be read.", true);
       sfx.bad(); return;
     }
     if (mine !== ticket) return;      // a newer read started while this one was working
@@ -159,8 +164,8 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     busy(true);
     try {
       const [csv, base] = await Promise.all([
-        fetch("sample-statement.csv?v=10").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
-        fetch("sample-month.json?v=10").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch("sample-statement.csv?v=11").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=11").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       ]);
       if (mine !== ticket) return;
       busy(false);

@@ -1,0 +1,101 @@
+{
+ "seed": 20261204,
+ "statements_per_layout": 20,
+ "layouts": {
+  "csv-debit-credit-iso": {
+   "statements": 20,
+   "labeled": 84,
+   "detected": 84,
+   "correct": 84,
+   "amount_is_a_real_charge": 84,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 0,
+   "duplicate_postings": 6,
+   "name_matches": 84,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "csv-signed-mdy": {
+   "statements": 20,
+   "labeled": 75,
+   "detected": 75,
+   "correct": 75,
+   "amount_is_a_real_charge": 75,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 0,
+   "duplicate_postings": 4,
+   "name_matches": 75,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "csv-positive-out-dmy-eu": {
+   "statements": 20,
+   "labeled": 82,
+   "detected": 82,
+   "correct": 82,
+   "amount_is_a_real_charge": 82,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 0,
+   "duplicate_postings": 2,
+   "name_matches": 82,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "pdf-text-lines": {
+   "statements": 20,
+   "labeled": 75,
+   "detected": 75,
+   "correct": 75,
+   "amount_is_a_real_charge": 75,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 0,
+   "duplicate_postings": 8,
+   "name_matches": 75,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "pdf-text-eu-decimal-comma": {
+   "statements": 20,
+   "labeled": 81,
+   "detected": 82,
+   "correct": 81,
+   "amount_is_a_real_charge": 81,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 0,
+   "duplicate_postings": 4,
+   "name_matches": 81,
+   "precision": 0.988,
+   "recall": 1.0
+  },
+  "ocr-like-noisy-text": {
+   "statements": 20,
+   "labeled": 90,
+   "detected": 92,
+   "correct": 90,
+   "amount_is_a_real_charge": 90,
+   "asked_for_date_format": 0,
+   "failed": 0,
+   "rows_refused": 7,
+   "duplicate_postings": 5,
+   "name_matches": 90,
+   "precision": 0.978,
+   "recall": 1.0
+  }
+ },
+ "overall": {
+  "statements": 120,
+  "labeled": 487,
+  "detected": 490,
+  "correct": 487,
+  "asked_for_date_format": 0,
+  "failed": 0,
+  "rows_refused": 7,
+  "precision": 0.994,
+  "recall": 1.0
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "about": "The invoice is five days late but the platform payout is not delayable. Two schedules are safe; Replay picks the one with fewer changes, which lands exactly on $0.00.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Freelancer, client invoice paid late",
+  "start_balance": "1600.00",
+  "horizon_days": 31,
+  "ghost_delay_days": 5,
+  "transactions": [
+   {
+    "id": "rent",
+    "label": "Rent",
+    "amount": "-1400.00",
+    "day": 1,
+    "kind": "fixed"
+   },
+   {
+    "id": "inv",
+    "label": "Client invoice",
+    "amount": "1500.00",
+    "day": 10,
+    "kind": "income"
+   },
+   {
+    "id": "ins",
+    "label": "Insurance",
+    "amount": "-300.00",
+    "day": 11,
+    "kind": "flexible",
+    "alt_day": 20
+   },
+   {
+    "id": "soft",
+    "label": "Software renewal",
+    "amount": "-200.00",
+    "day": 12,
+    "kind": "flexible",
+    "alt_day": 29
+   },
+   {
+    "id": "payout",
+    "label": "Platform payout",
+    "amount": "900.00",
+    "day": 28,
+    "kind": "income",
+    "delayable": false
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": 20000,
+  "on_worst_day": 1,
+  "on_ending": 210000,
+  "ghost_worst": -30000,
+  "ghost_worst_day": 12,
+  "verdict": "REPLAY CLEAR",
+  "replay_worst": 0,
+  "moves": [
+   [
+    "ins",
+    11,
+    20
+   ]
+  ],
+  "schedules_checked": 4,
+  "feasible_count": 2,
+  "outside_window": []
+ }
+}

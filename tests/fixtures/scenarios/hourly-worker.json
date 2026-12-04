@@ -1,0 +1,109 @@
+{
+ "about": "Four weekly paychecks, every one a day late in Ghost Mode. Buying the ticket on day 22 instead of day 14 is enough.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Hourly worker, weekly pay",
+  "start_balance": "200.00",
+  "horizon_days": 28,
+  "ghost_delay_days": 1,
+  "transactions": [
+   {
+    "id": "phone",
+    "label": "Phone",
+    "amount": "-60.00",
+    "day": 3,
+    "kind": "fixed"
+   },
+   {
+    "id": "pay1",
+    "label": "Weekly pay",
+    "amount": "320.00",
+    "day": 5,
+    "kind": "income"
+   },
+   {
+    "id": "pay2",
+    "label": "Weekly pay",
+    "amount": "320.00",
+    "day": 12,
+    "kind": "income"
+   },
+   {
+    "id": "pay3",
+    "label": "Weekly pay",
+    "amount": "320.00",
+    "day": 19,
+    "kind": "income"
+   },
+   {
+    "id": "pay4",
+    "label": "Weekly pay",
+    "amount": "320.00",
+    "day": 26,
+    "kind": "income"
+   },
+   {
+    "id": "g1",
+    "label": "Groceries",
+    "amount": "-90.00",
+    "day": 6,
+    "kind": "fixed"
+   },
+   {
+    "id": "g2",
+    "label": "Groceries",
+    "amount": "-90.00",
+    "day": 13,
+    "kind": "fixed"
+   },
+   {
+    "id": "g3",
+    "label": "Groceries",
+    "amount": "-90.00",
+    "day": 20,
+    "kind": "fixed"
+   },
+   {
+    "id": "g4",
+    "label": "Groceries",
+    "amount": "-90.00",
+    "day": 27,
+    "kind": "fixed"
+   },
+   {
+    "id": "ticket",
+    "label": "Concert ticket",
+    "amount": "-150.00",
+    "day": 14,
+    "kind": "flexible",
+    "alt_day": 22
+   },
+   {
+    "id": "rent",
+    "label": "Rent",
+    "amount": "-500.00",
+    "day": 15,
+    "kind": "fixed"
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": -5000,
+  "on_worst_day": 15,
+  "on_ending": 41000,
+  "ghost_worst": -14000,
+  "ghost_worst_day": 20,
+  "verdict": "REPLAY CLEAR",
+  "replay_worst": 1000,
+  "moves": [
+   [
+    "ticket",
+    14,
+    22
+   ]
+  ],
+  "schedules_checked": 2,
+  "feasible_count": 1,
+  "outside_window": []
+ }
+}

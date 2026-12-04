@@ -1,0 +1,83 @@
+{
+ "about": "Both jobs pay three days late; the benefit does not move. Moving the gift helps (-$420 to -$300) but nothing allowed keeps the month above zero, and the app says so.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Two jobs and a benefit",
+  "start_balance": "400.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 3,
+  "transactions": [
+   {
+    "id": "rent",
+    "label": "Rent",
+    "amount": "-300.00",
+    "day": 1,
+    "kind": "fixed"
+   },
+   {
+    "id": "jobA",
+    "label": "Job A pay",
+    "amount": "700.00",
+    "day": 7,
+    "kind": "income"
+   },
+   {
+    "id": "util",
+    "label": "Utilities",
+    "amount": "-150.00",
+    "day": 8,
+    "kind": "fixed"
+   },
+   {
+    "id": "car",
+    "label": "Car payment",
+    "amount": "-250.00",
+    "day": 9,
+    "kind": "fixed"
+   },
+   {
+    "id": "jobB",
+    "label": "Job B pay",
+    "amount": "450.00",
+    "day": 9,
+    "kind": "income"
+   },
+   {
+    "id": "gift",
+    "label": "Birthday gift",
+    "amount": "-120.00",
+    "day": 10,
+    "kind": "flexible",
+    "alt_day": 21
+   },
+   {
+    "id": "benefit",
+    "label": "Monthly benefit",
+    "amount": "200.00",
+    "day": 20,
+    "kind": "income",
+    "delayable": false
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": 10000,
+  "on_worst_day": 1,
+  "on_ending": 93000,
+  "ghost_worst": -42000,
+  "ghost_worst_day": 10,
+  "ghost_ending": 93000,
+  "verdict": "NO SAFE REPLAY",
+  "replay_worst": -30000,
+  "moves": [
+   [
+    "gift",
+    10,
+    21
+   ]
+  ],
+  "schedules_checked": 2,
+  "feasible_count": 0,
+  "outside_window": []
+ }
+}

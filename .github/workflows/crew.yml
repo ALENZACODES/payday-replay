@@ -1,0 +1,38 @@
+name: Crew companion
+
+# Checks the separate Kiro Crew app (ALENZACODES/payday-replay-crew) against this repository's engine:
+# its tests, and its verification bundle, which also confirms the engine files are byte for byte the same.
+# It does not test a Crew chat.
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/py/**", ".github/workflows/crew.yml"]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crew:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: payday-replay
+      - uses: actions/checkout@v4
+        with:
+          repository: ALENZACODES/payday-replay-crew
+          path: payday-replay-crew
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest==8.3.4
+      - name: Crew tests
+        working-directory: payday-replay-crew
+        run: python -m pytest -q
+      - name: Crew verification bundle and engine match
+        working-directory: payday-replay-crew
+        run: python scripts/verify_bundle.py

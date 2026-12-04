@@ -1,0 +1,103 @@
+{
+ "url_tested": "local copy of docs/ (http://127.0.0.1)",
+ "imports": [
+  {
+   "file": "bank-sample.csv",
+   "file_bytes": 1628,
+   "bills_found": 5,
+   "requests": [],
+   "requests_with_body": 0,
+   "non_get": 0,
+   "file_kept_on_device": true
+  },
+  {
+   "file": "statement.pdf",
+   "file_bytes": 1129,
+   "bills_found": 4,
+   "requests": [
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs",
+     "type": "script",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "(data/blob)",
+     "path": "http://127.0.0.1:33809/df22f5f1-d965-4d03-9108-a8139f61e4b4",
+     "type": "script",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs",
+     "type": "script",
+     "body_bytes": 0
+    }
+   ],
+   "requests_with_body": 0,
+   "non_get": 0,
+   "file_kept_on_device": true
+  },
+  {
+   "file": "statement.png",
+   "file_bytes": 65490,
+   "bills_found": 4,
+   "requests": [
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+     "type": "script",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "(data/blob)",
+     "path": "http://127.0.0.1:33809/484476e7-bb2c-45db-960f-ce6f762b5aaa",
+     "type": "script",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/tesseract.js@v5.1.1/dist/worker.min.js",
+     "type": "other",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js",
+     "type": "other",
+     "body_bytes": 0
+    },
+    {
+     "method": "GET",
+     "host": "cdn.jsdelivr.net",
+     "path": "/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz",
+     "type": "fetch",
+     "body_bytes": 0
+    }
+   ],
+   "requests_with_body": 0,
+   "non_get": 0,
+   "file_kept_on_device": true
+  }
+ ],
+ "boot_requests": {
+  "count": 23,
+  "hosts": [
+   "127.0.0.1:33809",
+   "cdn.jsdelivr.net"
+  ],
+  "with_body": 0
+ },
+ "long_pdf": {
+  "31_pages": "This PDF has 31 pages. IMPORT BILLS reads statements of up to 30 pages, and it will not read only part of a file. Save the pages for one or two months as a separate PDF, or export a CSV from your bank, and try again.",
+  "30_pages": "No recurring bills were found."
+ },
+ "summary": "No request made while a file was being read carried a body, and every one was a GET. The PDF and picture readers are code fetched from cdn.jsdelivr.net the first time they are needed; the statement itself is never sent."
+}

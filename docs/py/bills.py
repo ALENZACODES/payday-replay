@@ -189,6 +189,39 @@ def ident_key(desc: str) -> str:
     return " ".join(w for w in s.split() if len(w) > 1 or w.isdigit())[:60]
 
 
+_OCR_FOLD = str.maketrans({"0": "O", "1": "I", "5": "S", "8": "B", "|": "I", "L": "I"})
+
+
+def ocr_fold(desc: str) -> str:
+    """A payee name with the usual photo-reading mix-ups folded away (0/O, 1/l/I, 5/S, 8/B) and
+    spaces dropped, so "N0RTHLIGHT HYDRO" and "NORTHLIGHT HYDRO" compare equal. Only used to join
+    two name groups that never share a month, never to split or rename anything."""
+    s = re.sub(r"[#*]\s?\d+", " ", desc.upper())
+    s = re.sub(r"\b(POS|PURCHASE|PAYMENT|PREAUTHORIZED|PRE-AUTH|DEBIT|ONLINE|BILL PAYMENT|E-TRANSFER|INTERAC|VISA|DEBIT CARD)\b", " ", s)
+    return re.sub(r"[^A-Z]", "", s.translate(_OCR_FOLD))
+
+
+def _join_ocr_variants(groups: dict) -> dict:
+    """Join name groups that are the same payee read slightly differently (see ocr_fold).
+    Two groups are joined only when their folded names match exactly and they have no month in
+    common, so two real bills that both post every month are never merged."""
+    keys = sorted(groups, key=lambda k: (-len(groups[k]), k))
+    out: dict[str, list] = {}
+    folded: dict[str, str] = {}
+    for k in keys:
+        f = ocr_fold(groups[k][0]["desc"])
+        target = folded.get(f) if len(f) >= 6 else None
+        if target is not None:
+            months_a = {(r.get("year"), r["month"]) for r in out[target]}
+            months_b = {(r.get("year"), r["month"]) for r in groups[k]}
+            if not months_a & months_b:
+                out[target].extend(groups[k])
+                continue
+        out[k] = list(groups[k])
+        folded.setdefault(f, k)
+    return out
+
+
 def _nice_name(desc: str) -> str:
     key = payee_key(desc) or desc.strip().upper()
     return key.title()[:40] or "Bill"
@@ -499,6 +532,7 @@ def detect_recurring(rows):
         if not key:
             continue
         groups.setdefault(key, []).append(r)
+    groups = _join_ocr_variants(groups)
     work: list[tuple[str, list, bool]] = []     # (name key, rows, shares the month with another charge)
     for key, rs in groups.items():
         if max(_per_month(rs).values()) >= 2:

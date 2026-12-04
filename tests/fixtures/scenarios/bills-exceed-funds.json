@@ -1,0 +1,53 @@
+{
+ "about": "Rent alone is bigger than the starting balance. Replay shows the closest option (move Streaming to day 16, worst -$1,000.00) and still says NO SAFE REPLAY, because no allowed schedule fixes a month like this.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Fixed bills bigger than the money",
+  "start_balance": "200.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 0,
+  "transactions": [
+   {
+    "id": "rent",
+    "label": "Rent",
+    "amount": "-1200.00",
+    "day": 1,
+    "kind": "fixed"
+   },
+   {
+    "id": "stream",
+    "label": "Streaming",
+    "amount": "-20.00",
+    "day": 5,
+    "kind": "flexible",
+    "alt_day": 16
+   },
+   {
+    "id": "pay",
+    "label": "Paycheck",
+    "amount": "1000.00",
+    "day": 15,
+    "kind": "income"
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": -102000,
+  "on_worst_day": 5,
+  "on_shortfall_days": 30,
+  "on_ending": -2000,
+  "ghost_worst": null,
+  "verdict": "NO SAFE REPLAY",
+  "replay_worst": -100000,
+  "moves": [
+   [
+    "stream",
+    5,
+    16
+   ]
+  ],
+  "schedules_checked": 2,
+  "feasible_count": 0,
+  "outside_window": []
+ }
+}

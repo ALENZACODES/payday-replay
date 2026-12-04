@@ -1,0 +1,78 @@
+"""Takes the current screenshots in media/screens from the real app (local docs/ or a URL).
+
+Usage: python scripts/make_screenshots.py [URL]
+Every picture is taken by a browser driving the app, so they always match the code in this commit.
+"""
+import functools
+import http.server
+import os
+import pathlib
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "media" / "screens"
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve():
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT / "docs")))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{httpd.server_port}/"
+
+
+def start(pg, url, fast=True):
+    pg.goto(url + ("#fast" if fast else ""))
+    pg.click("#start", timeout=180000)
+    pg.wait_for_selector("body[data-ready='1']", timeout=180000)
+    pg.wait_for_timeout(400)
+
+
+def main():
+    url = sys.argv[1] if len(sys.argv) > 1 else serve()
+    OUT.mkdir(parents=True, exist_ok=True)
+    shots = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
+        pg = b.new_page(viewport={"width": 1440, "height": 900})
+        pg.goto(url)
+        pg.wait_for_timeout(2500)
+        pg.screenshot(path=OUT / "1-boot.png"); shots.append("1-boot.png")
+        start(pg, url)
+        pg.screenshot(path=OUT / "2-original-balance.png"); shots.append("2-original-balance.png")
+        pg.click("#steps-x")
+        pg.click("#btn-replay"); pg.wait_for_timeout(600)
+        assert pg.inner_text("#s-replay b").strip() == "$65.00"
+        pg.screenshot(path=OUT / "3-replay.png"); shots.append("3-replay.png")
+        pg.click("#btn-rewind"); pg.click("[data-delay='3']"); pg.click("#btn-replay"); pg.wait_for_timeout(600)
+        assert pg.inner_text("#verdict").strip() == "NO SAFE REPLAY"
+        pg.screenshot(path=OUT / "4-no-safe-replay.png"); shots.append("4-no-safe-replay.png")
+        pg.click("#btn-rewind"); pg.click("[data-delay='2']")
+        pg.click("#btn-1986"); pg.wait_for_timeout(300)
+        pg.screenshot(path=OUT / "7-1986-view.png"); shots.append("7-1986-view.png")
+        pg.click("#btn-1986")
+        pg.click("#daily-details summary"); pg.click("#btn-replay"); pg.wait_for_timeout(500)
+        pg.locator("#daily-details").scroll_into_view_if_needed()
+        pg.screenshot(path=OUT / "8-daily-balance-table.png"); shots.append("8-daily-balance-table.png")
+        imp = b.new_page(viewport={"width": 1440, "height": 900})
+        start(imp, url)
+        imp.click("#btn-bills"); imp.click("#bills-sample")
+        imp.wait_for_function("!document.querySelector('#bills-review').classList.contains('hidden')", timeout=60000)
+        imp.wait_for_timeout(400)
+        imp.screenshot(path=OUT / "5-import-bills.png"); shots.append("5-import-bills.png")
+        mob = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+        start(mob, url)
+        mob.screenshot(path=OUT / "6-mobile.png"); shots.append("6-mobile.png")
+        b.close()
+    for s in sorted(shots):
+        print(s, (OUT / s).stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()

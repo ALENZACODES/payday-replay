@@ -6,6 +6,7 @@
 <title>Payday Replay</title>
 <meta name="description" content="The old electronic check register, back as a cash flow arcade. Play through the next 30 days before they happen.">
 <meta name="author" content="John Khan">
+<meta name="build" content="11">
 <meta property="og:title" content="Payday Replay">
 <meta property="og:description" content="The 1980s check register, back as a cash flow arcade. Play the next 30 days before they happen.">
 <meta property="og:type" content="website">
@@ -15,7 +16,7 @@
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -92,6 +93,12 @@
     <div id="chart" class="chart" role="img" aria-label="Daily balance chart"></div>
     <p class="assumption-note">Bills are modeled before deposits on the same day. Green means no projected shortfall under these assumptions, not a guarantee against overdraft.</p>
     <div class="legend" id="legend"></div>
+    <details class="daily" id="daily-details">
+      <summary>DAILY BALANCE TABLE</summary>
+      <div class="daily-wrap" tabindex="0" role="region" aria-labelledby="daily-cap">
+        <table id="daily-table"><caption id="daily-cap">Lowest balance each day, after that day's bills and before its deposits. The same numbers the chart draws, from the Python engine.</caption><thead></thead><tbody></tbody></table>
+      </div>
+    </details>
 
     <div class="scores">
       <div class="score" id="s-on"><span>ON-TIME LOW</span><b>--</b></div>
@@ -175,7 +182,7 @@
       <tr><td>Hook: the financial check ran by itself 18 times, and its own script bug was fixed</td><td><code>.kiro/hooks</code>, <code>scripts/hook-check.sh</code></td><td><code>evidence/hook-runs.log</code></td></tr>
       <tr><td>Property tests with an independent oracle that ranks every schedule</td><td><code>tests/test_properties.py</code></td><td><code>test_optimizer_exact_winning_move_set</code></td></tr>
       <tr><td>Playwright MCP: Kiro looked at the phone and desktop layouts</td><td><code>docs/style.css</code>, session 6</td><td><code>scripts/smoke_test.py</code> at 390 and 1440 px</td></tr>
-      <tr><td>Kiro Crew companion that runs the same engine</td><td>the separate payday-replay-crew repository</td><td>its 46 tests</td></tr>
+      <tr><td>Kiro Crew companion that runs the same engine</td><td>the separate payday-replay-crew repository</td><td>its 57 tests and a verification bundle</td></tr>
     </tbody></table></div>
   <p class="hint">Every transcript is in <a href="https://github.com/ALENZACODES/payday-replay/tree/main/evidence/kiro-sessions" target="_blank" rel="noopener">evidence/kiro-sessions</a>. The full account, including where Kiro was wrong, is in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</p>
   <p class="bills-actions"><button id="evidence-close" class="btn" type="button">CLOSE</button></p>
@@ -183,8 +190,8 @@
 
 <footer class="foot" inert>
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
-  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a></p>
+  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a> <span class="build" id="build">Build 11, Dec 4 2026</span></p>
 </footer>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

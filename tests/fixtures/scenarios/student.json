@@ -1,0 +1,68 @@
+{
+ "about": "One textbook can wait until day 20. Moving it keeps the month at or above zero even with the paycheck two days late.",
+ "synthetic": true,
+ "scenario": {
+  "name": "Student, one part-time paycheck",
+  "start_balance": "300.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 2,
+  "transactions": [
+   {
+    "id": "rent",
+    "label": "Rent share",
+    "amount": "-250.00",
+    "day": 1,
+    "kind": "fixed"
+   },
+   {
+    "id": "book",
+    "label": "Textbook",
+    "amount": "-120.00",
+    "day": 3,
+    "kind": "flexible",
+    "alt_day": 20
+   },
+   {
+    "id": "bus",
+    "label": "Bus pass",
+    "amount": "-40.00",
+    "day": 5,
+    "kind": "fixed"
+   },
+   {
+    "id": "pay",
+    "label": "Part-time pay",
+    "amount": "400.00",
+    "day": 14,
+    "kind": "income"
+   },
+   {
+    "id": "food",
+    "label": "Groceries",
+    "amount": "-60.00",
+    "day": 18,
+    "kind": "fixed"
+   }
+  ]
+ },
+ "expect": {
+  "on_worst": -11000,
+  "on_worst_day": 5,
+  "on_shortfall_days": 12,
+  "on_ending": 23000,
+  "ghost_worst": -11000,
+  "ghost_shortfall_days": 14,
+  "verdict": "REPLAY CLEAR",
+  "replay_worst": 1000,
+  "moves": [
+   [
+    "book",
+    3,
+    20
+   ]
+  ],
+  "schedules_checked": 2,
+  "feasible_count": 1,
+  "outside_window": []
+ }
+}

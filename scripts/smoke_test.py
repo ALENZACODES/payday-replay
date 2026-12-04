@@ -81,7 +81,34 @@ def main():
         page.click("#btn-replay")
         assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
         assert "closest option" in text("#balance-note") and "still short" in text("#balance-note"), text("#balance-note")
+        # Days below zero are reported per timeline, never added across the on time and late timelines
+        tls = page.evaluate("window.__payday.state.result.replay.timelines.map(t => t.shortfall_days)")
+        proof_txt = text("#proof")
+        assert "Replay has" not in proof_txt, proof_txt
+        if tls[0] > 0:
+            assert f"{tls[0]} day{'s' if tls[0] != 1 else ''} on time" in proof_txt, (tls, proof_txt)
+        if len(tls) > 1 and tls[1] > 0:
+            assert f"{tls[1]} day{'s' if tls[1] != 1 else ''} with the late paycheck" in proof_txt, (tls, proof_txt)
+        # Daily balance table: one row per day, one column per timeline on screen, numbers from Python
+        page.click("#daily-details summary")
+        heads = page.evaluate("[...document.querySelectorAll('#daily-table thead th')].map(th => th.textContent)")
+        assert heads == ["Day", "On time", "Paycheck 3 days late", "Replay, on time", "Replay, paycheck late"], heads
+        assert page.evaluate("document.querySelectorAll('#daily-table tbody tr').length") == 30
+        lows = page.evaluate("window.__payday.state.result.baseline[0].lows")
+        cell = page.evaluate("[...document.querySelectorAll('#daily-table tbody tr')][6].querySelectorAll('td')[0].textContent")
+        assert cell == "-$85.00" and lows[6] == -8500, (cell, lows[6])
+        print("Daily balance table: 30 rows, 4 timelines in Replay, day 07 on time -$85.00; proof line lists shortfall days per timeline:", proof_txt)
         page.click("#btn-rewind")
+        page.click("[data-delay='2']")
+        # Per paycheck Ghost Mode switch: a paycheck that cannot be late leaves the ghost timeline equal to on time
+        assert text("#s-ghost b") == "-$130.00", text("#s-ghost b")
+        page.uncheck("#rows tr[data-id='pay'] input[data-f='delayable']")
+        page.wait_for_timeout(600)
+        assert text("#s-ghost b") == "-$85.00", text("#s-ghost b")
+        page.check("#rows tr[data-id='pay'] input[data-f='delayable']")
+        page.wait_for_timeout(600)
+        assert text("#s-ghost b") == "-$130.00", text("#s-ghost b")
+        print("CAN BE LATE switch: unticking the paycheck makes the ghost low -$85.00 (same as on time), ticking it brings back -$130.00")
         page.click("[data-delay='0']")
         assert text("#s-ghost b") == "--"
         assert not errors, errors
@@ -580,6 +607,11 @@ def main():
         except Exception as e:
             print(f"axe-core not loaded (CDN unreachable?): {e}")
 
+        # Open the daily balance table so axe checks it too, with REPLAY pressed so all four columns show
+        axe_page.click("#daily-details summary")
+        axe_page.click("#btn-replay")
+        axe_page.wait_for_timeout(400)
+        assert axe_page.locator("#daily-table tbody tr").count() == 30
         # 1986 VIEW: the same register as green text on black, same numbers, checked by axe in that state too
         before = axe_page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))")
         axe_page.click("#btn-1986")

@@ -11,3 +11,10 @@ import pytest  # noqa: E402
 @pytest.fixture
 def sample():
     return json.loads((ROOT / "docs" / "sample.json").read_text())
+
+
+@pytest.fixture
+def engine_mods():
+    import engine
+    import model
+    return model, engine
