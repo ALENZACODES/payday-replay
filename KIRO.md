@@ -92,7 +92,7 @@ Seven correctness properties (1 to 7, written with Kiro) in [`design.md`](.kiro/
 
 ## 8. Kiro powers
 
-Not used. I did not install or write a Kiro power for this project.
+Session 18 wrote a Kiro power in [`powers/payday-replay`](powers/payday-replay). It bundles the engine as the `payday` MCP server (the same `python3 tools/payday_mcp.py` command as `.kiro/settings/mcp.json`) and loads the money rules steering, and it installs with `kiro-cli powers install ./powers/payday-replay`. I did not use any other power.
 
 ## Sessions
 

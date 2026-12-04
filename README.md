@@ -6,7 +6,7 @@
 
 Payday Replay brings back the electronic check register from the 1980s and gives it a new job. The old register told you where your money went. This one lets you play through the next 30 days before they happen, see the exact day you run short, test what happens if your paycheck is late, and get the smallest change that fixes it.
 
-**Play it:** https://alenza.dev/payday-replay/?v=19 · **Demo video:** not public yet · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html?v=19)
+**Play it:** https://alenza.dev/payday-replay/?v=19 · **Demo video:** [https://youtu.be/8Mp_RxXG4GQ](https://youtu.be/8Mp_RxXG4GQ) · **For judges:** [JUDGES.md](JUDGES.md) or [the judges page](https://alenza.dev/payday-replay/judges.html?v=19)
 
 MIT licensed. No server, no account, no bank link: the Python runs in your browser and nothing you type leaves it.
 
