@@ -22,7 +22,9 @@ I used the Kiro CLI only, in headless mode (`kiro-cli chat --no-interactive`). I
 
 ## 2. Custom agents
 
-One custom agent, used in the Kiro CLI. Session 11 ran with the default agent and wrote [`.kiro/agents/payday-reviewer.json`](.kiro/agents/payday-reviewer.json), a release reviewer. Its prompt makes the steering files binding, puts acceptance criteria and failing tests before code, keeps money in integer cents, and forbids `git commit`, `git push` and `git tag`. It has the read, shell and write tools and loads every steering file as a resource. Sessions 12 and 13 ran with `--agent payday-reviewer`; the run line is at the top of each transcript. Every session before 12 ran with the default agent. I did not try custom agents in the Kiro IDE.
+Two custom agents, both for the Kiro CLI. Session 11 ran with the default agent and wrote [`.kiro/agents/payday-reviewer.json`](.kiro/agents/payday-reviewer.json), a release reviewer. Its prompt makes the steering files binding, puts acceptance criteria and failing tests before code, keeps money in integer cents, and forbids `git commit`, `git push` and `git tag`. It has the read, shell and write tools and loads every steering file as a resource. Sessions 12 and 13 ran with `--agent payday-reviewer`; the run line is at the top of each transcript. Every session before 12 ran with the default agent. I did not try custom agents in the Kiro IDE.
+
+Session 18 wrote [`.kiro/agents/payday-auditor.json`](.kiro/agents/payday-auditor.json), a read-only release auditor. It can read files and call the four tools of the `payday` MCP server (`tools/payday_mcp.py`, which serves the unchanged engine), and nothing else: no shell, no writes. Its job is to get the sample numbers from the engine and check every number and claim in README.md, KIRO.md, JUDGES.md and the in-app evidence table against the repository. Session 18 validated it with `kiro-cli agent validate` but did not run an audit with it.
 
 ## 3. Agent hooks
 
