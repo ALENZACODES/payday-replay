@@ -3,6 +3,53 @@
 
 const daysWord = (n) => `${n} day${n !== 1 ? "s" : ""}`;
 
+// Format a cent integer like app.js money(): "-$1,234.50". Kept here too so the pure caption
+// helpers below do not depend on page code and can be unit tested in Node.
+export function money(c) {
+  const s = c < 0 ? "-" : "";
+  const a = Math.abs(c);
+  const whole = Math.floor(a / 100).toLocaleString("en-CA");
+  return `${s}$${whole}.${String(a % 100).padStart(2, "0")}`;
+}
+
+// Replay balance caption (Requirement 6.29). Pure: the analyze() result in, the caption string out.
+// When the replay is feasible it is the proposed schedule. When it is not (NO SAFE REPLAY) the shown
+// column is the on-time replay timeline (timelines[0]). If that timeline is itself short it says so,
+// naming its lowest and day; otherwise it names the first other timeline on screen that goes short
+// (the late-paycheck timeline), so the caption never reads "still short" over on-time balances that
+// are all at or above zero. Balances come from the Python engine; this only formats them.
+export function replayBalanceNote(result) {
+  const rep = result && result.replay;
+  if (!rep) return "";
+  if (rep.feasible) {
+    return "Replay balance: the proposed schedule, paychecks on time. Moved purchases sit on their new day; the Day box still shows the original day.";
+  }
+  const tls = rep.timelines || [];
+  const onTime = tls[0];
+  if (onTime && onTime.worst < 0) {
+    return `Replay balance: the closest option, on time. The on-time balance itself goes short (lowest ${money(onTime.worst)} on day ${onTime.worst_day}).`;
+  }
+  const shortTl = tls.find((t) => t && t.worst < 0);
+  if (shortTl) {
+    return `Replay balance: the closest option, on time. It goes short in the late-paycheck timeline (lowest ${money(shortTl.worst)} on day ${shortTl.worst_day}).`;
+  }
+  // No timeline below zero but still not feasible (a cushion above the on-time low): name the closest.
+  const low = tls.reduce((m, t) => (t && (m === null || t.worst < m.worst) ? t : m), null);
+  return low
+    ? `Replay balance: the closest option, on time. Its lowest is ${money(low.worst)} on day ${low.worst_day}, under the cushion.`
+    : "Replay balance: the closest option, on time.";
+}
+
+// Ghost "bored" line (Requirement 6.30). Delay 0 keeps the original invitation to try Ghost Mode;
+// a delay above 0 says nothing dips even with the paycheck that many days late.
+export function ghostBoredNote(delay) {
+  if (delay > 0) {
+    return `Nothing dips below zero, even with the paycheck ${daysWord(delay)} late. The ghost is bored.`;
+  }
+  return "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.";
+}
+
+
 // Days below zero, reported per timeline. The same calendar day can be short on time and with the
 // late paycheck, so the two counts are listed side by side and never added together.
 export function replayShortNote(timelines) {

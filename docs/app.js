@@ -1,6 +1,6 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
 // One build number stamps every fetch so a new deploy never serves a stale mix of files.
-const BUILD = "14";
+const BUILD = "15";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py"];
 const SLOT_KEY = "payday-replay-slot";
@@ -8,9 +8,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=14";
-import { setupBills } from "./bills.js?v=14";
-import { replayShortNote, dailyRows, parseDeepLink } from "./rules.js?v=14";
+import { createAudio } from "./audio.js?v=15";
+import { setupBills } from "./bills.js?v=15";
+import { replayShortNote, dailyRows, parseDeepLink, replayBalanceNote, ghostBoredNote } from "./rules.js?v=15";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
@@ -316,8 +316,7 @@ function markBalances() {
   if (note) {
     note.textContent = !state.result ? ""
       : !replayView ? "Original balance: after each entry posts, on the dates you entered, paychecks on time. Press REPLAY to see the proposed schedule."
-      : state.result.replay.feasible ? "Replay balance: the proposed schedule, paychecks on time. Moved purchases sit on their new day; the Day box still shows the original day."
-      : "Replay balance: the closest option, which is still short. It does not keep every day at or above zero.";
+      : replayBalanceNote(state.result);
   }
   document.querySelectorAll("#rows tr").forEach((tr) => {
     const out = tr.querySelector("output.balance");
@@ -474,9 +473,16 @@ function renderChart() {
   let s = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
-  for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">D${dd(d)}</text>`;
-  // Item 8: Day 0 labeled as "Start"
-  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">Start</text>`;
+  // Item 6.28: at narrow widths the day labels would collide, so thin them. The screen gap between
+  // two adjacent multiple-of-five ticks (in CSS pixels) tells us how many to skip, and the "Start"
+  // label is shortened to "0" when a full word would run into the next tick.
+  const scale = elWidth / W;
+  const tickGapPx = ((5 / n) * (W - L - R)) * scale;   // CSS px between D05, D10, ... ticks
+  const labelStep = tickGapPx < 56 ? 10 : 5;           // one label per 10 days when tight
+  const shortStart = tickGapPx < 56;
+  for (let d = labelStep; d <= n; d += labelStep) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">D${dd(d)}</text>`;
+  // Item 8: Day 0 labeled as "Start" (shortened to "0" at narrow widths so it never overlaps D05/D10).
+  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="${shortStart ? "start" : "middle"}">${shortStart ? "0" : "Start"}</text>`;
   const step = niceStep((hi - lo) / 5);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
     s += `<rect x="${L}" y="${y(v)}" width="${W - L - R}" height="1" fill="#2a3452"/>`;
@@ -505,7 +511,7 @@ function renderChart() {
     let gyTop = g.worst < 0 ? gy + 12 : gy - 60;
     if (gyTop + 44 > H - B - 4) gyTop = gy - 60;
     gyTop = Math.max(T, gyTop);
-    s += `<image href="assets/ghost.svg" x="${gx - 22}" y="${gyTop}" width="44" height="44" style="image-rendering:pixelated"/>`;
+    s += `<image href="assets/ghost.svg?v=${BUILD}" x="${gx - 22}" y="${gyTop}" width="44" height="44" style="image-rendering:pixelated"/>`;
   }
   s += "</svg>";
   $("chart").innerHTML = s;
@@ -600,7 +606,7 @@ function renderResult() {
     }
     $("message").textContent = short
       ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
-      : "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.";
+      : ghostBoredNote(state.scenario.ghost_delay_days);
     moves.innerHTML = ""; proof.textContent = "";
     $("shortfall").classList.add("hidden"); $("shortfall").innerHTML = "";
     return;
@@ -709,7 +715,7 @@ function renderStress() {
   const current = state.scenario.ghost_delay_days;
   btns.innerHTML = out.rows.map((row) => {
     const tag = row.safe ? "SAFE" : "SHORT";
-    const changes = `${row.changes} move${row.changes === 1 ? "" : "s"}`;
+    const changes = row.changes === 0 ? "no moves" : `${row.changes} move${row.changes === 1 ? "" : "s"}`;
     const worst = money(row.worst);
     const label = `Paycheck ${row.delay === 0 ? "on time" : row.delay + " day" + (row.delay === 1 ? "" : "s") + " late"}: `
       + `${row.safe ? "safe" : "short"}, ${changes}, worst balance ${worst}`;
@@ -717,7 +723,7 @@ function renderStress() {
       + ` aria-pressed="${row.delay === current}" aria-label="${esc(label)}">`
       + `<span class="st-d">+${row.delay}</span>`
       + `<span class="st-tag">${tag}</span>`
-      + `<span class="st-moves">${row.changes} mv</span>`
+      + `<span class="st-moves">${changes}</span>`
       + `<span class="st-worst">${worst}</span>`
       + `</button>`;
   }).join("");

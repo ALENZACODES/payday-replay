@@ -350,3 +350,31 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 82. Session 9 interface checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-session9.txt` and `evidence/development-log.md` has a Session 9 entry.
   - _Requirements: 10.1, 9.7, 9.8, 6.25, 6.26_
+
+- [x] 83. Score amounts on one line and sized to fit below 375 px
+  - Add `white-space: nowrap` to `.score b`. Below 375 px drop the score amount font size so the longest sample amount (-$564.02 in the sample statement month, -$130.00 in the demo month) fits a two-column tile at 320 and 360 px without wrapping or clipping. Widen the smoke test so that, at every width in the list (320, 360, 375, 390, 768, 1024, 1366), each `.score b` is one line tall (offsetHeight at most 1.5 × its line height) and does not overflow its `.score` tile.
+  - _Requirements: 6.27, 6.23_
+
+- [x] 84. Ghost Mode buttons inside the panel at 320 px, axis labels not overlapping
+  - Make `#delay-btns` wrap and, below 360 px, shrink the buttons so every delay button (including "+5") lies inside the Ghost Mode panel's content box at 320 px. Thin or shorten the chart day-axis labels at narrow render widths so no two axis text boxes overlap. Smoke assertions: every delay button's right edge is within its panel's content box at all widths, and no two chart axis text bounding boxes overlap at all widths.
+  - _Requirements: 6.28, 6.12_
+
+- [x] 85. NO SAFE REPLAY caption names where the shortfall is
+  - Add `replayBalanceNote(result)` to `docs/rules.js`: feasible → the existing caption; not feasible with the on-time column at or above zero → "Replay balance: the closest option, on time. It goes short in the late-paycheck timeline (lowest -$X on day N)." with numbers from `replay.timelines[1]`; not feasible with the on-time column itself short → the same shape naming the on-time timeline's lowest and day. `app.js` uses it in `markBalances` instead of the inline "still short" string. Unit test the wording in `tests/test_rules_js.py` and smoke-check it at `?delay=3&replay=1`.
+  - _Requirements: 6.29, 6.17_
+
+- [x] 86. Ghost bored copy respects the delay
+  - Add `ghostBoredNote(delay)` to `docs/rules.js`: delay 0 keeps "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck."; a delay above 0 returns "Nothing dips below zero, even with the paycheck N days late. The ghost is bored." `app.js` uses it for the no-shortfall message. Unit test and a smoke check where an edit makes a delay above 0 safe.
+  - _Requirements: 6.30_
+
+- [x] 87. Stress tiles legible and spelled out
+  - Keep `.stress-btn .st-tag` (SAFE/SHORT) at 12 px or larger at every width (remove the rule that dropped it to 7 px below 420 px). Replace the visible "N mv" with "no moves", "1 move" or "N moves". Keep each tile's `aria-label` reading the delay, verdict and move count in words. Smoke assertion on the computed `.st-tag` font size at 320 and 1366 px (>= 12 px).
+  - _Requirements: 6.31_
+
+- [x] 88. Build 15 stamping everywhere, with a widened test
+  - Set `BUILD = "15"` in `docs/app.js`. Stamp every static import and fetch in every `docs/*.js` (including `bills.js`'s `rules.js` import and its `sample-statement.csv` and `sample-month.json` fetches, and `app.js`'s `assets/ghost.svg` chart reference), every local `src`/`href` in `docs/index.html`, every `url()` in `docs/style.css`, the `<meta name="build">` tag (15) and the footer ("Build 15, Dec 4 2026"), plus any og:image or icon link. Widen `tests/test_build_version.py` to fail if any static import or fetch in any `docs/*.js` lacks the stamp, any local `src`/`href` in `index.html` lacks `?v=15`, any `url()` in `style.css` lacks `?v=15`, the meta tag or footer differs from `BUILD`, or `BUILD` differs across files. Write the widened test first and save its failing output. Leave `docs/judges.html` alone.
+  - _Requirements: 6.32, 6.19_
+
+- [x] 89. Session 10 interface checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build15.txt`, the first failing run to `evidence/session-10-first-run.txt`, and `evidence/development-log.md` has a Session 10 entry.
+  - _Requirements: 6.27, 6.28, 6.29, 6.30, 6.31, 6.32_

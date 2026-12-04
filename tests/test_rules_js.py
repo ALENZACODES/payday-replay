@@ -87,6 +87,62 @@ def test_daily_rows_follow_python_timelines(engine_mods):
     assert min(r["cells"][3] for r in rep["rows"]) == 6500
 
 
+# ---- replayBalanceNote (Requirement 6.29) ----
+
+def _result(feasible, tl0_worst, tl0_day, tl1_worst=None, tl1_day=None):
+    """A minimal analyze()-shaped result: only the fields replayBalanceNote reads."""
+    timelines = [{"worst": tl0_worst, "worst_day": tl0_day}]
+    if tl1_worst is not None:
+        timelines.append({"worst": tl1_worst, "worst_day": tl1_day})
+    return {"replay": {"feasible": feasible, "timelines": timelines}}
+
+
+def balance_note(result):
+    return run_js(f"console.log(JSON.stringify(R.replayBalanceNote({json.dumps(result)})))")
+
+
+def test_replay_balance_note_feasible_is_the_proposed_schedule_wording():
+    note = balance_note(_result(True, 6500, 7, 6500, 7))
+    assert note.startswith("Replay balance: the proposed schedule")
+    assert "still short" not in note
+
+
+def test_replay_balance_note_names_the_late_timeline_when_on_time_is_fine():
+    """delay=3 demo month: on-time replay all >= 0, late timeline goes to -$30.00 on day 11."""
+    note = balance_note(_result(False, 11000, 7, -3000, 11))
+    assert note == ("Replay balance: the closest option, on time. "
+                    "It goes short in the late-paycheck timeline (lowest -$30.00 on day 11).")
+    assert "still short" not in note
+
+
+def test_replay_balance_note_says_on_time_when_the_on_time_column_itself_goes_short():
+    note = balance_note(_result(False, -8500, 7, -13000, 11))
+    assert "on time" in note and "-$85.00" in note and "day 7" in note
+    # It must point at the on-time balance (the column shown), not blame only the late timeline.
+    assert "late-paycheck timeline" not in note
+
+
+def test_replay_balance_note_single_timeline_short_on_time():
+    note = balance_note(_result(False, -2000, 4))
+    assert "-$20.00" in note and "day 4" in note
+
+
+# ---- ghostBoredNote (Requirement 6.30) ----
+
+def ghost_bored(delay):
+    return run_js(f"console.log(JSON.stringify(R.ghostBoredNote({delay})))")
+
+
+def test_ghost_bored_delay_zero_keeps_the_original_sentence():
+    assert ghost_bored(0) == "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck."
+
+
+def test_ghost_bored_delay_above_zero_names_the_delay():
+    assert ghost_bored(3) == "Nothing dips below zero, even with the paycheck 3 days late. The ghost is bored."
+    assert ghost_bored(1) == "Nothing dips below zero, even with the paycheck 1 day late. The ghost is bored."
+    assert ghost_bored(5) == "Nothing dips below zero, even with the paycheck 5 days late. The ghost is bored."
+
+
 # ---- parseDeepLink (Requirement 10) ----
 
 def deeplink(search):

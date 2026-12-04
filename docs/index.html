@@ -6,7 +6,7 @@
 <title>Payday Replay</title>
 <meta name="description" content="The old electronic check register, back as a cash flow arcade. Play through the next 30 days before they happen.">
 <meta name="author" content="John Khan">
-<meta name="build" content="12">
+<meta name="build" content="15">
 <meta property="og:title" content="Payday Replay">
 <meta property="og:description" content="The 1980s check register, back as a cash flow arcade. Play the next 30 days before they happen.">
 <meta property="og:type" content="website">
@@ -15,8 +15,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
-<link rel="icon" href="assets/favicon.svg?v=14" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="icon" href="assets/favicon.svg?v=15" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -26,7 +26,7 @@
     <div class="boot-bar" aria-hidden="true"><div id="boot-fill"></div></div>
     <p id="boot-title" class="boot-logo hidden">PAYDAY<br>REPLAY</p>
     <div id="title-art" class="title-art hidden" aria-hidden="true">
-      <img src="assets/coin.svg?v=14" width="72" height="72" alt=""><img src="assets/ghost.svg?v=14" width="96" height="96" alt=""><img src="assets/disk.svg?v=14" width="72" height="72" alt="">
+      <img src="assets/coin.svg?v=15" width="72" height="72" alt=""><img src="assets/ghost.svg?v=15" width="96" height="96" alt=""><img src="assets/disk.svg?v=15" width="72" height="72" alt="">
       <p>THE CHECK REGISTER THAT PLAYS THE FUTURE</p>
     </div>
     <button id="start" class="btn btn-gold hidden" type="button">PRESS START</button>
@@ -36,7 +36,7 @@
 <a class="skip" id="skip" href="#delay-btns" inert>Skip to Ghost Mode and Replay</a>
 <header class="top" inert>
   <div class="brand">
-    <img src="assets/ghost.svg?v=14" width="56" height="56" alt="">
+    <img src="assets/ghost.svg?v=15" width="56" height="56" alt="">
     <div>
       <h1 class="title" tabindex="-1">PAYDAY REPLAY</h1>
       <p class="tag">Life has no reset button. Your budget can.</p>
@@ -48,7 +48,7 @@
     <button id="btn-load" class="btn" type="button">LOAD SAVE</button>
     <input id="file-in" type="file" accept="application/json,.json" hidden>
     <button id="btn-bills" class="btn" type="button" aria-label="Import bills from a file. Your file stays in your browser." aria-haspopup="dialog">IMPORT BILLS</button>
-    <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg?v=14" width="20" height="20" alt=""> SAVE</button>
+    <button id="btn-save" class="btn" type="button"><img src="assets/disk.svg?v=15" width="20" height="20" alt=""> SAVE</button>
     <button id="btn-sound" class="btn" type="button" aria-pressed="true">SOUND ON</button>
   </nav>
 </header>
@@ -87,7 +87,7 @@
     <div class="panel-head">
       <h2 id="tl-h">TIMELINE</h2>
       <div class="delay" role="group" aria-label="Ghost Mode: paycheck delay in days">
-        <span class="delay-label"><img src="assets/ghost.svg?v=14" width="22" height="22" alt=""> GHOST MODE</span>
+        <span class="delay-label"><img src="assets/ghost.svg?v=15" width="22" height="22" alt=""> GHOST MODE</span>
         <div id="delay-btns" tabindex="-1"></div>
       </div>
     </div>
@@ -120,7 +120,7 @@
     </div>
 
     <div class="controls">
-      <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg?v=14" width="28" height="18" alt=""> REWIND</button>
+      <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg?v=15" width="28" height="18" alt=""> REWIND</button>
       <button id="btn-replay" class="btn btn-big btn-replay" type="button">&#9654; REPLAY</button>
     </div>
 
@@ -128,7 +128,7 @@
       <p id="outside-window-note" class="ow-note hidden"></p>
       <p class="verdict" id="verdict">READY</p>
       <div class="message-row">
-        <img src="assets/ghost.svg?v=14" width="32" height="32" alt="" class="msg-ghost" aria-hidden="true">
+        <img src="assets/ghost.svg?v=15" width="32" height="32" alt="" class="msg-ghost" aria-hidden="true">
         <p id="message">Enter your month or load the sample, then hit Replay when you&#8217;re ready.</p>
       </div>
       <ul id="moves" class="moves"></ul>
@@ -214,8 +214,8 @@
 
 <footer class="foot" inert>
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
-  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a> <span class="build" id="build">Build 14, Dec 4 2026</span></p>
+  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a> <span class="build" id="build">Build 15, Dec 4 2026</span></p>
 </footer>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

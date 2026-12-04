@@ -1,0 +1,26 @@
+Session 10 — first run, tests before implementation (expected to fail)
+Date: Dec 4 2026
+
+=== python3 -m pytest -q (failing lines + summary) ===
+FAILED tests/test_build_version.py::test_build_number_is_15 - AssertionError:...
+FAILED tests/test_build_version.py::test_every_static_import_in_docs_js_is_versioned
+FAILED tests/test_build_version.py::test_every_fetch_in_docs_js_is_versioned
+FAILED tests/test_build_version.py::test_every_url_in_style_css_is_versioned
+FAILED tests/test_build_version.py::test_meta_build_tag_matches - AssertionEr...
+FAILED tests/test_rules_js.py::test_replay_balance_note_feasible_is_the_proposed_schedule_wording
+FAILED tests/test_rules_js.py::test_replay_balance_note_names_the_late_timeline_when_on_time_is_fine
+FAILED tests/test_rules_js.py::test_replay_balance_note_says_on_time_when_the_on_time_column_itself_goes_short
+FAILED tests/test_rules_js.py::test_replay_balance_note_single_timeline_short_on_time
+FAILED tests/test_rules_js.py::test_ghost_bored_delay_zero_keeps_the_original_sentence
+FAILED tests/test_rules_js.py::test_ghost_bored_delay_above_zero_names_the_delay
+11 failed, 305 passed in 5.32s
+
+=== python3 scripts/smoke_test.py (first failing assertion) ===
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 1208, in <module>
+    main()
+    ~~~~^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 138, in main
+    assert "closest option" in bn and "goes short in the late-paycheck timeline" in bn and "-$30.00 on day 11" in bn, bn
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Replay balance: the closest option, which is still short. It does not keep every day at or above zero.

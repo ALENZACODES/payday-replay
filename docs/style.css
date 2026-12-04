@@ -1,5 +1,5 @@
-@font-face { font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "VT323"; src: url("fonts/VT323-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf?v=15") format("truetype"); font-display: swap; }
+@font-face { font-family: "VT323"; src: url("fonts/VT323-Regular.ttf?v=15") format("truetype"); font-display: swap; }
 :root {
   --midnight: #111526; --panel: #1B2338; --steel: #425475; --cream: #F7EFD6; --gold: #F9DC89;
   --ghost: #B6A4FF; --replay: #72E0B4; --danger: #FF8994; --shadow: #070A14; --phosphor: #8CF5A6;
@@ -65,9 +65,11 @@ tr.moved td.day input { color: var(--replay); }
 .delay { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .delay-label { font-family: var(--px); font-size: 11px; color: var(--ghost); display: inline-flex; gap: 6px; align-items: center; }
 .delay-label img { image-rendering: pixelated; }
-#delay-btns { display: flex; gap: 4px; }
+#delay-btns { display: flex; gap: 4px; flex-wrap: wrap; }
 #delay-btns button { font-family: var(--px); font-size: 11px; width: 44px; height: 44px; border: 0; cursor: pointer; color: var(--cream); background: var(--midnight); box-shadow: inset 0 0 0 2px var(--steel); }
 #delay-btns button[aria-pressed="true"] { background: var(--ghost); color: var(--shadow); box-shadow: inset -3px -3px 0 #7c68d9; }
+/* Narrow phones (<= 360px): shrink the delay buttons so all six stay inside the panel content box. */
+@media (max-width: 360px) { #delay-btns button { width: 38px; font-size: 10px; } }
 
 /* Payday stress test: six compact result buttons, one per delay (+0..+5). */
 .stress { margin: 10px 0 2px; }
@@ -75,7 +77,7 @@ tr.moved td.day input { color: var(--replay); }
 .stress-btns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .stress-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 4px 1px; border: 0; cursor: pointer; color: var(--cream); background: var(--midnight); box-shadow: inset 0 0 0 2px var(--steel); font-family: var(--vt); line-height: 1.05; }
 .stress-btn .st-d { font-family: var(--px); font-size: 11px; }
-.stress-btn .st-tag { font-family: var(--px); font-size: 8px; letter-spacing: .5px; }
+.stress-btn .st-tag { font-family: var(--px); font-size: 12px; letter-spacing: .5px; }
 .stress-btn .st-moves, .stress-btn .st-worst { font-size: 15px; white-space: nowrap; }
 .stress-btn.safe .st-tag { color: var(--replay); }
 .stress-btn.short .st-tag { color: var(--danger); }
@@ -84,11 +86,13 @@ tr.moved td.day input { color: var(--replay); }
 .stress-btn[aria-pressed="true"] .st-tag.safe, .stress-btn[aria-pressed="true"] .st-tag { color: var(--shadow); }
 .stress-max { font-size: 20px; color: var(--cream); margin: 6px 0 2px; }
 /* Narrow phones (320–400 px): shrink the stress numbers so six fit with no scroll. */
+/* Narrow phones (<= 420 px): the SAFE/SHORT word stays 12 px (readable), which is too wide for a
+   six-across row, so the six tiles wrap to two rows of three. Each tile is then wide enough for the
+   word and the row never overflows horizontally. */
 @media (max-width: 420px) {
-  .stress-btns { gap: 2px; }
-  .stress-btn { padding: 4px 0; }
-  .stress-btn .st-moves, .stress-btn .st-worst { font-size: 12px; letter-spacing: -0.3px; }
-  .stress-btn .st-tag { font-size: 7px; }
+  .stress-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .stress-btn { padding: 5px 1px; }
+  .stress-btn .st-moves, .stress-btn .st-worst { font-size: 14px; }
 }
 
 /* NO SAFE REPLAY cushion explanation: a short, informational list. */
@@ -117,7 +121,7 @@ tr.moved td.day input { color: var(--replay); }
 @media (min-width: 1560px) { .scores { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .score { min-width: 0; overflow-wrap: anywhere; background: var(--midnight); border: 3px solid var(--gold); padding: 8px 10px; box-shadow: 4px 4px 0 var(--shadow); }
 .score span { display: block; font-family: var(--px); font-size: 10px; color: var(--gold); }
-.score b { display: block; font-family: var(--px); font-size: 22px; margin-top: 8px; color: var(--cream); }
+.score b { display: block; font-family: var(--px); font-size: 22px; margin-top: 8px; color: var(--cream); white-space: nowrap; }
 .score.ghost { border-color: var(--ghost); } .score.ghost span { color: var(--ghost); }
 .score.replay { border-color: var(--replay); } .score.replay span { color: var(--replay); }
 .score b.neg { color: var(--danger); } .score b.pos { color: var(--replay); }
@@ -218,6 +222,10 @@ tr.moved td.day input { color: var(--replay); }
   .verdict { font-size: 16px; line-height: 1.4; }
   .assumption-note { font-size: 20px; }
 }
+/* Item 6.27: under 375px the two-column tiles are narrow, so the Press Start 2P amount drops to a
+   size where the longest sample amount (-$564.02, -$130.00) fits on one line without clipping.
+   Placed after the 700px phone block so it wins at 320 and 360 px. */
+@media (max-width: 374px) { .score b { font-size: 13px; } }
 
 .skip { position: absolute; left: 8px; top: -80px; z-index: 20; background: var(--gold); color: var(--shadow); font-family: var(--px); font-size: 12px; padding: 12px 14px; text-decoration: none; box-shadow: 4px 4px 0 var(--shadow); }
 .skip:focus-visible { top: 8px; outline: 3px solid var(--cream); outline-offset: 2px; }

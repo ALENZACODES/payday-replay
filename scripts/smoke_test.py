@@ -133,7 +133,10 @@ def main():
         page.click("[data-delay='3']")
         page.click("#btn-replay")
         assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
-        assert "closest option" in text("#balance-note") and "still short" in text("#balance-note"), text("#balance-note")
+        # Item 6.29: name where the shortfall is instead of a bare "still short" over on-time balances.
+        bn = text("#balance-note")
+        assert "closest option" in bn and "goes short in the late-paycheck timeline" in bn and "-$30.00 on day 11" in bn, bn
+        assert "still short" not in bn, bn
         # Build 13: equal worst options rank by fewest days below zero, so the dead end moves both purchases
         ids = page.evaluate("window.__payday.state.result.replay.moves.map(m => m.id).sort()")
         assert ids == ["gear", "phones"], ids
@@ -931,6 +934,62 @@ def main():
                     .map(c => c.id)"""
             )
             assert not clipped, f"{label}: text clipped in score cards {clipped}"
+            # Item 6.27: each score amount is one line (offsetHeight <= 1.5 x its line height) and
+            # does not overflow its tile. white-space: nowrap keeps the amount on one line.
+            amt = pg.evaluate(
+                """() => [...document.querySelectorAll('.score')].map(c => {
+                    const b = c.querySelector('b'); const cs = getComputedStyle(b);
+                    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+                    return {id: c.id, text: b.textContent, multiline: b.offsetHeight > 1.5 * lh,
+                            overflow: b.scrollWidth > c.clientWidth + 1};
+                })"""
+            )
+            bad_amt = [a for a in amt if a["multiline"] or a["overflow"]]
+            assert not bad_amt, f"{label}: score amount wraps or overflows {bad_amt}"
+            # Item 6.28: every Ghost Mode delay button's right edge is within its panel's content box.
+            over = pg.evaluate(
+                """() => {
+                    const btns = [...document.querySelectorAll('#delay-btns button')];
+                    const panel = document.querySelector('#delay-btns').closest('.panel');
+                    const cs = getComputedStyle(panel); const pr = panel.getBoundingClientRect();
+                    const contentRight = pr.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+                    return btns.filter(b => b.getBoundingClientRect().right > contentRight + 1)
+                               .map(b => ({t: b.textContent, over: b.getBoundingClientRect().right - contentRight}));
+                }"""
+            )
+            assert not over, f"{label}: delay buttons past the panel content edge {over}"
+            # Item 6.28: no two chart axis text boxes overlap.
+            axis_overlap = pg.evaluate(
+                """() => {
+                    const ts = [...document.querySelectorAll('#chart svg text')]
+                        .filter(t => /^(Start|D\\d+)$/.test(t.textContent.trim()));
+                    const boxes = ts.map(t => ({txt: t.textContent.trim(), b: t.getBoundingClientRect()}));
+                    const bad = [];
+                    for (let i = 0; i < boxes.length; i++)
+                        for (let j = i + 1; j < boxes.length; j++) {
+                            const a = boxes[i].b, c = boxes[j].b;
+                            if (a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)
+                                bad.push([boxes[i].txt, boxes[j].txt]);
+                        }
+                    return bad;
+                }"""
+            )
+            assert not axis_overlap, f"{label}: chart axis labels overlap {axis_overlap}"
+            # Item 6.31: the stress SAFE/SHORT words are at least 12px, and the move count is in words.
+            pg.eval_on_selector("#stress-btns", "el => el.scrollIntoView({block:'center'})")
+            st = pg.evaluate(
+                """() => {
+                    const tags = [...document.querySelectorAll('#stress-btns .st-tag')];
+                    const moves = [...document.querySelectorAll('#stress-btns .st-moves')];
+                    return {fs: tags.map(t => parseFloat(getComputedStyle(t).fontSize)),
+                            moves: moves.map(m => m.textContent.trim())};
+                }"""
+            )
+            assert st["fs"] and min(st["fs"]) >= 12, f"{label}: stress SAFE/SHORT under 12px {st['fs']}"
+            assert all(" move" in m or m == "no moves" for m in st["moves"]), (
+                f"{label}: stress move count not spelled out {st['moves']}"
+            )
+            assert not any("mv" in m for m in st["moves"]), f"{label}: stress still shows 'mv' {st['moves']}"
             # Confirm there is still no horizontal scroll after the scroll-into-view calls.
             assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{label}: horizontal scroll after scrolling"
 
@@ -966,6 +1025,11 @@ def main():
         dp3.wait_for_selector("#shortfall:not(.hidden)")
         assert dp3.get_attribute("[data-delay='3']", "aria-pressed") == "true", "delay=3 not applied"
         assert "-$30.00" in dp3.inner_text("#shortfall"), dp3.inner_text("#shortfall")
+        # Item 6.29: the NO SAFE REPLAY caption names where the shortfall is, not a bare "still short"
+        # over on-time balances that are all at or above zero.
+        bnote = dp3.inner_text("#balance-note")
+        assert "goes short in the late-paycheck timeline" in bnote and "-$30.00 on day 11" in bnote, bnote
+        assert "still short" not in bnote, bnote
         assert not e3, e3
         axe_state(dp3, "deep link ?delay=3&replay=1")
         dp3.close()
@@ -1013,6 +1077,19 @@ def main():
         assert not ei, ei
         dpi.close()
         print("Deep links: +3 NO SAFE REPLAY (-$30.00), +2 REPLAY CLEAR, +2 $100 NO SAFE REPLAY ($35.00), sample loads, evidence opens, invalid delay=9 named; boot auto-advanced")
+
+        # --- Session 10: ghost bored copy respects the delay (Requirement 6.30) ---
+        gb = b.new_page(viewport={"width": 1280, "height": 900})
+        gb.goto(url + "#fast"); gb.click("#start", timeout=120000); gb.wait_for_selector("body[data-ready='1']")
+        # Delay 0, nothing short: the original sentence.
+        gb.click("[data-delay='0']")
+        gb.fill("#start-bal", "5000.00"); gb.press("#start-bal", "Tab"); gb.wait_for_timeout(500)
+        assert gb.inner_text("#message").strip() == "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.", gb.inner_text("#message")
+        # Ghost +3 on, still nothing short: the sentence names the delay instead.
+        gb.click("[data-delay='3']"); gb.wait_for_timeout(500)
+        assert gb.inner_text("#message").strip() == "Nothing dips below zero, even with the paycheck 3 days late. The ghost is bored.", gb.inner_text("#message")
+        gb.close()
+        print("Ghost bored copy: delay 0 keeps the original sentence, delay +3 names the 3-day delay")
 
         # --- Session 9: cushion line on the chart (Requirement 9.7) ---
         cp = b.new_page(viewport={"width": 1280, "height": 900})
