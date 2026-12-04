@@ -1,0 +1,15 @@
+Part A 1.1: EXPORT opens the dialog; CLOSE returns focus to EXPORT; 2.3 notice present
+Part A 2.4: copied link starts with the live address + #m=
+Part A 1.3 export dialog: no horizontal scroll at [320, 360, 375, 390, 768, 1024, 1366, 1440]
+axe export dialog open: 0 violations
+Part A 3.3: payday-replay.qif begins !Type:Bank with 7 records
+Part A 2.5: a month link loads the edited amount, the notice and the month name
+Part A 2.6: '#m=abc' keeps the sample and shows the invalid-month sentence
+Part A 2.7: a month link left the saved slot unchanged
+Part A 4.1/4.2: print sheet visible with 7 rows, includes Rent share, page chrome hidden
+Part B: payday-replay.img is 1474560 bytes, PAYDAY volume, boot signature present
+Part C 6.1: BUILD A MONTH FROM THIS FILE offered for a CSV with recurring deposits
+Part C 6.2/6.3: 3 bills, 2 delayable paychecks on days 14/28, no flexible entry, start balance kept
+smoke_files part A: OK
+smoke_files part B: OK
+smoke_files part C: OK

@@ -676,3 +676,126 @@ def extract(text: str, kind: str = "csv", sign: str = "auto", date_format: str =
                     "choices": {"mdy": _brief(a), "dmy": _brief(b)}}
         out = a
     return out
+
+
+# ---------- build a month from a bank file (session 17, part C) ----------
+# Pure helpers added beside extract(). They reuse the same reading and detection and never change
+# what extract returns for any input. Money stays in cents via decimal.Decimal (model.to_cents).
+
+def _rows_and_bills(text: str, kind: str, sign: str, date_format: str):
+    """The parsed rows and the detected bills, read exactly as _read does for a CSV or text file.
+
+    Returns (rows, bills). Raises ValueError with a readable message on anything unreadable, so the
+    caller can report it. This shares _read's reading steps but keeps its own copy of the rows so
+    nothing extract computes is disturbed.
+    """
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("The file is empty.")
+    if len(text) > MAX_CHARS:
+        raise ValueError("The file is too large to read here.")
+    sign = sign if sign in ("negative", "positive") else "auto"
+    date_format = date_format if date_format in ("mdy", "dmy") else "auto"
+    if kind == "csv":
+        rows, notes, info = rows_from_csv(text, date_format)
+        order, single = info["order"], info["single"]
+    else:
+        rows, order, _unreadable = rows_from_text(text, date_format)
+        single = True
+    if rows and single:
+        rows, _how = orient(rows, [], sign)
+    rows = _assign_years([dict(r) for r in rows])
+    bills = detect_recurring(rows)
+    return rows, bills
+
+
+def build_month(text: str, kind: str, sign: str, date_format: str, start_balance) -> dict:
+    """Build a 30-day month from a bank file: every high/medium-confidence recurring bill as a fixed
+    expense on its usual day, and every deposit a recurring payer made in the most recent calendar
+    month of the file as a paycheck that can be late on the day it arrived. No flexible purchase is
+    added; the given start balance is kept verbatim. The result is a plain scenario dict that passes
+    model.parse_scenario.
+
+    A recurring payer is one whose money-in rows (positive cents, or income words) share a payee_key
+    across two or more distinct calendar months. Deposits in only one month give no paychecks.
+    """
+    rows, found = _rows_and_bills(text, kind, sign, date_format)
+
+    # Bills: keep high and medium confidence only, as fixed expenses on their usual day (clamped).
+    bill_txs = []
+    for i, b in enumerate(found):
+        if b["confidence"] not in ("high", "medium"):
+            continue
+        day = max(1, min(30, int(b["day"])))
+        bill_txs.append({
+            "id": f"bill{i}",
+            "label": b["name"][:40],
+            "amount": f"-{b['amount']}",   # b['amount'] is a positive dollar string
+            "day": day,
+            "kind": "fixed",
+        })
+
+    # Deposits: money-in rows grouped by payee_key; a payer counts when it appears in two or more
+    # distinct calendar months. Paychecks are that payer's deposits in the most recent month.
+    groups: dict[str, list] = {}
+    for r in rows:
+        is_income = r["cents"] > 0 or any(w in r["desc"].lower() for w in INCOME_WORDS)
+        if not is_income or r["cents"] <= 0:
+            continue
+        key = payee_key(r["desc"])
+        if not key:
+            continue
+        groups.setdefault(key, []).append(r)
+
+    income_txs = []
+    idx = 0
+    for key, rs in groups.items():
+        months = {(r["year"], r["month"]) for r in rs}
+        if len(months) < 2:
+            continue   # a one-month payer is not a recurring paycheck
+        most_recent = max(months)   # (year, month); None years sort low, real years win
+        for r in rs:
+            if (r["year"], r["month"]) != most_recent:
+                continue
+            day = max(1, min(30, int(r["day"])))
+            cents = r["cents"]
+            income_txs.append({
+                "id": f"pay{idx}",
+                "label": _nice_name(r["desc"])[:40],
+                "amount": f"{cents // 100}.{cents % 100:02d}",
+                "day": day,
+                "kind": "income",
+                "delayable": True,
+            })
+            idx += 1
+
+    scenario = {
+        "name": "Built from your file",
+        "start_balance": str(start_balance),
+        "horizon_days": 30,
+        "ghost_delay_days": 2,
+        "transactions": bill_txs + income_txs,
+    }
+    return scenario
+
+
+def run_build_month(text: str, kind: str = "csv", sign: str = "auto",
+                    date_format: str = "auto", start_balance: str = "0.00") -> str:
+    """Browser-callable wrapper around build_month; always returns JSON text and never raises.
+
+    Returns {"ok": True, "scenario": {...}, "bills": N, "paychecks": M} or {"ok": False, errors}.
+    The scenario is validated through model.parse_scenario so the browser only ever loads a month
+    the engine accepts.
+    """
+    import json as _json
+    try:
+        sc = build_month(text, kind, sign, date_format, start_balance)
+    except Exception as e:  # noqa: BLE001 — the browser must get a message, never a crash
+        return _json.dumps({"ok": False, "errors": [f"Could not build a month: {e}"]})
+    try:
+        from model import parse_scenario
+        parse_scenario(sc)
+    except Exception as e:  # noqa: BLE001
+        return _json.dumps({"ok": False, "errors": [f"The built month is not valid: {e}"]})
+    bills_n = sum(1 for t in sc["transactions"] if t["kind"] == "fixed")
+    pay_n = sum(1 for t in sc["transactions"] if t["kind"] == "income")
+    return _json.dumps({"ok": True, "scenario": sc, "bills": bills_n, "paychecks": pay_n})

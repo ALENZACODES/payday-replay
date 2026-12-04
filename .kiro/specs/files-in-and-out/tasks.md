@@ -1,0 +1,15 @@
+# Tasks: Files in and out
+- [x] 1. Part A failing tests: tests/test_exports_js.py (link and QIF), scripts/smoke_files.py part A
+  - _Requirements: 1.1 to 4.3_
+- [x] 2. Part A: docs/exports.js (encodeMonth, decodeMonth, scenarioToQif), docs/files.js, docs/files.css, the app.js edits
+  - _Requirements: 1.1 to 4.3_
+- [x] 3. Part B failing tests: tests/test_floppy_image.py with an independent reader
+  - _Requirements: 5.1 to 5.5_
+- [x] 4. Part B: fat12Image and SAVE TO FLOPPY
+  - _Requirements: 5.1 to 5.5_
+- [x] 5. Part C failing tests: tests/test_build_month.py and a made-up fixture
+  - _Requirements: 6.1 to 6.4_
+- [x] 6. Part C: build_month and the button in the import dialog
+  - _Requirements: 6.1 to 6.4_
+- [x] 7. Session 17 checks run: pytest, check_sample, benchmark_importer, smoke_test (unchanged) and smoke_files all pass
+  - _Requirements: 1.1 to 6.4_
