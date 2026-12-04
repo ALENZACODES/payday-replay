@@ -6,9 +6,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=12";
-import { setupBills } from "./bills.js?v=12";
-import { replayShortNote, dailyRows } from "./rules.js?v=12";
+import { createAudio } from "./audio.js?v=13";
+import { setupBills } from "./bills.js?v=13";
+import { replayShortNote, dailyRows } from "./rules.js?v=13";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
@@ -93,7 +93,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=12`);
+  const r = await fetch(`py/${f}?v=13`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -153,22 +153,22 @@ function setSaveEnabled(on) {
 }
 
 // ---------- register editor ----------
-function rowHtml(t, i) {
+function rowHtml(t, i, pos = i) {
   const kinds = ["fixed", "flexible", "income"].map((k) =>
     `<option value="${k}" ${t.kind === k ? "selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("");
   // accessible name includes the row label so each input is uniquely identified
-  const lbl = esc(t.label || `Row ${i + 1}`);
+  const lbl = esc(t.label || `Row ${pos + 1}`);
   return `<tr class="${esc(t.kind)}" data-i="${i}" data-id="${esc(t.id)}">
     <td class="day" data-th="DAY">
       <input aria-label="Day for ${lbl}" data-f="day" type="number" min="1" value="${esc(t.day)}">
       <span class="day-preview" aria-hidden="true"></span>
     </td>
-    <td class="desc" data-th="DESCRIPTION"><input aria-label="Description for row ${i + 1}" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
+    <td class="desc" data-th="DESCRIPTION"><input aria-label="Description for row ${pos + 1}" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
     <td class="amt" data-th="AMOUNT"><input aria-label="Amount for ${lbl}" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
     <td class="bal" data-th="BALANCE"><output class="balance" aria-label="Balance after ${lbl}"></output></td>
     <td class="kind" data-th="TYPE"><select aria-label="Type for ${lbl}" data-f="kind">${kinds}</select></td>
     <td class="alt" data-th="${t.kind === "income" ? "CAN BE LATE" : "MOVE TO"}">${t.kind === "income"
-      ? `<label class="late"><input type="checkbox" data-f="delayable" aria-label="Ghost Mode can delay ${lbl}" ${t.delayable === false ? "" : "checked"}><span aria-hidden="true">late?</span></label>`
+      ? `<label class="late"><input type="checkbox" data-f="delayable" aria-label="Ghost Mode can delay ${lbl}" ${t.delayable === false ? "" : "checked"}><span class="late-txt" aria-hidden="true">can be late</span></label>`
       : `<input aria-label="Alternative day for ${lbl}" data-f="alt_day" type="number" min="1"
       value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}"
       placeholder="${t.kind === "flexible" ? "day?" : ""}"
@@ -223,7 +223,7 @@ function renderRegister() {
   $("start-bal").value = sc.start_balance;
   $("horizon").value = sc.horizon_days;
   const order = rowOrder();
-  $("rows").innerHTML = order.map(([t, i]) => rowHtml(t, i)).join("");
+  $("rows").innerHTML = order.map(([t, i], pos) => rowHtml(t, i, pos)).join("");
   markMoves();
   updateReplayHint();
 }
@@ -367,14 +367,21 @@ function renderChart() {
   const [on, ghost] = r.baseline;
   const [ron, rghost] = r.replay.timelines;
   lines.push({ tl: on, color: "#F9DC89", dash: "", label: "On time", dim: showReplay });
-  if (ghost) lines.push({ tl: ghost, color: "#B6A4FF", dash: "10 6", label: `Ghost: paycheck ${r.ghost_delay} day${r.ghost_delay !== 1 ? "s" : ""} late`, dim: showReplay });
+  const lateCount = state.scenario.transactions.filter((t) => t.kind === "income" && t.delayable !== false).length;
+  const ghostLabel = lateCount === 0
+    ? "Ghost: no paycheck is marked CAN BE LATE"
+    : `Ghost: ${lateCount === 1 ? "paycheck" : lateCount + " paychecks"} ${r.ghost_delay} day${r.ghost_delay !== 1 ? "s" : ""} late`;
+  if (ghost) lines.push({ tl: ghost, color: "#B6A4FF", dash: "10 6", label: ghostLabel, dim: showReplay });
   if (showReplay) {
     lines.push({ tl: ron, color: "#72E0B4", dash: "", label: "Replay on time" });
     if (rghost) lines.push({ tl: rghost, color: "#72E0B4", dash: "10 6", label: "Replay ghost" });
   }
   const all = lines.flatMap((l) => [...l.tl.lows, ...l.tl.ends]).concat([r.start, 0]);
   let lo = Math.min(...all), hi = Math.max(...all);
-  const pad = Math.max(2000, (hi - lo) * 0.08); lo -= pad; hi += pad;
+  // Room under the lowest point for the 44 px ghost, so it never sits on the day labels.
+  const pad = Math.max(2000, (hi - lo) * 0.08);
+  const padLow = Math.max(pad, ((hi - lo + pad) * 64) / (H - T - B - 64));
+  lo -= padLow; hi += pad;
   const n = r.horizon;
   const x = (d) => L + (d / n) * (W - L - R);
   const y = (c) => T + ((hi - c) / (hi - lo)) * (H - T - B);
@@ -402,7 +409,11 @@ function renderChart() {
   const g = showReplay ? rghost : ghost;
   if (g) {
     const gx = x(Math.max(g.worst_day - 0.75, 0)), gy = y(g.worst);
-    s += `<image href="assets/ghost.svg" x="${gx - 22}" y="${gy + (g.worst < 0 ? 12 : -60)}" width="44" height="44" style="image-rendering:pixelated"/>`;
+    // Below the low point when it is under zero, but never over the day labels; above it otherwise.
+    let gyTop = g.worst < 0 ? gy + 12 : gy - 60;
+    if (gyTop + 44 > H - B - 4) gyTop = gy - 60;
+    gyTop = Math.max(T, gyTop);
+    s += `<image href="assets/ghost.svg" x="${gx - 22}" y="${gyTop}" width="44" height="44" style="image-rendering:pixelated"/>`;
   }
   s += "</svg>";
   $("chart").innerHTML = s;
@@ -469,9 +480,15 @@ function renderResult() {
     v.className = "verdict " + (short ? "bad" : "clear");
     const worstTl = ghost && ghost.worst < on.worst ? ghost : on;
     // Item 8: shortfall days in message
-    const sfDays = worstTl.shortfall_days > 0 ? ` with ${worstTl.shortfall_days} day${worstTl.shortfall_days !== 1 ? "s" : ""} below zero` : "";
+    const days = (n) => `${n} day${n !== 1 ? "s" : ""}`;
+    let sfDays = "";
+    if (ghost && ghost.shortfall_days !== on.shortfall_days) {
+      sfDays = `. Below zero for ${days(on.shortfall_days)} on time and ${days(ghost.shortfall_days)} if the paycheck is late`;
+    } else if (worstTl.shortfall_days > 0) {
+      sfDays = ` with ${days(worstTl.shortfall_days)} below zero`;
+    }
     $("message").textContent = short
-      ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${sfDays}${worstTl === ghost ? " if the paycheck is late" : ""}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
+      ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
       : "Nothing dips below zero. The ghost is bored. Try Ghost Mode to see a late paycheck.";
     moves.innerHTML = ""; proof.textContent = "";
     return;
@@ -480,7 +497,7 @@ function renderResult() {
   v.textContent = r.verdict;
   v.className = "verdict " + (rep.feasible ? "clear" : "bad");
   $("message").textContent = r.message;
-  moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</li>`).join("");
+  moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: <span class="nowrap">Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</span></li>`).join("");
 
   // Item 8: feasible_count and shortfall days in proof line
   const sameEnd = rep.timelines[0].ending === on.ending;
@@ -518,7 +535,10 @@ function clearResult() {
 
 let wasNeg = null;
 function refresh(quiet = false) {
-  if (!analyze(quiet)) {
+  const ok = analyze(quiet);
+  // The register hint follows every edit, so a fixed row clears "Enter one alternative day" at once.
+  updateReplayHint();
+  if (!ok) {
     clearResult();
     return false;
   }
@@ -562,10 +582,10 @@ async function upload(file) {
   const text = await file.text();
   let out;
   try { out = JSON.parse(state.api.run_save(text)); }
-  catch (e) { showErrors(["That file is not a Payday Replay save."]); sfx.bad(); return; }
-  if (!out.ok) { showErrors(out.errors); sfx.bad(); return; }
+  catch (e) { showErrors(["That file is not a Payday Replay save."], "BOO! THAT SAVE FILE CANNOT BE LOADED"); sfx.bad(); return; }
+  if (!out.ok) { showErrors(out.errors, "BOO! THAT SAVE FILE CANNOT BE LOADED"); sfx.bad(); return; }
   // Load the scenario the engine validated, never a re-read of the file.
-  if (!out.scenario) { showErrors(["That file is not a Payday Replay save."]); sfx.bad(); return; }
+  if (!out.scenario) { showErrors(["That file is not a Payday Replay save."], "BOO! THAT SAVE FILE CANNOT BE LOADED"); sfx.bad(); return; }
   if (!(await confirmReplace("Load this save? The changes you made to the month on screen will be replaced. Press SAVE first if you want to keep them."))) return;
   load(out.scenario); sfx.load();
 }
@@ -622,7 +642,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=12");
+      const r = await fetch("kiro-share.json?v=13");
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
@@ -634,16 +654,34 @@ function setupEvidence() {
 }
 
 // ---------- errors ----------
-function showErrors(list) {
-  // Item 11: ghost-voice error heading
-  $("errors").innerHTML = `<b>BOO! THE REGISTER HAS A PROBLEM</b><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
+function showErrors(list, heading = "BOO! THE REGISTER HAS A PROBLEM") {
+  // Item 11: ghost-voice error heading; a bad save file gets its own heading
+  $("errors").innerHTML = `<b>${esc(heading)}</b><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
   $("errors").classList.remove("hidden");
 }
 function hideErrors() { $("errors").classList.add("hidden"); }
 
 // ---------- wire up ----------
 let sample = null;
+let scenarioMenu = [];
+// Fills the SAMPLE menu. If the file cannot be read the menu still offers the demo month.
+async function loadScenarioMenu() {
+  try {
+    const r = await fetch("scenarios.json?v=13");
+    if (!r.ok) throw new Error();
+    scenarioMenu = await r.json();
+  } catch { scenarioMenu = []; return; }
+  const list = $("sample-list");
+  for (const x of scenarioMenu) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.dataset.sample = x.id; b.textContent = x.scenario.name.toUpperCase();
+    const span = document.createElement("span"); span.textContent = x.about;
+    li.append(b, " ", span); list.append(li);
+  }
+}
 async function main() {
+  loadScenarioMenu();
   // Item 10: parallel fetch with response.ok checks
   const pyPromise = loadPython().catch((err) => { throw new Error(`Python failed to load: ${err.message}`); });
   let sampleData;
@@ -749,10 +787,20 @@ async function main() {
     state.mode = "original"; refresh(); sfx.rewind();
   });
   const REPLACE_MSG = "Your changes to this month will be replaced. Press SAVE first if you want to keep them.";
-  $("btn-sample").addEventListener("click", async () => {
+  // SAMPLE opens a menu: the demo month plus the six worked scenarios from tests/fixtures/scenarios.
+  const sampleDlg = $("sample-dialog");
+  $("btn-sample").addEventListener("click", () => { audio.unlock(); sfx.blip(); sampleDlg.showModal(); });
+  sampleDlg.addEventListener("click", async (e) => {
+    if (e.target === sampleDlg) { sampleDlg.close(); return; }
+    const b = e.target.closest("button[data-sample]");
+    if (!b) return;
+    sampleDlg.close();
+    const pick = b.dataset.sample === "demo" ? sample : (scenarioMenu.find((x) => x.id === b.dataset.sample) || {}).scenario;
+    if (!pick) return;
     clearTimeout(editTimer);
-    if (!(await confirmReplace("Load the sample month? " + REPLACE_MSG))) return;
-    load(sample); sfx.blip();
+    const what = b.dataset.sample === "demo" ? "the demo month" : `"${pick.name}"`;
+    if (!(await confirmReplace(`Load ${what}? ` + REPLACE_MSG))) return;
+    load(pick); sfx.blip();
   });
   $("btn-new").addEventListener("click", async () => {
     clearTimeout(editTimer);

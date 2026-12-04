@@ -65,6 +65,22 @@ def oracle_worst(sc, moves, delay):
     return worst
 
 
+def oracle_short_days(sc, moves, delay):
+    """Independent count of days whose balance after that day's bills is below zero."""
+    bal, short = sc.start_cents, 0
+    for d in range(1, sc.horizon + 1):
+        for t in sc.transactions:
+            day = moves.get(t.id, t.day) + (delay if t.delayable else 0)
+            if day == d and t.cents < 0:
+                bal += t.cents
+        short += bal < 0
+        for t in sc.transactions:
+            day = moves.get(t.id, t.day) + (delay if t.delayable else 0)
+            if day == d and t.cents > 0:
+                bal += t.cents
+    return short
+
+
 def oracle_min_changes(sc):
     flex = sc.flexible
     delays = [0] + ([sc.ghost_delay] if sc.ghost_delay else [])
@@ -89,12 +105,14 @@ def oracle_rank_key_feasible(sc, moves: dict) -> tuple:
 
 
 def oracle_rank_key_infeasible(sc, moves: dict) -> tuple:
-    """Rank key for infeasible schedules: (-worst, changes, total_shift, sorted_ids)."""
+    """Rank key for infeasible schedules:
+    (-worst, most days below zero on one timeline, total days below zero, changes, total_shift, sorted_ids)."""
     by_id = {t.id: t for t in sc.transactions}
     delays = [0] + ([sc.ghost_delay] if sc.ghost_delay else [])
     worst = min(oracle_worst(sc, moves, d) for d in delays)
+    short = [oracle_short_days(sc, moves, d) for d in delays]
     shift = sum(abs(day - by_id[i].day) for i, day in moves.items())
-    return (-worst, len(moves), shift, tuple(sorted(moves)))
+    return (-worst, max(short), sum(short), len(moves), shift, tuple(sorted(moves)))
 
 
 def oracle_winning_moves(sc) -> dict:

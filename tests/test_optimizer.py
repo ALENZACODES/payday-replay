@@ -78,3 +78,15 @@ def test_search_size_is_two_to_the_k():
     rows = [{"id": f"f{i}", "label": "F", "amount": "-1", "day": 1, "kind": "flexible", "alt_day": 2}
             for i in range(10)]
     assert replay(base(rows, start="0")).schedules_checked == 1024
+
+
+def test_infeasible_closest_tie_break_by_fewest_days_below_zero():
+    # The showcase dead end at +3: moving Equipment alone and moving both purchases both reach -$30.00,
+    # but moving both is below zero for 1 day instead of 3, so it is the closer option (build 13).
+    import json, pathlib
+    sc = json.loads((pathlib.Path(__file__).resolve().parents[1] / "docs" / "sample.json").read_text())
+    sc["ghost_delay_days"] = 3
+    r = replay(parse_scenario(sc))
+    assert not r.feasible and r.worst == -3000
+    assert sorted(m[0] for m in r.moves) == ["gear", "phones"]
+    assert [t.shortfall_days for t in r.timelines] == [0, 1]

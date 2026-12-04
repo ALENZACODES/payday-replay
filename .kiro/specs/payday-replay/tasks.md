@@ -237,3 +237,12 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 55. Current screenshots and build number (built outside Kiro, no Kiro session)
   - scripts/make_screenshots.py drives the app and saves media/screens. The site shows Build 12 in the footer and every file is loaded with ?v=12. Running axe with the daily table open after REPLAY found the dimmed chart legend at 4.45 to 1 contrast; it is now 0.65 opacity and passes.
   - _Requirements: 6_
+
+- [x] 56. Build 13 fixes (built outside Kiro, no Kiro session)
+  - REPLAY bar sticks to the bottom of the screen at every width while the Timeline is in view, and the Timeline comes first up to 1,259 px; checked at 1366x768, 1024x768, 1440x900 and 390x844.
+  - The register hint refreshes on every edit, so the alternative day warning goes away once the day is typed.
+  - Requirement 3.5: the closest option breaks equal worst balances by fewest days below zero before fewest changes; the oracle and the Crew expected output follow it.
+  - Ghost sprite kept off the day labels, phone Type menu widened, fixed rows hide the empty MOVE TO box, ghost legend and pre-Replay day counts reworded.
+  - SAMPLE opens a menu of the demo month and the six worked scenarios (docs/scenarios.json, checked against tests/fixtures/scenarios).
+  - Crew links and the two in-app evidence links pinned to tagged commits; build 13 in the footer, every file loaded with ?v=13.
+

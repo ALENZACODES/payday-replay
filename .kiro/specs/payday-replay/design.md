@@ -93,7 +93,7 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
 12. **The running balance agrees with the simulation.** For any generated month, the smallest of the starting balance and the per row balances equals the reported on time low, the last row equals the on time ending balance, and each row moves the balance by exactly its own amount in posting order.
 13. **The replay balance agrees with the replay schedule.** For any generated month, the replay row balances (computed by `row_balances` with the replay moves applied, in posting order of the moved days) have a minimum, with the starting balance, equal to the proposed schedule's on time low, and the last row equals its on time ending balance.
    Validates: Requirement 6.13. Test: `tests/test_properties.py::test_row_balances_match_the_reported_low_and_ending`.
-   (Properties 8 to 12 were added outside Kiro.)
+   (Properties 8 to 13 were added outside Kiro.)
 
 ## Error handling
 

@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -158,6 +158,15 @@
   <p class="bills-actions"><button id="bills-close" class="btn" type="button">CLOSE</button></p>
 </dialog>
 
+<dialog id="sample-dialog" class="bills samples" aria-labelledby="sample-h">
+  <h2 id="sample-h">PICK A SAMPLE MONTH</h2>
+  <p>Every month here is made up. Each one shows a different way a late paycheck plays out.</p>
+  <ul id="sample-list" class="sample-list">
+    <li><button type="button" class="btn btn-gold" data-sample="demo">THE DEMO MONTH</button> <span>Rent, two purchases that can wait and one paycheck. Ghost Mode at +2 shows a fix, +3 shows a dead end.</span></li>
+  </ul>
+  <form method="dialog" class="bills-actions"><button class="btn" value="close">CLOSE</button></form>
+</dialog>
+
 <dialog id="confirm-dialog" class="bills confirm" aria-labelledby="confirm-h">
   <h2 id="confirm-h">REPLACE YOUR MONTH?</h2>
   <p id="confirm-text"></p>
@@ -184,14 +193,14 @@
       <tr><td>Playwright MCP: Kiro looked at the phone and desktop layouts</td><td><code>docs/style.css</code>, session 6</td><td><code>scripts/smoke_test.py</code> at 390 and 1440 px</td></tr>
       <tr><td>Kiro Crew companion that runs the same engine</td><td>the separate payday-replay-crew repository</td><td>its 57 tests and a verification bundle</td></tr>
     </tbody></table></div>
-  <p class="hint">Every transcript is in <a href="https://github.com/ALENZACODES/payday-replay/tree/main/evidence/kiro-sessions" target="_blank" rel="noopener">evidence/kiro-sessions</a>. The full account, including where Kiro was wrong, is in <a href="https://github.com/ALENZACODES/payday-replay/blob/main/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</p>
+  <p class="hint">Every transcript is in <a href="https://github.com/ALENZACODES/payday-replay/tree/kiroween-submission-2026-12-04-b13/evidence/kiro-sessions" target="_blank" rel="noopener">evidence/kiro-sessions</a>. The full account, including where Kiro was wrong, is in <a href="https://github.com/ALENZACODES/payday-replay/blob/kiroween-submission-2026-12-04-b13/KIRO.md" target="_blank" rel="noopener">KIRO.md</a>.</p>
   <p class="bills-actions"><button id="evidence-close" class="btn" type="button">CLOSE</button></p>
 </dialog>
 
 <footer class="foot" inert>
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
-  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a> <span class="build" id="build">Build 12, Dec 4 2026</span></p>
+  <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a> <span class="build" id="build">Build 13, Dec 4 2026</span></p>
 </footer>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

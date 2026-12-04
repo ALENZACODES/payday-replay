@@ -70,3 +70,15 @@ def test_non_delayable_income_stays_put_in_ghost_mode():
     # benefit on day 20 is not delayable, both jobs are: by day 20 the two timelines agree again
     assert on["ends"][19] == ghost["ends"][19] == 93000
     assert ghost["lows"][9] == -42000      # day 10, before the late Job A pay arrives
+
+
+def test_sample_menu_file_matches_the_fixtures():
+    # docs/scenarios.json feeds the SAMPLE menu in the app; it must be the same six worked scenarios.
+    import sys
+    sys.path.insert(0, str(DIR.parents[2] / "scripts"))
+    import make_scenarios
+    published = json.loads((DIR.parents[2] / "docs" / "scenarios.json").read_text())
+    assert published == make_scenarios.build()
+    assert len(published) == 6
+    for item in published:
+        assert api.analyze(item["scenario"])["ok"]

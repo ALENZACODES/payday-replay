@@ -1,0 +1,328 @@
+[
+ {
+  "id": "student",
+  "about": "One textbook can wait until day 20. Moving it keeps the month at or above zero even with the paycheck two days late.",
+  "scenario": {
+   "name": "Student, one part-time paycheck",
+   "start_balance": "300.00",
+   "horizon_days": 30,
+   "ghost_delay_days": 2,
+   "transactions": [
+    {
+     "id": "rent",
+     "label": "Rent share",
+     "amount": "-250.00",
+     "day": 1,
+     "kind": "fixed"
+    },
+    {
+     "id": "book",
+     "label": "Textbook",
+     "amount": "-120.00",
+     "day": 3,
+     "kind": "flexible",
+     "alt_day": 20
+    },
+    {
+     "id": "bus",
+     "label": "Bus pass",
+     "amount": "-40.00",
+     "day": 5,
+     "kind": "fixed"
+    },
+    {
+     "id": "pay",
+     "label": "Part-time pay",
+     "amount": "400.00",
+     "day": 14,
+     "kind": "income"
+    },
+    {
+     "id": "food",
+     "label": "Groceries",
+     "amount": "-60.00",
+     "day": 18,
+     "kind": "fixed"
+    }
+   ]
+  }
+ },
+ {
+  "id": "hourly-worker",
+  "about": "Four weekly paychecks, every one a day late in Ghost Mode. Buying the ticket on day 22 instead of day 14 is enough.",
+  "scenario": {
+   "name": "Hourly worker, weekly pay",
+   "start_balance": "200.00",
+   "horizon_days": 28,
+   "ghost_delay_days": 1,
+   "transactions": [
+    {
+     "id": "phone",
+     "label": "Phone",
+     "amount": "-60.00",
+     "day": 3,
+     "kind": "fixed"
+    },
+    {
+     "id": "pay1",
+     "label": "Weekly pay",
+     "amount": "320.00",
+     "day": 5,
+     "kind": "income"
+    },
+    {
+     "id": "pay2",
+     "label": "Weekly pay",
+     "amount": "320.00",
+     "day": 12,
+     "kind": "income"
+    },
+    {
+     "id": "pay3",
+     "label": "Weekly pay",
+     "amount": "320.00",
+     "day": 19,
+     "kind": "income"
+    },
+    {
+     "id": "pay4",
+     "label": "Weekly pay",
+     "amount": "320.00",
+     "day": 26,
+     "kind": "income"
+    },
+    {
+     "id": "g1",
+     "label": "Groceries",
+     "amount": "-90.00",
+     "day": 6,
+     "kind": "fixed"
+    },
+    {
+     "id": "g2",
+     "label": "Groceries",
+     "amount": "-90.00",
+     "day": 13,
+     "kind": "fixed"
+    },
+    {
+     "id": "g3",
+     "label": "Groceries",
+     "amount": "-90.00",
+     "day": 20,
+     "kind": "fixed"
+    },
+    {
+     "id": "g4",
+     "label": "Groceries",
+     "amount": "-90.00",
+     "day": 27,
+     "kind": "fixed"
+    },
+    {
+     "id": "ticket",
+     "label": "Concert ticket",
+     "amount": "-150.00",
+     "day": 14,
+     "kind": "flexible",
+     "alt_day": 22
+    },
+    {
+     "id": "rent",
+     "label": "Rent",
+     "amount": "-500.00",
+     "day": 15,
+     "kind": "fixed"
+    }
+   ]
+  }
+ },
+ {
+  "id": "freelancer",
+  "about": "The invoice is five days late but the platform payout is not delayable. Two schedules are safe; Replay picks the one with fewer changes, which lands exactly on $0.00.",
+  "scenario": {
+   "name": "Freelancer, client invoice paid late",
+   "start_balance": "1600.00",
+   "horizon_days": 31,
+   "ghost_delay_days": 5,
+   "transactions": [
+    {
+     "id": "rent",
+     "label": "Rent",
+     "amount": "-1400.00",
+     "day": 1,
+     "kind": "fixed"
+    },
+    {
+     "id": "inv",
+     "label": "Client invoice",
+     "amount": "1500.00",
+     "day": 10,
+     "kind": "income"
+    },
+    {
+     "id": "ins",
+     "label": "Insurance",
+     "amount": "-300.00",
+     "day": 11,
+     "kind": "flexible",
+     "alt_day": 20
+    },
+    {
+     "id": "soft",
+     "label": "Software renewal",
+     "amount": "-200.00",
+     "day": 12,
+     "kind": "flexible",
+     "alt_day": 29
+    },
+    {
+     "id": "payout",
+     "label": "Platform payout",
+     "amount": "900.00",
+     "day": 28,
+     "kind": "income",
+     "delayable": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "multiple-paychecks",
+  "about": "Both jobs pay three days late; the benefit does not move. Moving the gift helps (-$420 to -$300) but nothing allowed keeps the month above zero, and the app says so.",
+  "scenario": {
+   "name": "Two jobs and a benefit",
+   "start_balance": "400.00",
+   "horizon_days": 30,
+   "ghost_delay_days": 3,
+   "transactions": [
+    {
+     "id": "rent",
+     "label": "Rent",
+     "amount": "-300.00",
+     "day": 1,
+     "kind": "fixed"
+    },
+    {
+     "id": "jobA",
+     "label": "Job A pay",
+     "amount": "700.00",
+     "day": 7,
+     "kind": "income"
+    },
+    {
+     "id": "util",
+     "label": "Utilities",
+     "amount": "-150.00",
+     "day": 8,
+     "kind": "fixed"
+    },
+    {
+     "id": "car",
+     "label": "Car payment",
+     "amount": "-250.00",
+     "day": 9,
+     "kind": "fixed"
+    },
+    {
+     "id": "jobB",
+     "label": "Job B pay",
+     "amount": "450.00",
+     "day": 9,
+     "kind": "income"
+    },
+    {
+     "id": "gift",
+     "label": "Birthday gift",
+     "amount": "-120.00",
+     "day": 10,
+     "kind": "flexible",
+     "alt_day": 21
+    },
+    {
+     "id": "benefit",
+     "label": "Monthly benefit",
+     "amount": "200.00",
+     "day": 20,
+     "kind": "income",
+     "delayable": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "bills-exceed-funds",
+  "about": "Rent alone is bigger than the starting balance. Replay shows the closest option (move Streaming to day 16, worst -$1,000.00) and still says NO SAFE REPLAY, because no allowed schedule fixes a month like this.",
+  "scenario": {
+   "name": "Fixed bills bigger than the money",
+   "start_balance": "200.00",
+   "horizon_days": 30,
+   "ghost_delay_days": 0,
+   "transactions": [
+    {
+     "id": "rent",
+     "label": "Rent",
+     "amount": "-1200.00",
+     "day": 1,
+     "kind": "fixed"
+    },
+    {
+     "id": "stream",
+     "label": "Streaming",
+     "amount": "-20.00",
+     "day": 5,
+     "kind": "flexible",
+     "alt_day": 16
+    },
+    {
+     "id": "pay",
+     "label": "Paycheck",
+     "amount": "1000.00",
+     "day": 15,
+     "kind": "income"
+    }
+   ]
+  }
+ },
+ {
+  "id": "deposit-outside-window",
+  "about": "A three day delay pushes the day 13 paycheck past day 14. The ghost timeline leaves it out and names it, instead of quietly counting money that has not arrived.",
+  "scenario": {
+   "name": "Paycheck pushed past the last day",
+   "start_balance": "500.00",
+   "horizon_days": 14,
+   "ghost_delay_days": 3,
+   "transactions": [
+    {
+     "id": "food",
+     "label": "Groceries",
+     "amount": "-150.00",
+     "day": 4,
+     "kind": "fixed"
+    },
+    {
+     "id": "phone",
+     "label": "Phone",
+     "amount": "-80.00",
+     "day": 10,
+     "kind": "fixed"
+    },
+    {
+     "id": "concert",
+     "label": "Concert",
+     "amount": "-200.00",
+     "day": 12,
+     "kind": "flexible",
+     "alt_day": 14
+    },
+    {
+     "id": "pay",
+     "label": "Paycheck",
+     "amount": "900.00",
+     "day": 13,
+     "kind": "income"
+    }
+   ]
+  }
+ }
+]

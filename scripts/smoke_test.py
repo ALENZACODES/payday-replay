@@ -23,6 +23,12 @@ def serve():
     return f"http://127.0.0.1:{httpd.server_port}/"
 
 
+def pick_sample(pg, which="demo"):
+    """SAMPLE opens a menu (build 13); pick the demo month or one of the six worked scenarios."""
+    pg.click("#btn-sample")
+    pg.click(f'#sample-dialog [data-sample="{which}"]')
+
+
 def accept_if_asked(pg):
     """A page that has played with its month is asked before a loaded save replaces it. Say yes if the question is up."""
     pg.wait_for_timeout(500)
@@ -81,6 +87,9 @@ def main():
         page.click("#btn-replay")
         assert text("#verdict") == "NO SAFE REPLAY", text("#verdict")
         assert "closest option" in text("#balance-note") and "still short" in text("#balance-note"), text("#balance-note")
+        # Build 13: equal worst options rank by fewest days below zero, so the dead end moves both purchases
+        ids = page.evaluate("window.__payday.state.result.replay.moves.map(m => m.id).sort()")
+        assert ids == ["gear", "phones"], ids
         # Days below zero are reported per timeline, never added across the on time and late timelines
         tls = page.evaluate("window.__payday.state.result.replay.timelines.map(t => t.shortfall_days)")
         proof_txt = text("#proof")
@@ -143,7 +152,7 @@ def main():
         # --- XSS prevention: label with HTML special chars must not execute (bugfix A1-A3) ---
         xss_payload = "<img src=x onerror=window.__pwned=1>"
         # Reload sample to get a clean state before XSS test
-        page.click("#btn-sample")
+        pick_sample(page)
         page.wait_for_selector("body[data-ready='1']")
         desc_input = page.locator('#rows tr:first-child input[data-f="label"]')
         desc_input.click()
@@ -159,7 +168,7 @@ def main():
 
         # --- Corrupt upload guard: {} must not replace the register (bugfix B1) ---
         # Reload sample so we have a known clean register
-        page.click("#btn-sample")
+        pick_sample(page)
         page.wait_for_selector("body[data-ready='1']")
         row_count_before = page.locator("#rows tr").count()
         with tempfile.NamedTemporaryFile(suffix=".json", mode="w", delete=False) as tf:
@@ -190,7 +199,7 @@ def main():
             finally:
                 os.unlink(path)
 
-        page.click("#btn-sample")
+        pick_sample(page)
         page.wait_for_selector("body[data-ready='1']")
         sample_rows = page.locator("#rows tr").count()
         sample_start = page.input_value("#start-bal")
@@ -200,7 +209,7 @@ def main():
         assert page.locator("#rows tr").count() == sample_rows, "nested 'scenario' key replaced the register"
         assert page.input_value("#start-bal") == "900.00", page.input_value("#start-bal")
         for bad_version in (True, 1.0, [1], {"v": 1}):
-            page.click("#btn-sample")
+            pick_sample(page)
             page.wait_for_selector("body[data-ready='1']")
             upload_json({"format": "payday-replay-save", "version": bad_version,
                          "scenario": dict(sample, start_balance="900.00")})
@@ -400,7 +409,7 @@ def main():
         assert not small, f"chart labels under 20 px on a phone: {small}"
         hh = fp.evaluate("document.querySelector('.top').getBoundingClientRect().height")
         assert hh <= 170, f"the phone header is {hh}px tall"
-        fp.click("#btn-sample")                       # nothing changed yet, so no question
+        pick_sample(fp)                       # nothing changed yet, so no question
         assert fp.locator("#confirm-dialog[open]").count() == 0, "an untouched month should be replaced without asking"
         fp.click("#steps-x")
         assert fp.is_hidden("#steps")
@@ -414,14 +423,14 @@ def main():
         fp.click("#btn-new")
         fp.wait_for_selector("#confirm-dialog[open]")
         fp.click("#confirm-no")
-        fp.click("#btn-sample")
+        pick_sample(fp)
         fp.wait_for_selector("#confirm-dialog[open]")
         fp.click("#confirm-no")
         assert fp.evaluate("window.__payday.isDirty()"), "playing with the month should count as working on it"
         first_label = fp.input_value("#rows tr:first-child [data-f='label']")
         fp.fill("#rows tr:first-child [data-f='label']", "My own rent")
         fp.press("#rows tr:first-child [data-f='label']", "Tab")
-        fp.click("#btn-sample")
+        pick_sample(fp)
         fp.wait_for_selector("#confirm-dialog[open]")
         assert fp.evaluate("document.activeElement.id") == "confirm-no", "the safe choice should have focus"
         fp.click("#confirm-no")
@@ -430,7 +439,7 @@ def main():
         fp.wait_for_selector("#confirm-dialog[open]")
         fp.keyboard.press("Escape")
         assert fp.input_value("#rows tr:first-child [data-f='label']") == "My own rent", "Escape lost the edit"
-        fp.click("#btn-sample")
+        pick_sample(fp)
         fp.wait_for_selector("#confirm-dialog[open]")
         fp.click("#confirm-yes")
         fp.wait_for_function("l => document.querySelector(\"#rows tr:first-child [data-f='label']\").value === l", arg=first_label, timeout=5000)
@@ -586,12 +595,52 @@ def main():
         low = sp.inner_text("#s-on b").strip()
         assert not low.startswith("-"), f"NEW opened a month in the red ({low})"
         # Singular wording: one authorized change lifts
-        sp.click("#btn-sample"); sp.wait_for_timeout(300)
+        pick_sample(sp); sp.wait_for_timeout(300)
         sp.click("[data-delay='0']"); sp.click("#btn-replay"); sp.wait_for_timeout(500)
         msg = sp.inner_text("#message")
         assert "1 authorized changes" not in msg and "1 authorized change lift " not in msg, msg
         print(f"Interface checks passed: note {note_px}px, focus kept on Type menu, chart reason, NEW starts at {low}")
         sp.close()
+
+        # --- Build 13 checks: REPLAY in the first screen, SAMPLE menu, fresh hint, phone Type menu, D10 label ---
+        for w, h in ((1366, 768), (1024, 768), (1440, 900), (390, 844)):
+            lp = b.new_page(viewport={"width": w, "height": h})
+            lp.goto(url + "#fast"); lp.click("#start", timeout=120000); lp.wait_for_selector("body[data-ready='1']")
+            lp.evaluate("window.scrollTo(0, 0)"); lp.wait_for_timeout(200)
+            r = lp.evaluate("(() => { const r = document.getElementById('btn-replay').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+            assert r[0] >= 0 and r[1] <= r[2], f"REPLAY is not in the first screen at {w}x{h}: {r}"
+            lp.close()
+        mp = b.new_page(viewport={"width": 1440, "height": 900})
+        mp.goto(url + "#fast"); mp.click("#start", timeout=120000); mp.wait_for_selector("body[data-ready='1']")
+        mp.click("#btn-sample"); mp.wait_for_selector("#sample-dialog[open]")
+        mp.wait_for_function("document.querySelectorAll('#sample-list button').length === 7")
+        mp.click('#sample-dialog [data-sample="student"]')
+        accept_if_asked(mp)
+        assert mp.inner_text("#scenario-name").strip() == "Student, one part-time paycheck", mp.inner_text("#scenario-name")
+        # Mark a fixed bill Flexible: the warning shows, then goes away once its day is typed
+        row = mp.locator("#rows tr.fixed").first
+        row.locator("select[data-f='kind']").select_option("flexible")
+        mp.wait_for_timeout(300)
+        assert "Enter one alternative day" in mp.inner_text("#register-hint"), mp.inner_text("#register-hint")
+        empty = mp.locator("#rows tr.flexible input[data-f='alt_day']").evaluate_all("els => els.map((e, i) => e.value === '' ? i : -1).filter(i => i >= 0)")
+        target = mp.locator("#rows tr.flexible input[data-f='alt_day']").nth(empty[0])
+        target.fill("25"); target.dispatch_event("change"); mp.wait_for_timeout(500)
+        assert "Enter one alternative day" not in mp.inner_text("#register-hint"), "the stale warning stayed after the day was typed"
+        mp.close()
+        ph = b.new_page(viewport={"width": 390, "height": 844})
+        ph.goto(url + "#fast"); ph.click("#start", timeout=120000); ph.wait_for_selector("body[data-ready='1']")
+        clipped = ph.evaluate("""[...document.querySelectorAll('#rows select[data-f="kind"]')].filter(s => s.scrollWidth > s.clientWidth + 1).length""")
+        wide = ph.evaluate("""Math.min(...[...document.querySelectorAll('#rows select[data-f="kind"]')].map(s => s.getBoundingClientRect().width))""")
+        assert clipped == 0 and wide >= 108, f"the phone Type menu is clipped ({clipped} menus, narrowest {wide}px)"
+        for delay in ("2", "3", "5"):
+            ph.click(f"[data-delay='{delay}']"); ph.wait_for_timeout(300)
+            hit = ph.evaluate("""(() => { const img = document.querySelector('#chart svg image'); if (!img) return null;
+              const a = img.getBoundingClientRect();
+              return [...document.querySelectorAll('#chart svg text')].filter(t => /^D\d|^Start/.test(t.textContent)).map(t => t.getBoundingClientRect())
+                .some(r => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom); })()""")
+            assert hit is not True, f"the ghost covers a day label at +{delay} on a phone"
+        ph.close()
+        print("Build 13: REPLAY in the first screen at 1366x768, 1024x768, 1440x900 and 390x844, SAMPLE menu of 7, hint clears, phone Type menu fits, ghost clear of day labels")
 
         # --- axe-core accessibility check (if loadable from CDN) ---
         axe_page = b.new_page(viewport={"width": 1440, "height": 900})

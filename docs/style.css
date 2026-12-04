@@ -154,10 +154,15 @@ tr.moved td.day input { color: var(--replay); }
   /* Layout: day + description fill the first line; amount + type + alt + remove fill the second */
   #rows td.day  { flex: 0 0 56px; }
   #rows td.desc { flex: 1 1 calc(100% - 70px); min-width: 0; }
-  #rows td.amt  { flex: 0 0 110px; }
-  #rows td.kind { flex: 1 1 0; min-width: 90px; }
-  #rows td.alt  { flex: 0 0 64px; }
+  #rows td.amt  { flex: 0 0 96px; }
+  #rows td.kind { flex: 1 1 0; min-width: 112px; }
+  #rows td.alt  { flex: 0 0 60px; }
   #rows td.rm   { flex: 0 0 44px; display: flex; align-items: flex-end; justify-content: center; }
+  #rows td.kind select { padding: 2px 2px; }
+  /* A fixed bill cannot move, so its empty MOVE TO box is hidden (the space stays so rows line up) */
+  #rows tr.fixed td.alt { visibility: hidden; }
+  /* The caption above the box already says CAN BE LATE */
+  #rows td.alt .late-txt { display: none; }
   #rows td input, #rows td select { width: 100%; font-size: 20px; }
   #rows td.day input, #rows td.alt input { width: 100%; }
   /* restore row backgrounds that the per-cell override cleared */
@@ -226,12 +231,13 @@ td input, td select { vertical-align: middle; }
 .bills-opts .hint { flex-basis: 100%; margin: 0; font-size: 20px; }
 dialog.confirm { width: min(520px, calc(100vw - 24px)); }
 dialog.confirm form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+/* REPLAY stays on screen at every width while the timeline panel is in view, so it is in the first screen on a laptop too */
+.play .controls { position: sticky; bottom: 0; z-index: 6; margin: 12px -18px 0; padding: 10px 18px;
+  background: var(--panel); border-top: 4px solid var(--steel); box-shadow: 0 -6px 0 var(--shadow); }
 @media (max-width: 700px) {
   .steps { font-size: 20px; gap: 4px 12px; padding: 6px 8px; }
   .steps li b { width: 24px; height: 24px; font-size: 11px; }
-  /* Replay stays on screen while the timeline panel is in view, so it is reachable without scrolling */
-  .play .controls { position: sticky; bottom: 0; z-index: 6; flex-wrap: nowrap; gap: 10px; margin: 12px -12px 0; padding: 10px 12px;
-    background: var(--panel); border-top: 4px solid var(--steel); box-shadow: 0 -6px 0 var(--shadow); }
+  .play .controls { flex-wrap: nowrap; gap: 10px; margin: 12px -12px 0; padding: 10px 12px; }
   .play .controls .btn-big { flex: 1 1 0; justify-content: center; padding: 12px 8px; }
 }
 
@@ -301,7 +307,7 @@ th.bal-h { text-align: right; line-height: 1.5; }
   output.balance { font-size: 20px; min-width: 4.4em; }
   .del { min-width: 36px; padding: 6px 2px; }
 }
-@media (min-width: 701px) and (max-width: 1259px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 701px) and (max-width: 1259px) { .grid { grid-template-columns: minmax(0, 1fr); } .grid > .play { order: -1; } }
 
 /* Daily balance table: the text version of the chart */
 .daily { margin: 4px 0 12px; }
@@ -317,3 +323,11 @@ td.alt input[type="checkbox"], #rows td.alt input[type="checkbox"] { width: 24px
 .build { color: #cfd6ea; }
 #daily-table tbody th { position: static; background: none; font-family: var(--vt); font-size: 22px; color: var(--cream); }
 #daily-table thead th { white-space: normal; vertical-align: bottom; }
+.nowrap { white-space: nowrap; }
+td.alt .late-txt { font-size: 17px; line-height: 0.95; max-width: 4.2em; }
+.sample-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.sample-list li { display: grid; grid-template-columns: minmax(0, 16em) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.sample-list .btn { text-align: left; line-height: 1.5; }
+.sample-list span { font-size: 20px; }
+dialog.samples { width: min(760px, calc(100vw - 24px)); }
+@media (max-width: 700px) { .sample-list li { grid-template-columns: minmax(0, 1fr); } }

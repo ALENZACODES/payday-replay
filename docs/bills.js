@@ -3,7 +3,7 @@
 // The file is never uploaded. The PDF and picture readers are code fetched on demand from a CDN.
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-import { pdfPageProblem } from "./rules.js?v=12";
+import { pdfPageProblem } from "./rules.js?v=13";
 const MAX_TEXT = 2 * 1024 * 1024, MAX_BINARY = 15 * 1024 * 1024;
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "bmp"];
 const TEXT_EXT = ["csv", "tsv", "txt"];
@@ -164,8 +164,8 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     busy(true);
     try {
       const [csv, base] = await Promise.all([
-        fetch("sample-statement.csv?v=12").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
-        fetch("sample-month.json?v=12").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch("sample-statement.csv?v=13").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=13").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       ]);
       if (mine !== ticket) return;
       busy(false);

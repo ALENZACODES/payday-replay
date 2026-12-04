@@ -51,7 +51,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 2. THE Optimizer SHALL always evaluate the on time timeline and SHALL additionally evaluate the ghost timeline WHEN the ghost delay is greater than zero.
 3. A schedule SHALL be feasible only WHEN its worst balance is at or above zero in every selected timeline.
 4. THE Optimizer SHALL rank feasible schedules by fewest changes, then highest worst balance, then smallest total days moved, then a deterministic id order.
-5. IF no schedule is feasible THEN THE Optimizer SHALL say so plainly and SHALL show the schedule with the highest worst balance as the closest option, breaking ties by fewest changes, then smallest total days moved, then id order.
+5. IF no schedule is feasible THEN THE Optimizer SHALL say so plainly and SHALL show the schedule with the highest worst balance as the closest option, breaking ties by fewest days below zero (the most on any one timeline, then the total across timelines), then fewest changes, then smallest total days moved, then id order. (The days below zero tie break was added outside Kiro in build 13.)
 6. THE Optimizer SHALL never add, remove or change the amount of any transaction.
 7. THE Scenario SHALL allow at most 10 flexible transactions so that the search stays at or below 1,024 schedules.
 8. THE Optimizer SHALL never move a deposit (income transaction). Deposits never change day in any replay schedule.
