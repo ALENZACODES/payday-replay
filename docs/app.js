@@ -829,7 +829,7 @@ function setupEvidence() {
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
-        `(${j.code[2]} percent) and ${j.tests[0].toLocaleString()} of ${j.tests[1].toLocaleString()} lines of tests (${j.tests[2]} percent). The first 12 tasks, the sound, IMPORT BILLS and the fixes between sessions were made outside Kiro.`;
+        `(${j.code[2]} percent) and ${j.tests[0].toLocaleString()} of ${j.tests[1].toLocaleString()} lines of tests (${j.tests[2]} percent). The session 6 commit is mixed (Kiro hit its free plan limit partway through), so its ${j.mixed ? j.mixed.code.toLocaleString() : "0"} code lines are not credited to Kiro. The first 12 tasks, the sound, IMPORT BILLS and the fixes between sessions were made outside Kiro.`;
     } catch { /* keep the plain sentence */ }
   });
   $("evidence-close").addEventListener("click", () => dlg.close());

@@ -44,3 +44,10 @@ def test_share_matches_a_recount_from_git():
     finally:
         os.chdir(cwd)
     assert fresh == j, f"docs/kiro-share.json says {j} but git says {fresh}"
+
+
+def test_mixed_session_6_is_not_credited_to_kiro():
+    """Session 6 was finished outside Kiro after the free plan limit, so its commit is reported apart, never as Kiro."""
+    import kiro_share
+    assert "2d714d8" in kiro_share.MIXED
+    assert not (kiro_share.KIRO & kiro_share.MIXED)

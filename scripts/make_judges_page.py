@@ -2,7 +2,7 @@
 import re, pathlib, markdown
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Links are pinned to the submission tag so judges see exactly what was submitted.
-TAG = "kiroween-submission-2026-12-04-b14"
+TAG = "kiroween-submission-2026-12-04-b15"
 REPO = f"https://github.com/ALENZACODES/payday-replay/blob/{TAG}/"
 TREE = f"https://github.com/ALENZACODES/payday-replay/tree/{TAG}/"
 md = (ROOT / "JUDGES.md").read_text()
@@ -21,10 +21,10 @@ html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Payday Replay: for the judges</title>
 <meta name="description" content="Why Payday Replay should win Kiroween 2026, with a 60 second test and proof links.">
-<link rel="icon" href="assets/ghost.svg?v=14">
+<link rel="icon" href="assets/ghost.svg?v=15">
 <style>
-@font-face {{ font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf") format("truetype"); font-display: swap; }}
-@font-face {{ font-family: "VT323"; src: url("fonts/VT323-Regular.ttf") format("truetype"); font-display: swap; }}
+@font-face {{ font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf?v=15") format("truetype"); font-display: swap; }}
+@font-face {{ font-family: "VT323"; src: url("fonts/VT323-Regular.ttf?v=15") format("truetype"); font-display: swap; }}
 body {{ margin: 0; background: #111526; color: #F7EFD6; font-family: "VT323", monospace; font-size: 23px; line-height: 1.35;
   background-image: radial-gradient(#1f2742 1px, transparent 1px); background-size: 16px 16px; }}
 main {{ max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }}
@@ -47,13 +47,13 @@ img {{ max-width: 100%; height: auto; }}
   text-decoration: none; box-shadow: inset -4px -4px 0 #145a40, inset 4px 4px 0 #8cf5a6; }}
 </style></head>
 <body><main>
-<div class="top"><img src="assets/ghost.svg?v=14" width="56" height="56" alt=""><a class="play" href="./?v=14">PLAY PAYDAY REPLAY</a></div>
+<div class="top"><img src="assets/ghost.svg?v=15" width="56" height="56" alt=""><a class="play" href="./?v=15">PLAY PAYDAY REPLAY</a></div>
 <div class="card">
 {body}
 </div>
-<p>MIT licensed. Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a>. Build 14, Dec 4 2026, links pinned to <a href="https://github.com/ALENZACODES/payday-replay/tree/{TAG}">{TAG}</a>.</p>
+<p>MIT licensed. Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a>. Build 15, Dec 4 2026, links pinned to <a href="https://github.com/ALENZACODES/payday-replay/tree/{TAG}">{TAG}</a>.</p>
 </main></body></html>
 """
-html = re.sub(r'(?:src)="(assets/[^"?]+)"', r'src="\1?v=14"', html)
+html = re.sub(r'(?:src)="(assets/[^"?]+)"', r'src="\1?v=15"', html)
 (ROOT / "docs" / "judges.html").write_text(html)
 print("wrote docs/judges.html")

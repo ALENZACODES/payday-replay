@@ -5,7 +5,9 @@ Counts lines ADDED in git history (not lines that survive), for these files:
   code  = docs/py/*.py, docs/*.js, docs/style.css, docs/index.html, scripts/*.py, scripts/*.sh
   tests = tests/*, except tests/fixtures/ (sample months, statements and a generated snapshot are data, not test code,
           and are left out for every commit, Kiro or not)
-Kiro session commits are the seven that carry a Kiro transcript in evidence/kiro-sessions/.
+Kiro session commits are the nine that carry a Kiro transcript in evidence/kiro-sessions/.
+The session 6 commit is mixed: Kiro hit its free plan limit mid-session and the rest of that commit was
+finished outside Kiro. Its lines are NOT credited to Kiro. They are reported on their own as "mixed".
 """
 import collections
 import json
@@ -13,8 +15,9 @@ import re
 import subprocess
 import sys
 
-KIRO = {"cefc00e", "730c9d8", "5fb2e38", "e4dc4d4", "2d714d8",   # sessions 1, 2, 4, 5, 6 (Dec 3)
-        "d88ac7b", "38ccd21"}                                     # sessions 7, 8 (Dec 4)
+KIRO = {"cefc00e", "730c9d8", "5fb2e38", "e4dc4d4",              # sessions 1, 2, 4, 5 (Dec 3)
+        "d88ac7b", "38ccd21", "4ddd0c7", "0bdc74c"}               # sessions 7, 8, 9, 10 (Dec 4)
+MIXED = {"2d714d8"}                                               # session 6 (Dec 3), not credited to Kiro
 
 
 def kind(path):
@@ -28,11 +31,13 @@ def kind(path):
 
 
 def count(last="HEAD"):
-    """Return {"commit", "code": [kiro, total, percent], "tests": [kiro, total, percent]} for history up to last."""
+    """Return {"commit", "code": [kiro, total, percent], "tests": [kiro, total, percent], "mixed": {"code": n, "tests": n}}.
+
+    kiro counts only the Kiro session commits; the mixed session 6 commit is counted in total and in mixed, never in kiro."""
     full = subprocess.run(["git", "rev-parse", "--short=7", last], capture_output=True, text=True, check=True).stdout.strip()
     log = subprocess.run(["git", "log", "--reverse", "--format=C %h", "--numstat", last],
                          capture_output=True, text=True, check=True).stdout
-    total, kiro = collections.Counter(), collections.Counter()
+    total, kiro, mixed = collections.Counter(), collections.Counter(), collections.Counter()
     cur = None
     for line in log.splitlines():
         if line.startswith("C "):
@@ -43,9 +48,12 @@ def count(last="HEAD"):
             total[kind(m.group(3))] += int(m.group(1))
             if cur in KIRO:
                 kiro[kind(m.group(3))] += int(m.group(1))
+            elif cur in MIXED:
+                mixed[kind(m.group(3))] += int(m.group(1))
     out = {"commit": full}
     for k in ("code", "tests"):
         out[k] = [kiro[k], total[k], round(100 * kiro[k] / total[k]) if total[k] else 0]
+    out["mixed"] = {"code": mixed["code"], "tests": mixed["tests"]}
     return out
 
 
@@ -58,6 +66,7 @@ def main():
     for k in ("code", "tests"):
         kk, tt, pc = res[k]
         print(f"{k}: Kiro session commits added {kk} of {tt} lines ({pc} percent), history up to {res['commit']}")
+    print(f"mixed session 6 commit, not credited to Kiro: {res['mixed']['code']} code lines, {res['mixed']['tests']} test lines")
 
 
 if __name__ == "__main__":
