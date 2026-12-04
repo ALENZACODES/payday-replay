@@ -160,7 +160,7 @@ function saveFocus() {
   if (!el) return;
   const tr = el.closest("#rows tr");
   if (tr) {
-    _focusKey = { i: tr.dataset.i, f: el.dataset.f || el.dataset.del !== undefined ? "del" : null };
+    _focusKey = { i: tr.dataset.i, f: el.dataset.f ? el.dataset.f : (el.dataset.del !== undefined ? "del" : null) };
   } else {
     _focusKey = null;
   }
@@ -424,14 +424,20 @@ function renderResult() {
 
 // Item 7 + item 20: clear result panel when invalid
 function clearResult() {
-  $("verdict").textContent = "READY";
-  $("verdict").className = "verdict";
-  // Item 11: ghost-voice READY hint
-  $("message").textContent = "The ghost is waiting. Load the sample or type your month.";
+  // Say why the timeline is paused instead of showing a blank panel.
+  const flexMissing = state.scenario && state.scenario.transactions.some((t) => t.kind === "flexible" && !t.alt_day);
+  const why = flexMissing
+    ? "Type one other day for each flexible purchase and the timeline comes back."
+    : "One field needs fixing before the ghost can run the month. Check the red box.";
+  $("verdict").textContent = flexMissing ? "ONE MORE DAY NEEDED" : "REGISTER NEEDS A FIX";
+  $("verdict").className = "verdict bad";
+  $("message").textContent = why;
   $("moves").innerHTML = "";
   $("proof").textContent = "";
   $("outside-window-note").classList.add("hidden");
   $("chart").innerHTML = "";
+  const note = document.createElement("p"); note.className = "chart-empty"; note.textContent = why;
+  $("chart").appendChild(note);
   $("legend").innerHTML = "";
   setScore("s-on", null); setScore("s-ghost", null); setScore("s-replay", null);
   $("s-end").querySelector("b").textContent = "--";
@@ -498,7 +504,7 @@ function load(sc) {
   renderRegister(); renderDelay(); refresh();
 }
 function blank() {
-  return { name: "My month", start_balance: "500.00", horizon_days: 30, ghost_delay_days: 0, transactions: [
+  return { name: "Starter month", start_balance: "1200.00", horizon_days: 30, ghost_delay_days: 0, transactions: [
     { id: "rent", label: "Rent", amount: "-700.00", day: 1, kind: "fixed" },
     { id: "pay1", label: "Paycheck", amount: "1000.00", day: 15, kind: "income", delayable: true }] };
 }
@@ -568,7 +574,7 @@ async function main() {
   load(first);
 
   // Item 9: focus moves into app after start
-  $("btn-sample").focus({ preventScroll: true });
+  $("skip").focus({ preventScroll: true }); // first Tab stop: skip to Ghost Mode and Replay
 
   $("rows").addEventListener("input", onEdit);
   $("rows").addEventListener("change", onEdit);

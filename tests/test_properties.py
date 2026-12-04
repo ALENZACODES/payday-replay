@@ -5,7 +5,7 @@ from hypothesis import given, settings, strategies as st
 
 from engine import simulate, timelines
 from model import parse_scenario
-from optimizer import replay, schedules
+from optimizer import replay
 
 H = 20
 
@@ -99,7 +99,10 @@ def oracle_rank_key_infeasible(sc, moves: dict) -> tuple:
 def oracle_winning_moves(sc) -> dict:
     """Return the move dict the full oracle says should win, using documented ranking."""
     delays = [0] + ([sc.ghost_delay] if sc.ghost_delay else [])
-    all_schedules = list(schedules(sc))
+    # Own enumeration: every subset of the flexible purchases moved to its allowed day.
+    flex = sorted(sc.flexible, key=lambda t: t.id)
+    all_schedules = [{t.id: t.alt_day for t, pick in zip(flex, picks) if pick}
+                     for picks in product((False, True), repeat=len(flex))]
 
     feasible = [m for m in all_schedules
                 if min(oracle_worst(sc, m, d) for d in delays) >= 0]

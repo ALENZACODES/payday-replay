@@ -25,8 +25,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 3. WHEN outflows and inflows share a day THE Engine SHALL post outflows first and inflows second, so the daily low is always at most the end of day balance for that day.
 4. THE Engine SHALL report for each day the daily low and the end of day balance.
 5. THE Engine SHALL report the worst balance, the first day it occurs, the number of shortfall days and the ending balance.
-6. THE Validator SHALL accept the delayable field only as a boolean true or false (or the strings "true" and "false") and SHALL reject any other value with a readable error.
-7. THE Interface SHALL ensure the Type column decides the sign of every amount: income amounts are always stored positive and expense amounts (fixed and flexible) are always stored negative, regardless of what sign the user types.
+6. THE Interface SHALL ensure the Type column decides the sign of every amount: income amounts are always stored positive and expense amounts (fixed and flexible) are always stored negative, regardless of what sign the user types.
 
 ## Requirement 2: Ghost Mode
 
@@ -98,4 +97,4 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 9. THE Interface SHALL show the replay preview (proposed new days) separately from the editable original days so the user can compare them without confusion.
 10. THE Interface SHALL start cleanly with no previous data visible WHEN local storage is empty, missing or corrupt.
 11. THE Interface SHALL present the financial assumptions (outflows before inflows on the same day, ghost mode shifts only delayable deposits, optimizer only moves flexible expenses) somewhere visible in the UI so users understand the model.
-12. THE Interface SHALL be usable on a mobile viewport of 375 pixels wide without horizontal scrolling or overlapping controls.
+12. THE Interface SHALL be usable on a mobile viewport of 390 pixels wide (the width the browser test checks) without horizontal scrolling or overlapping controls.

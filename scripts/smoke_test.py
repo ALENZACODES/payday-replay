@@ -136,15 +136,19 @@ def main():
         kbpage.keyboard.press("Enter")
         # Wait for app to be ready after boot
         kbpage.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
-        # Navigate to Ghost 2-day button via Tab
-        for _ in range(120):
-            focused_delay = kbpage.evaluate(
-                "document.activeElement && document.activeElement.dataset.delay"
-            )
+        # The skip link has focus first; Enter jumps to Ghost Mode, then Tab to the +2 button
+        assert kbpage.evaluate("document.activeElement.id") == "skip", "Skip link should have focus after START"
+        kbpage.keyboard.press("Enter")
+        tabs = 0
+        focused_delay = None
+        for _ in range(30):
+            focused_delay = kbpage.evaluate("document.activeElement && document.activeElement.dataset.delay")
             if focused_delay == "2":
                 break
-            kbpage.keyboard.press("Tab")
+            kbpage.keyboard.press("Tab"); tabs += 1
             kbpage.wait_for_timeout(30)
+        assert tabs <= 12, f"Keyboard path: {tabs} Tab presses from the skip link to +2 is too many"
+        print(f"Keyboard path: skip link, then {tabs} Tab presses to the +2 button")
         assert focused_delay == "2", "Keyboard path: could not Tab to the +2 Ghost button"
         kbpage.keyboard.press("Enter")
         kbpage.wait_for_timeout(200)
@@ -162,6 +166,55 @@ def main():
         assert replay_worst == "$65.00", f"Keyboard path: expected $65.00, got {replay_worst!r}"
         print(f"Keyboard path passed: replay worst = {replay_worst}")
         kbpage.close()
+
+
+        # --- Layout after Replay at common laptop widths: score cards stay inside the Timeline panel ---
+        for width in (1280, 1366, 1440, 1600):
+            lp = b.new_page(viewport={"width": width, "height": 900})
+            lp.goto(url + "#fast")
+            lp.click("#start", timeout=120000)
+            lp.wait_for_selector("body[data-ready='1']")
+            for step in ("replay", "no-safe"):
+                if step == "no-safe":
+                    lp.click("#btn-rewind"); lp.click("[data-delay='3']")
+                lp.click("#btn-replay")
+                lp.wait_for_function("document.querySelector('#s-replay b').textContent.trim() !== '--'", timeout=10000)
+                bad = lp.evaluate("""() => {
+                    const panel = document.querySelector('section.play').getBoundingClientRect();
+                    const out = [];
+                    document.querySelectorAll('.score').forEach(c => { const r = c.getBoundingClientRect();
+                        if (r.right > panel.right + 0.5 || r.left < panel.left - 0.5) out.push(c.id); });
+                    if (document.documentElement.scrollWidth > window.innerWidth) out.push('page-scroll');
+                    return out; }""")
+                assert not bad, f"At {width}px after {step}: overflow in {bad}"
+            lp.close()
+        print("Score cards stay inside the Timeline panel at 1280, 1366, 1440 and 1600 px, after Replay and after NO SAFE REPLAY")
+
+        # --- Smaller interface promises ---
+        sp = b.new_page(viewport={"width": 1366, "height": 800})
+        sp.goto(url + "#fast"); sp.click("#start", timeout=120000); sp.wait_for_selector("body[data-ready='1']")
+        note_px = sp.evaluate("parseFloat(getComputedStyle(document.querySelector('.assumption-note')).fontSize)")
+        assert note_px >= 20, f"Assumptions note is {note_px}px, expected at least 20"
+        # Changing a row's Type from the keyboard keeps focus on that row's Type menu
+        sp.focus("tr[data-id='food1'] [data-f='kind']")
+        sp.keyboard.press("ArrowDown")  # Fixed -> Flexible
+        sp.wait_for_timeout(300)
+        focused = sp.evaluate("document.activeElement.dataset.f || document.activeElement.className")
+        assert focused == "kind", f"Focus left the Type menu after a change (now on {focused!r})"
+        # A flexible row with no alternative day explains itself instead of showing a blank chart
+        empty = sp.inner_text("#chart").strip()
+        assert "flexible" in empty.lower(), f"Chart shows {empty!r} instead of a reason"
+        # NEW opens a starter month that is not in the red
+        sp.click("#btn-new"); sp.wait_for_timeout(500)
+        low = sp.inner_text("#s-on b").strip()
+        assert not low.startswith("-"), f"NEW opened a month in the red ({low})"
+        # Singular wording: one authorized change lifts
+        sp.click("#btn-sample"); sp.wait_for_timeout(300)
+        sp.click("[data-delay='0']"); sp.click("#btn-replay"); sp.wait_for_timeout(500)
+        msg = sp.inner_text("#message")
+        assert "1 authorized changes" not in msg and "1 authorized change lift " not in msg, msg
+        print(f"Interface checks passed: note {note_px}px, focus kept on Type menu, chart reason, NEW starts at {low}")
+        sp.close()
 
         # --- axe-core accessibility check (if loadable from CDN) ---
         axe_page = b.new_page(viewport={"width": 1440, "height": 900})

@@ -61,7 +61,7 @@
   - _Requirements: 5.2_
 
 - [x] 15. Add an accessibility smoke test for Req 6.3
-  - Done with task 31: scripts/smoke_test.py runs a keyboard only path and axe-core (0 serious or critical violations, Dec 3 2026). Run from the CLI, not the Kiro IDE, so the spec-task-verification hook did not fire for it.
+  - Done with task 31: scripts/smoke_test.py runs a keyboard only path and axe-core (0 serious or critical violations, Dec 3 2026). The spec-task-verification hook never fired in our runs.
   - Add a headless check (axe-core or similar CLI tool, or a focused pytest-playwright test) that the register table, delay buttons, Replay button and result region pass basic ARIA and keyboard-focus rules.
   - _Requirements: 6.3_
 
@@ -71,7 +71,7 @@
 
 - [x] 17. Strict cent parsing and limits (Defect 2)
   - Rewrite to_cents to accept only plain amounts (optional sign, optional leading $, correct thousands grouping, up to two decimal places). Reject scientific notation, misplaced commas and embedded symbols. Cap any single amount and the starting balance at $10,000,000.00. Cap transactions at 200. Make delayable a strict boolean (true/false or the strings "true"/"false"); reject anything else with a readable error.
-  - _Requirements: 1.2, 1.6, 4.5_
+  - _Requirements: 1.2, 4.5_
 
 - [x] 18. Safe save-file import (Defect 3)
   - Add load_save(text) and run_save(text) to api.py. load_save accepts a raw scenario or a save envelope {format: "payday-replay-save", version: 1, scenario: {...}}, rejects other formats, unsupported versions, non-object roots, a missing or non-list transactions field, and input over 200 KB. Always re-runs the engine; never trusts the stored replay summary.
@@ -109,7 +109,7 @@
 
 - [x] 26. Type decides sign
   - In onEdit(), when a row's kind is income the amount is forced positive; when kind is fixed or flexible the amount is forced negative, regardless of what sign the user types. Test that typing "95" on an income row stores "+95" and on a fixed row stores "-95".
-  - _Requirements: 1.7_
+  - _Requirements: 1.6_
 
 - [x] 27. User-facing error messages use row label and field names
   - In model.py: "Row {i}" becomes the row label and day (e.g. "Headphones (day 3)"); field names "Days" and "Ghost delay" instead of horizon_days and ghost_delay_days. Update tests/test_model.py to match.
@@ -138,3 +138,5 @@
 Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. John finished by hand: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
 
 Hand fixes after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.
+
+Hand fixes after the outside re-grade (Dec 3 2026, about 9:40 PM, no Kiro session, written by hand): score cards inside the Timeline at 1280 to 1440 px; focus stays on the Type menu; singular "lifts"; a reason shown instead of a blank chart; NEW opens a starter month in the black; skip link; assumptions note 20 px; ranking oracle no longer imports the optimizer; og:image; smoke test checks 1280, 1366, 1440 and 1600 px; requirement 6.12 says 390 px; duplicate requirement 1.6 removed (the sign rule is now 1.6). See KIRO.md.

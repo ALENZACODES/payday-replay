@@ -10,6 +10,13 @@ def test_run_sample(sample):
     assert out["message"] == "2 authorized changes lift the worst balance from -$130.00 to $65.00."
 
 
+def test_one_change_uses_singular_wording(sample):
+    sample = dict(sample, ghost_delay_days=0)
+    out = json.loads(run(json.dumps(sample)))
+    assert out["ok"] and len(out["replay"]["moves"]) == 1
+    assert out["message"].startswith("1 authorized change lifts the worst balance from -$85.00 to ")
+
+
 def test_run_bad_json_and_bad_data():
     assert json.loads(run("{nope"))["errors"] == ["Save file is not valid JSON"]
     out = json.loads(run(json.dumps({"start_balance": "x"})))

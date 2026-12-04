@@ -9,7 +9,10 @@
 <meta property="og:title" content="Payday Replay">
 <meta property="og:description" content="The 1980s check register, back as a cash flow arcade. Play the next 30 days before they happen.">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://alenza.dev/payday-replay/assets/og.png">
+<meta property="og:image:alt" content="Payday Replay: a late paycheck drops the balance to -$130, one Replay lifts it to $65">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -29,6 +32,7 @@
   </div>
 </div>
 
+<a class="skip" id="skip" href="#delay-btns" inert>Skip to Ghost Mode and Replay</a>
 <header class="top" inert>
   <div class="brand">
     <img src="assets/ghost.svg" width="56" height="56" alt="">
@@ -72,7 +76,7 @@
       <h2 id="tl-h">TIMELINE</h2>
       <div class="delay" role="group" aria-label="Ghost Mode: paycheck delay in days">
         <span class="delay-label"><img src="assets/ghost.svg" width="22" height="22" alt=""> GHOST MODE</span>
-        <div id="delay-btns"></div>
+        <div id="delay-btns" tabindex="-1"></div>
       </div>
     </div>
     <div id="chart" class="chart" role="img" aria-label="Daily balance chart"></div>

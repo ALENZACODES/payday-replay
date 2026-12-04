@@ -32,8 +32,9 @@ def analyze(data: dict) -> dict:
         message = "No shortfall in any timeline. Nothing needs to move."
     elif rep.feasible:
         verdict = "REPLAY CLEAR"
-        message = (f"{len(rep.moves)} authorized change{'s' if len(rep.moves) != 1 else ''} "
-                   f"lift the worst balance from {fmt(worst_before)} to {fmt(rep.worst)}.")
+        n = len(rep.moves)
+        message = (f"{n} authorized change{'s' if n != 1 else ''} "
+                   f"{'lift' if n != 1 else 'lifts'} the worst balance from {fmt(worst_before)} to {fmt(rep.worst)}.")
     else:
         verdict = "NO SAFE REPLAY"
         message = (f"No authorized schedule keeps every timeline at or above zero. "
