@@ -80,7 +80,8 @@ def main():
         pg.screenshot(path=OUT / "3-replay.png"); shots.append("3-replay.png")
         pg.click("#btn-rewind"); pg.click("[data-delay='3']"); pg.click("#btn-replay"); pg.wait_for_timeout(600)
         assert pg.inner_text("#verdict").strip() == "NO SAFE REPLAY"
-        pg.locator("#result").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+        # The NO SAFE REPLAY box (with EXTRA LIFE under it) is taller than 900 px, so put the score tiles at the top.
+        pg.evaluate("window.scrollBy(0, document.querySelector('#s-replay').getBoundingClientRect().top - 12)"); pg.wait_for_timeout(200)
         assert_in_frame(pg, "4-no-safe-replay.png")
         pg.screenshot(path=OUT / "4-no-safe-replay.png"); shots.append("4-no-safe-replay.png")
         pg.click("#btn-rewind"); pg.click("[data-delay='2']")

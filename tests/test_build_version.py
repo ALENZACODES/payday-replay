@@ -40,8 +40,8 @@ def test_app_js_has_one_build_constant():
     assert _build_number()
 
 
-def test_build_number_is_16():
-    assert _build_number() == "16"
+def test_build_number_is_17():
+    assert _build_number() == "17"
 
 
 def test_every_static_import_in_docs_js_is_versioned():

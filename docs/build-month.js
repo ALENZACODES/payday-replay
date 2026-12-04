@@ -4,8 +4,8 @@
 // QIF file that holds deposits from one payer in two or more calendar months qualifies; a PDF or a
 // picture never does. All money math stays in Python: the month is built by bills.run_build_month
 // and loaded through window.__payday.load. No amounts are computed here.
-import { qifToRows } from "./bills.js?v=16";
-import { fileKind } from "./bills.js?v=16";
+import { qifToRows } from "./bills.js?v=17";
+import { fileKind } from "./bills.js?v=17";
 
 export function setupBuildMonth({ BUILD }) {
   const fileIn = document.getElementById("bills-file");

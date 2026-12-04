@@ -15,8 +15,8 @@ APP = DOCS / "app.js"
 
 def test_headline_module_is_imported_with_the_build_stamp():
     src = APP.read_text()
-    assert 'import "./headline.js?v=16";' in src, (
-        "app.js must import ./headline.js?v=16 (see APP.JS EDITS edit 1)"
+    assert 'import "./headline.js?v=17";' in src, (
+        "app.js must import ./headline.js?v=17 (see APP.JS EDITS edit 1)"
     )
 
 

@@ -152,3 +152,10 @@ Sessions 9 and 10 made the Build 15 fixes in Kiro. These pieces around them were
 
 * `scripts/kiro_share.py` now counts sessions 11, 12 and 13 as Kiro (commits 229e1b3, f107cfd and bcbb4a6) along with sessions 1, 2, 4, 5, 7, 8, 9 and 10. Session 6 stays mixed and is not credited to Kiro (527 code lines, 16 test lines). Recounted at bcbb4a6: 2,563 of 7,690 code lines (33 percent) and 1,695 of 3,241 test lines (52 percent).
 * The judges page was cut from about 3,200 words to about 2,500, hook wording and the evidence dialog were updated for 54 automatic hook runs and sessions 11 to 13, and links, the share file, KIRO.md, the README and the evidence matrix were pinned to Build 16 and the b16 tag. The storyboard was retaken from this build.
+
+## Build 17 merges and write-up (Dec 4, after sessions 14 to 18)
+
+* Sessions 15 to 18 ran at the same time as session 14, each in its own git worktree. I merged them into main by hand (merge commits a7edd99, 9de98ea, d880bc0 and 019ef32); git merged every file on its own, and `evidence/hook-runs.log` is merged with the union driver (`.gitattributes`, commit 2d995f9) so no hook entry is lost.
+* After the merge, session 14's new KIRO.md test failed because session 18 had added a second agent. I named `payday-auditor` in the Custom agents section of KIRO.md (commit c485961).
+* `scripts/kiro_share.py` now counts sessions 14 to 18 as Kiro (commits c35c091, 860efdc, 10a0ade, 84b3f5b and 006494e), and its code count now includes every stylesheet and script under `docs/` and `tools/*.py` for every commit, Kiro or not. Recounted at 019ef32: 6,062 of 11,201 code lines (54 percent) and 3,447 of 4,993 test lines (69 percent). The count at bcbb4a6 is unchanged by the wider file list.
+* Every `?v=16` stamp and b16 link moved to `?v=17` and b17, the evidence dialog and KIRO.md list sessions 14 to 18 and 73 automatic financial hook runs, the README and the judges page describe the new features, the transcripts of sessions 14 to 18 were saved to `evidence/kiro-sessions/`, and the judges page, screenshots and storyboard were regenerated from Build 17.
