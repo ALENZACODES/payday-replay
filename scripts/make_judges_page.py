@@ -11,7 +11,8 @@ def fix(m):
     base = TREE if url.endswith("/") or url in (".kiro", "tests") else REPO
     return f"[{m.group(1)}]({base}{url})"
 md = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", fix, md)
-body = markdown.markdown(md)
+body = markdown.markdown(md, extensions=["tables"])
+body = re.sub(r"(<table>.*?</table>)", r'<div class="tw">\1</div>', body, flags=re.S)
 body = re.sub(r'<a href="(http[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', body)
 html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,6 +31,11 @@ h2 {{ font-family: "Press Start 2P", monospace; font-size: 14px; color: #72E0B4;
 a {{ color: #72E0B4; }} a:focus-visible {{ outline: 3px solid #F9DC89; outline-offset: 2px; }}
 strong {{ color: #F9DC89; }}
 li {{ margin: 6px 0; }}
+.tw {{ overflow-x: auto; margin: 14px 0; }}
+table {{ border-collapse: collapse; width: 100%; font-size: 19px; line-height: 1.25; }}
+th, td {{ border: 2px solid #425475; padding: 6px 9px; text-align: left; vertical-align: top; }}
+th {{ color: #F9DC89; background: #232d47; }}
+code {{ font-size: 17px; overflow-wrap: anywhere; }}
 .top {{ display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }}
 .top img {{ image-rendering: pixelated; }}
 .play {{ display: inline-block; font-family: "Press Start 2P", monospace; font-size: 13px; background: #1f6e52; color: #F7EFD6; padding: 14px 18px;
