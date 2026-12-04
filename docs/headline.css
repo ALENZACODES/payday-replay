@@ -1,0 +1,52 @@
+/* Answer-first headline card (spec .kiro/specs/transport, Requirement 1).
+   Palette and fonts from .kiro/steering/visual-design.md only. Hard edges, pixel shadow. */
+
+#headline.headline {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 14px 0;
+  padding: 12px 14px;
+  text-align: left;
+  background: #1B2338;            /* Panel */
+  color: #F7EFD6;                 /* Cream */
+  border: 3px solid #425475;      /* Steel */
+  border-radius: 0;               /* hard edges */
+  box-shadow: 4px 4px 0 #070A14;  /* Shadow pixel shadow */
+  cursor: pointer;
+}
+
+#headline.headline.hidden {
+  display: none;
+}
+
+#headline .headline-verdict {
+  display: block;
+  font-family: "Press Start 2P", monospace;   /* headings */
+  font-size: 16px;
+  line-height: 1.4;
+  color: #F9DC89;                 /* Gold */
+  margin-bottom: 8px;
+}
+
+#headline .headline-sentence {
+  display: block;
+  font-family: "VT323", monospace;             /* body */
+  font-size: 22px;                             /* at least 20px */
+  line-height: 1.3;
+  color: #F7EFD6;                 /* Cream */
+}
+
+#headline .headline-amount.neg {
+  color: #FF8994;                 /* Danger */
+}
+
+#headline .headline-amount.pos {
+  color: #72E0B4;                 /* Replay */
+}
+
+/* Visible focus ring, gold, kept clear of the pixel shadow. */
+#headline.headline:focus-visible {
+  outline: 3px solid #F9DC89;     /* Gold */
+  outline-offset: 2px;
+}

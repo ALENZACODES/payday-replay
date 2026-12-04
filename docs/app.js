@@ -8,6 +8,8 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+import "./headline.js?v=16";
+import "./transport.js?v=16";
 import { createAudio } from "./audio.js?v=16";
 import "./extra-life.js?v=16";
 import { setupBills } from "./bills.js?v=16";
@@ -564,7 +566,7 @@ function renderChart() {
   const n = r.horizon;
   const x = (d) => L + (d / n) * (W - L - R);
   const y = (c) => T + ((hi - c) / (hi - lo)) * (H - T - B);
-  let s = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" data-w="${W}" data-h="${H}" data-l="${L}" data-r="${R}" data-t="${T}" data-b="${B}" data-n="${n}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
   // Item 6.28: at narrow widths the day labels would collide, so thin them. The screen gap between
