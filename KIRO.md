@@ -104,3 +104,13 @@ No Kiro session was run (the free plan is exhausted and we spend no money). I ma
 * `og:image` added (`docs/assets/og.png`, the thumbnail art).
 * Requirement 6.12 now says 390 px, the width the browser test checks; the duplicate requirement 1.6 was removed and the Type sign rule is now 1.6.
 * The save hook counts per session and the task completion hook wording above were corrected against `evidence/hook-runs.log`.
+
+## Hand fixes after the second outside re-grade (Dec 3, about 10 PM)
+
+Again no Kiro session and no outside patch; I wrote these myself:
+
+* **Save import.** The browser used to unwrap a file with `raw.scenario ?? raw`, while the Python check used the `format` field. A valid top-level scenario with a stray nested `scenario` object passed Python and then loaded the nested, unchecked object. Now `load_save` returns the validated scenario rebuilt from parsed values only, and the browser loads exactly that object, for uploads and for the browser save slot. The save version must be the whole number 1: `true`, `1.0`, lists, objects and a missing version are rejected.
+* New pytest cases cover the nested scenario, stray keys, ten malformed versions and failed imports returning no scenario. The browser test uploads a nested file, four bad versions and a nested save slot, and checks the register stays as it was.
+* The NEW button is now labelled STARTER MONTH, since it opens a starter month and not an empty one.
+* README gets a short section on the historical register, using only two sources I read: a Computer History Museum oral history and a Quicken timeline.
+* Crew: the manifest no longer says "no data sent anywhere". It says the calculation runs locally and what you type in chat still goes to the model that runs the agent. The Crew engine files were re-synced.

@@ -116,6 +116,47 @@ def main():
             os.unlink(corrupt_path)
         print("Corrupt upload rejection passed")
 
+        # --- Imports must load the scenario the engine validated, not a nested look-alike ---
+        def upload_json(obj):
+            with tempfile.NamedTemporaryFile(suffix=".json", mode="w", delete=False) as tf2:
+                json.dump(obj, tf2)
+                path = tf2.name
+            try:
+                page.set_input_files("#file-in", path)
+                page.wait_for_timeout(700)
+            finally:
+                os.unlink(path)
+
+        page.click("#btn-sample")
+        page.wait_for_selector("body[data-ready='1']")
+        sample_rows = page.locator("#rows tr").count()
+        sample_start = page.input_value("#start-bal")
+        nested = dict(sample, start_balance="900.00")
+        nested["scenario"] = {"name": "oops", "transactions": []}
+        upload_json(nested)
+        assert page.locator("#rows tr").count() == sample_rows, "nested 'scenario' key replaced the register"
+        assert page.input_value("#start-bal") == "900.00", page.input_value("#start-bal")
+        for bad_version in (True, 1.0, [1], {"v": 1}):
+            page.click("#btn-sample")
+            page.wait_for_selector("body[data-ready='1']")
+            upload_json({"format": "payday-replay-save", "version": bad_version,
+                         "scenario": dict(sample, start_balance="900.00")})
+            assert page.locator("#errors").is_visible(), f"version {bad_version!r} was accepted"
+            assert page.input_value("#start-bal") == sample_start, f"version {bad_version!r} changed the register"
+            assert page.locator("#rows tr").count() == sample_rows
+        # The browser save slot goes through the same check.
+        slot_page = b.new_page(viewport={"width": 1280, "height": 900})
+        slot_page.goto(url + "#fast")
+        slot_page.evaluate("(v) => localStorage.setItem('payday-replay-slot', v)",
+                           json.dumps(nested))
+        slot_page.reload()
+        slot_page.click("#start", timeout=120000)
+        slot_page.wait_for_selector("body[data-ready='1']")
+        assert slot_page.locator("#rows tr").count() == sample_rows, "slot loaded a nested scenario"
+        assert slot_page.input_value("#start-bal") == "900.00"
+        slot_page.close()
+        print("Import unwrapping, malformed versions and save slot passed")
+
         # --- Mobile 390×844: no horizontal scroll ---
         mobile = b.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(url + "#fast")

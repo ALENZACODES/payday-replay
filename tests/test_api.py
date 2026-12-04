@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from api import analyze, load_save, run, run_save
 
 
@@ -185,3 +187,71 @@ def test_load_save_never_trusts_stored_replay(sample):
 def test_run_save_returns_json_string(sample):
     out = json.loads(run_save(json.dumps(sample)))
     assert out["ok"]
+
+
+# ---------- save-import unwrapping must match what was validated ----------
+
+def _nested(sample):
+    """A valid raw scenario that also carries a stray nested 'scenario' object."""
+    bad = dict(sample)
+    bad["scenario"] = {"name": "oops", "transactions": []}
+    return bad
+
+
+def test_load_save_returns_the_validated_scenario(sample):
+    out = load_save(json.dumps(sample))
+    assert out["ok"]
+    sc = out["scenario"]
+    assert sc["name"] == sample["name"]
+    assert len(sc["transactions"]) == len(sample["transactions"])
+    # The returned scenario analyses to the same numbers as the original.
+    again = analyze(sc)
+    assert again["worst_before"] == out["worst_before"]
+    assert again["replay"]["worst"] == out["replay"]["worst"]
+    assert again["verdict"] == out["verdict"]
+
+
+def test_nested_scenario_key_is_dropped_from_a_raw_scenario(sample):
+    out = load_save(json.dumps(_nested(sample)))
+    assert out["ok"]
+    assert "scenario" in out and "scenario" not in out["scenario"]
+    assert len(out["scenario"]["transactions"]) == len(sample["transactions"])
+    assert out["scenario"]["name"] == sample["name"]
+
+
+def test_envelope_returns_inner_scenario_only(sample):
+    env = {"format": "payday-replay-save", "version": 1, "scenario": sample,
+           "extra": {"transactions": []}, "replay": {"verdict": "WRONG"}}
+    out = load_save(json.dumps(env))
+    assert out["ok"]
+    assert len(out["scenario"]["transactions"]) == len(sample["transactions"])
+    assert set(out["scenario"]) == {"name", "start_balance", "horizon_days",
+                                    "ghost_delay_days", "transactions"}
+
+
+def test_returned_scenario_drops_unread_keys(sample):
+    s = json.loads(json.dumps(sample))
+    s["transactions"][0]["note"] = {"deep": [1, 2, 3]}
+    out = load_save(json.dumps(s))
+    assert out["ok"]
+    assert all("note" not in t for t in out["scenario"]["transactions"])
+
+
+@pytest.mark.parametrize("version", [True, False, 1.0, "1", [1], {"v": 1}, None, 2, 0, -1])
+def test_malformed_save_versions_are_rejected(sample, version):
+    env = {"format": "payday-replay-save", "version": version, "scenario": sample}
+    out = load_save(json.dumps(env))
+    assert not out["ok"], version
+    assert any("version" in e for e in out["errors"])
+
+
+def test_failed_import_returns_no_scenario(sample):
+    env = {"format": "payday-replay-save", "version": True, "scenario": sample}
+    assert "scenario" not in load_save(json.dumps(env))
+    assert "scenario" not in load_save("{}")
+    assert "scenario" not in load_save("[]")
+
+
+def test_missing_version_is_rejected(sample):
+    env = {"format": "payday-replay-save", "scenario": sample}
+    assert not load_save(json.dumps(env))["ok"]

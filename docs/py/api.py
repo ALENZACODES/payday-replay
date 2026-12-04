@@ -63,6 +63,30 @@ def analyze(data: dict) -> dict:
     }
 
 
+def _dollars(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    c = abs(cents)
+    return f"{sign}{c // 100}.{c % 100:02d}"
+
+
+def scenario_to_dict(sc) -> dict:
+    """The validated scenario in the browser's input shape, built from parsed values only.
+
+    Anything in the imported file that the validator did not read (stray keys,
+    nested objects, a stored replay) is gone from this copy.
+    """
+    txs = []
+    for t in sc.transactions:
+        d = {"id": t.id, "label": t.label, "amount": _dollars(t.cents), "day": t.day, "kind": t.kind}
+        if t.kind == "flexible":
+            d["alt_day"] = t.alt_day
+        if t.kind == "income":
+            d["delayable"] = t.delayable
+        txs.append(d)
+    return {"name": sc.name, "start_balance": _dollars(sc.start_cents), "horizon_days": sc.horizon,
+            "ghost_delay_days": sc.ghost_delay, "transactions": txs}
+
+
 def load_save(text: str) -> dict:
     """Accept raw scenario JSON or a save-file envelope; always return a result dict.
 
@@ -71,7 +95,9 @@ def load_save(text: str) -> dict:
     - A save object: {format: "payday-replay-save", version: 1, scenario: {...}}.
 
     The stored ``replay`` key is never trusted; the engine is always re-run.
-    Returns the analyze() result dict, or {"ok": False, "errors": [...]}.
+    Returns the analyze() result dict plus a "scenario" key holding the validated,
+    normalized scenario (the browser must load that object and nothing else),
+    or {"ok": False, "errors": [...]}.
     """
     # Size guard before any parsing.
     if len(text.encode("utf-8")) > _MAX_SAVE_BYTES:
@@ -96,7 +122,8 @@ def load_save(text: str) -> dict:
                 f"Unrecognised save format '{fmt_field}'; expected '{_SAVE_FORMAT}'"
             ]}
         version = data.get("version")
-        if version not in _SUPPORTED_VERSIONS:
+        # type(...) is int keeps True, 1.0, lists and objects from passing as the number 1.
+        if type(version) is not int or version not in _SUPPORTED_VERSIONS:
             return {"ok": False, "errors": [
                 f"Unsupported save version {version!r}; supported: {sorted(_SUPPORTED_VERSIONS)}"
             ]}
@@ -112,7 +139,10 @@ def load_save(text: str) -> dict:
         return {"ok": False, "errors": ["transactions must be a list"]}
 
     # Re-run the engine — never use any stored replay summary.
-    return analyze(data)
+    out = analyze(data)
+    if out.get("ok"):
+        out["scenario"] = scenario_to_dict(parse_scenario(data))
+    return out
 
 
 def run_save(text: str) -> str:

@@ -73,7 +73,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=3`);
+  const r = await fetch(`py/${f}?v=4`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -485,10 +485,9 @@ async function upload(file) {
   try { out = JSON.parse(state.api.run_save(text)); }
   catch (e) { showErrors(["That file is not a Payday Replay save."]); return; }
   if (!out.ok) { showErrors(out.errors); return; }
-  let sc;
-  try { const raw = JSON.parse(text); sc = raw.scenario ?? raw; }
-  catch { showErrors(["That file is not a Payday Replay save."]); return; }
-  load(sc);
+  // Load the scenario the engine validated, never a re-read of the file.
+  if (!out.scenario) { showErrors(["That file is not a Payday Replay save."]); return; }
+  load(out.scenario);
 }
 
 // Item 10: wrap localStorage in try/catch
@@ -558,8 +557,7 @@ async function main() {
       try { slotOut = JSON.parse(state.api.run_save(saved)); } catch { slotOut = { ok: false }; }
       if (slotOut.ok) {
         $("slot").checked = true;
-        const slotData = JSON.parse(saved);
-        first = slotData.scenario ?? slotData;
+        first = slotOut.scenario;
       } else {
         try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ }
         // Item 10: show a warning (not an error) so the user knows the slot was cleared

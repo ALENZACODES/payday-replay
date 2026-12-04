@@ -35,6 +35,12 @@ Most budgeting tools look at how much you spend. Payday Replay looks at when mon
 
 With the sample month, Replay checks 4 schedules and moves the headphones from day 3 to day 11 and the equipment from day 5 to day 12. The worst balance goes from -$130 to $65 in the ghost timeline, and the month still ends at $470. No extra income, no borrowing, nothing deleted.
 
+## The register it brings back
+
+The 1980s check register on a home computer is documented history. Tom Proulx, who wrote Quicken (first called Kwik Chek, started in 1983), says in his [Computer History Museum oral history](https://www.computerhistory.org/collections/catalog/102740528) that he was the first to build a data entry screen that looked like a paper check, and a database of past transactions that looked like a paper check register. Quicken's own [timeline](https://www.quicken.com/blog/this-is-quicken-at-40/) dates the DOS version to 1984.
+
+A check register's job is to record entries and keep a running balance. Payday Replay keeps that and adds three things: a 30 day forecast, a late paycheck as a setback, and an exact search through the date changes you allow. This is a comparison of ideas. I am not copying any program's screens, and nothing here is a screenshot of one.
+
 ## Why it looks like this
 
 The look is a made up home finance cartridge from the 8 and 16 bit era: hard pixel edges, a small fixed palette, chunky score cards, a boot screen, Rewind and Replay buttons and optional chiptune sound effects. Every sprite is original and drawn from a character grid in `scripts/make_assets.py`. There are no console names, logos or characters anywhere.
