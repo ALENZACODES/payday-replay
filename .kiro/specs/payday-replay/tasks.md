@@ -378,3 +378,55 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 89. Session 10 interface checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build15.txt`, the first failing run to `evidence/session-10-first-run.txt`, and `evidence/development-log.md` has a Session 10 entry.
   - _Requirements: 6.27, 6.28, 6.29, 6.30, 6.31, 6.32_
+
+- [x] 90. Skip link stays hidden on deep links
+  - `boot(auto)` sets `state.startedByKeyboard = false` and `main()` focuses the `h1` title on the auto branch, so the yellow "Skip to Ghost Mode and Replay" box does not appear over the title on any deep link. The smoke test opens a deep link at 1366x768 and asserts the skip link is off-screen (top < 0 or zero size) and does not overlap the h1.
+  - _Requirements: 6.33, 10.11_
+
+- [x] 91. Verdict scrolled into view at every width after REPLAY
+  - `#result` is scrolled into view with `{block: "center"}` (no smooth animation under `prefers-reduced-motion`) at every width after REPLAY, after a stress-tile click and after a `replay=1` deep link, not only under 700 px. The smoke test, at 1024x768, 1280x720, 1366x768, 1440x900 and 1536x864, asserts the `#result` verdict line is inside the viewport after REPLAY and after `?delay=2&replay=1`.
+  - _Requirements: 6.34_
+
+- [x] 92. Deep link never wipes the save slot
+  - While a deep link drives the interface and the month is unedited, `saveSlot()` is a no-op (a `state.deepActive` flag cleared on the first real gesture), and a one-line notice "Opened a shared link. Your saved month is still kept." shows near the top of the result area when a slot exists. The smoke test saves a month (8 rows, start 999.00), opens `?delay=2&replay=1`, reloads with no query, and asserts the saved month comes back unchanged.
+  - _Requirements: 6.35, 10.12_
+
+- [x] 93. Four-digit score amounts fit their tile
+  - `.score b` keeps `white-space: nowrap`; the amount font size shrinks by string length (a `data-long` attribute plus a CSS length rule) so every amount in all seven SAMPLE entries fits inside its `.score` tile at 320, 360, 375, 390, 768, 1024 and 1366 px, including -$1,020.00 in the fixed-bills sample. Requirement 6.27's longest-amount text is corrected to -$1,020.00. The smoke test loads every SAMPLE entry, presses REPLAY where possible, and asserts every `.score b` is one line with its `scrollWidth` inside the tile at those widths.
+  - _Requirements: 6.36, 6.27, 6.23_
+
+- [x] 94. D30 chart label not clipped
+  - `renderChart` draws the last day label with `text-anchor="end"` (or otherwise keeps it inside the plot), so "D30" is not clipped at 320 or 360 px. The smoke test asserts every `<text>` in the chart SVG has a bounding box inside the SVG's box at every width.
+  - _Requirements: 6.37_
+
+- [x] 95. Cushion honoured before REPLAY in Ghost Mode
+  - `cushionVerdictNote(worstBeforeCents, bufferCents)` in `docs/rules.js` returns the under-cushion wording and a warn flag when the lowest on-screen balance before REPLAY is below the cushion, even at or above zero; `app.js` uses it so the pre-REPLAY verdict and colour follow the cushion, not just zero. Unit tested in `tests/test_rules_js.py`, plus a smoke check at `?buffer=100&delay=2` before REPLAY showing the under-cushion warning, not green.
+  - _Requirements: 9.9_
+
+- [x] 96. Cushion caption names the timeline that holds the low
+  - `replayBalanceNote`'s under-cushion branch names the timeline holding the lowest achievable balance ("on time" or "the late-paycheck timeline, N days late") with the number from that timeline, never calling a late low "on time". Unit tested for this branch in `tests/test_rules_js.py`, plus a smoke check at `?buffer=100&delay=2&replay=1`.
+  - _Requirements: 9.10, 6.29_
+
+- [x] 97. Invalid-field focus keeps the ring and names the real error
+  - A `[aria-invalid="true"]:focus-visible` rule keeps the gold focus ring plus a red box-shadow as a second cue. The per-field message and the summary line carry the real error for that field (for example "Amount needs at most 2 decimals, like 12.34") instead of "Check the red box". The smoke test checks the field description text is the real error, and axe runs for the invalid-field focus state.
+  - _Requirements: 6.38, 6.25, 6.22_
+
+- [x] 98. Evidence dialog opens at its top
+  - On open the evidence dialog's `scrollTop` is set to 0 and focus moves to its heading. The smoke test asserts `scrollTop` is 0 after open at 1024x768 and 390x844.
+  - _Requirements: 6.39_
+
+- [x] 99. Tab order follows reading order
+  - The Timeline section is placed before the register in the DOM; the desktop two-column layout is kept with `grid-template-areas`. The smoke test asserts, at 1024 and 390, the first focusable control inside the Timeline section comes before the first register input in tab order.
+  - _Requirements: 6.40_
+
+- [x] 100. Small items: notice, alert, footer stamp, border contrast
+  - The ignored-link notice moves to the top of the first screen; the RETRY warning gets `role="alert"`; the footer `judges.html` link is stamped `?v=<BUILD>`; field borders reach at least 3:1 against the panel. Smoke or unit checks for each.
+  - _Requirements: 6.41_
+
+- [x] 101. Build 16 stamping everywhere
+  - `BUILD = "16"`, every `?v=` stamp becomes `?v=16` (imports, fetches, `url()` in style.css, local `src`/`href` in index.html including the footer `judges.html` link), the meta build tag is 16 and the footer reads "Build 16, Dec 4 2026". `tests/test_build_version.py` expects 16 and fails on any unstamped local href and any stamp other than `?v=16`. `docs/judges.html` is left alone.
+  - _Requirements: 6.32, 6.19_
+
+- [x] 102. Session 11 reviewer checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build16.txt`, the first failing run to `evidence/session-11-first-run.txt`, and `evidence/development-log.md` has a Session 11 entry.
+  - _Requirements: 6.33, 6.34, 6.35, 6.36, 6.37, 6.38, 6.39, 6.40, 6.41, 9.9, 9.10, 10.11, 10.12_

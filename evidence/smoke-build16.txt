@@ -1,0 +1,88 @@
+Daily balance table: 30 rows, 4 timelines in Replay, day 07 on time -$85.00; proof line lists shortfall days per timeline: 4 permitted schedules checked. 0 feasible. 2 authorized changes. Same ending balance. Replay is below zero for 1 day with the late paycheck.
+CAN BE LATE switch: unticking the paycheck makes the ghost low -$85.00 (same as on time), ticking it brings back -$130.00
+Payday stress test: SAFE SAFE SAFE SHORT SHORT SHORT, max 2 days; +3 is NO SAFE REPLAY; $100 cushion at +2 needs $35.00 more
+NO SAFE REPLAY at $0 cushion: shortfall list shows lowest -$30.00, first day 11, extra cash $30.00
+Ending clarity: late payday ending line shows, and says 'after day 30, not counted' when a deposit falls past the horizon
+smoke test passed: http://127.0.0.1:34999/ python 3.12.7
+save-file round-trip passed
+XSS prevention passed
+Corrupt upload rejection passed
+Import unwrapping, malformed versions and save slot passed
+Sound toggle, default on, remembered, silent when off, no audio errors, works without Web Audio
+First use: three steps, 150 px phone header, REPLAY verdict in view after the tap, chart labels at least 20 px, a played or changed month asks before it is replaced
+Import options: ambiguous dates ask first, credits stay credits, two units stay two bills, decimal commas read right
+Sample statement clears with Replay, +3 dead end, no skip link over the logo after a mouse start, phone order
+Import bills: CSV, PDF and picture fixtures read, low confidence unticked, merged, bad files refused
+Mobile 390×844: no horizontal scroll (scrollWidth=390)
+Keyboard path: skip link, then 3 Tab presses to the +2 button
+Keyboard path passed: replay worst = $65.00
+Score cards stay inside the Timeline panel at 1280, 1366, 1440 and 1600 px, after Replay and after NO SAFE REPLAY
+Interface checks passed: note 20px, focus kept on Type menu, chart reason, NEW starts at $500.00
+Build 13: REPLAY in the first screen at 1366x768, 1024x768, 1440x900 and 390x844, SAMPLE menu of 7, hint clears, phone Type menu fits, ghost clear of day labels
+Sample download failure: warning shown, STARTER MONTH usable, RETRY recovers the sample numbers
+axe boot (before PRESS START): 0 violations
+axe sample selector dialog: 0 violations
+axe import bills dialog: 0 violations
+axe invalid register (empty description): 0 violations
+axe replay success: 0 violations
+axe replay failure (NO SAFE REPLAY): 0 violations
+axe evidence dialog: 0 violations
+1986 VIEW toggles, keeps every row and balance, display only
+width 320x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 320x844: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 360x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 360x844: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 375x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 375x844: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 390x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 390x844: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 768x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 1024x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 1366x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+width 683x384 @2x (200% zoom at 1366x768): no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+axe deep link ?delay=3&replay=1: 0 violations
+axe deep link ?delay=2&replay=1: 0 violations
+axe deep link ?delay=2&buffer=100&replay=1: 0 violations
+axe deep link ?sample=bills-exceed-funds: 0 violations
+axe deep link ?evidence=1: 0 violations
+Deep links: +3 NO SAFE REPLAY (-$30.00), +2 REPLAY CLEAR, +2 $100 NO SAFE REPLAY ($35.00), sample loads, evidence opens, invalid delay=9 named; boot auto-advanced
+Ghost bored copy: delay 0 keeps the original sentence, delay +3 names the 3-day delay
+Cushion line: absent at $0, drawn as CUSHION $100 at a $100 cushion
+REPLAY LOW below the cushion: $65.00 shown in the warning colour, not success
+invalid field register amount: aria-invalid set and cleared, outline >= 2px
+invalid field day out of range: aria-invalid set and cleared, outline >= 2px
+invalid field empty description: aria-invalid set and cleared, outline >= 2px
+invalid field starting balance: aria-invalid set and cleared, outline >= 2px
+axe invalid field (aria-invalid): 0 violations
+RETRY warning: top of the Timeline panel, within the first 768px at 1024x768, focus kept, RETRY recovers the sample
+Deep link skip link: off-screen and not over the title at 1366x768
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1024x768
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1280x720
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1366x768
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1440x900
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1536x864
+Deep link keeps the save slot: 8 rows and 999.00 survive a deep link and a plain reload
+score amounts fit all seven samples at 320px
+score amounts fit all seven samples at 360px
+score amounts fit all seven samples at 375px
+score amounts fit all seven samples at 390px
+score amounts fit all seven samples at 768px
+score amounts fit all seven samples at 1024px
+score amounts fit all seven samples at 1366px
+chart labels inside the SVG box at 320px
+chart labels inside the SVG box at 360px
+chart labels inside the SVG box at 375px
+chart labels inside the SVG box at 390px
+chart labels inside the SVG box at 768px
+chart labels inside the SVG box at 1024px
+chart labels inside the SVG box at 1366px
+Cushion before REPLAY: Ghost +2, GHOST LOW $70.00 under a $100 cushion warns, not LOOKING SAFE and not green
+Cushion caption: names the late-paycheck timeline (2 days late) with $65.00 on day 9
+axe invalid field focus (real error): 0 violations
+Invalid-field focus: gold ring kept, red box-shadow second cue, real error text shown
+evidence dialog opens at scrollTop 0 and focuses its heading at 1024x768
+evidence dialog opens at scrollTop 0 and focuses its heading at 390x844
+tab order: Timeline control before the first register input at 1024x768
+tab order: Timeline control before the first register input at 390x844
+Small items: footer judges.html stamped ?v=16, field border contrast 3.52:1
+Small items: RETRY warning has role=alert

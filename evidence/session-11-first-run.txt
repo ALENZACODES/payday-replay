@@ -1,0 +1,27 @@
+Session 11 first run (tests failing before any implementation)
+=================================================================
+
+--- pytest (changed/new unit tests) ---
+FAILED tests/test_rules_js.py::test_replay_balance_note_under_cushion_names_the_late_timeline_with_its_own_number
+FAILED tests/test_rules_js.py::test_cushion_verdict_above_cushion_is_not_a_warning
+FAILED tests/test_rules_js.py::test_cushion_verdict_below_cushion_but_above_zero_warns
+FAILED tests/test_rules_js.py::test_cushion_verdict_zero_cushion_never_warns
+FAILED tests/test_rules_js.py::test_cushion_verdict_below_zero_is_not_the_cushion_branch
+FAILED tests/test_build_version.py::test_build_number_is_16 - AssertionError:...
+FAILED tests/test_build_version.py::test_every_local_href_in_index_is_stamped_including_judges
+7 failed, 38 passed in 1.81s
+
+--- smoke test first failure (Session 11 item 1, skip link on deep links) ---
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 1498, in <module>
+    main()
+    ~~~~^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay/scripts/smoke_test.py", line 1218, in main
+
+AssertionError: skip link is visible on a deep link: {'top': 8, 'w': 376.0, 'h': 36, 'overlaps': True, 'active': 'A'}
+
+Items confirmed to reproduce before the fix:
+  1. Skip link over the title on deep links (top=8, overlaps=True).
+  4. bills-exceed-funds ON-TIME LOW is -$1,020.00, the longest sample amount (6.27 text said -$564.02).
+  7. ?buffer=100&delay=2&replay=1: on-time low $110.00, late low $65.00; old caption said 'on time' for the $65.00 low.
+  Unit: cushionVerdictNote missing; build number 15 not 16; footer judges.html link unstamped.

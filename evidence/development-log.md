@@ -94,3 +94,52 @@ width 768x800: no horizontal scroll, REPLAY and stress row visible, score cards 
 width 1024x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
 width 1366x800: no horizontal scroll, REPLAY and stress row visible, score cards not clipped
 width 683x384 @2x (200% zoom at 1366x768): no horizontal scroll, REPLAY and stress row visible, score cards not clipped
+
+## Session 11 (Build 16): reviewer fixes, spec first with tests failing first
+
+Ran under the new custom agent config `.kiro/agents/payday-reviewer.json` (validated with `kiro-cli agent validate`): a release reviewer that follows the steering files, writes spec criteria and failing tests before code, keeps money in integer cents and never commits. Spec first: added acceptance criteria 6.33–6.41, 9.9, 9.10, 10.11, 10.12 to requirements.md (and corrected 6.27's longest-amount text to -$1,020.00, softened 6.25's "Check the red box" to defer to 6.38), a Session 11 section in design.md, and tasks 90–102 in tasks.md. Each reviewer item was confirmed in the browser or engine before fixing.
+
+What changed (one per reviewer item):
+1. Skip link over the title on deep links (6.33, 10.11). `boot(auto)` set `state.startedByKeyboard = true`, so a deep link focused the skip link and the gold box showed over the title. The auto branch now sets it false and `main()` focuses the `h1`, the same path a pointer start takes, so the skip link stays off-screen.
+2. Verdict below the fold after REPLAY (6.34). `scrollIntoView` ran only under 700px. A new `scrollResultIntoView()` scrolls `#result` with `{block: "center"}` (`"nearest"` under `prefers-reduced-motion`) at every width, used by the REPLAY handler, the stress-tile handler and the `replay=1` deep-link path.
+3. Deep link wiped the save slot (6.35, 10.12). A `state.deepActive` flag, set while a deep link drives the interface and cleared on the first real edit or control action, makes `saveSlot()` a no-op so a shared link never overwrites a kept month; a one-line notice "Opened a shared link. Your saved month is still kept." shows when a slot exists.
+4. Four-digit amounts left the tile (6.36, 6.27). `.score b` keeps `white-space: nowrap`; `setAmountLength` sets `data-long` (l/xl) by glyph length and CSS steps the Press Start 2P size down (xl: 16/12/10px by width), so -$1,020.00 and every amount in all seven samples fit at 320–1366px.
+5. D30 clipped (6.37). `renderChart` draws the last day label with `text-anchor="end"`, keeping its box inside the SVG at 320 and 360px.
+6. Cushion ignored before REPLAY in Ghost Mode (9.9). New pure `cushionVerdictNote(worstBefore, buffer)` in `docs/rules.js`; `renderResult`'s pre-REPLAY branch shows "UNDER CUSHION" and the warning colour (and the on/ghost lows are warning-coloured) when the lowest on-screen balance is above zero but under the cushion.
+7. Cushion caption named the wrong timeline (9.10, 6.29). `replayBalanceNote`'s under-cushion branch now names the timeline that holds the lowest achievable balance ("on time" or "the late-paycheck timeline, N days late") with that timeline's own number, reading the delay from the result.
+8. Invalid-field focus and real errors (6.38). A `[aria-invalid="true"]:focus-visible` rule keeps the gold ring and adds a red box-shadow as a second cue; the per-field message and the summary line now carry the real error ("Amount needs a plain dollar amount, at most 2 decimals, like 12.34 ...") instead of "Check the red box".
+9. Evidence dialog opened scrolled down (6.39). On open `scrollTop` is set to 0 and focus moves to the heading.
+10. Tab order (6.40). The Timeline section is placed before the register in the DOM; `grid-template-areas` keeps the register visually on the left on desktop, so tab order runs header, Timeline, register at every width.
+11. Small items (6.41). The ignored-link notice moved to the top of the Timeline panel (first screen); the RETRY warning got `role="alert"`; the footer `judges.html` link is stamped `?v=16`; field borders use Steel Light (#6378A0) at 3.52:1 against the panel (was 2.05:1).
+12. Build 16 everywhere (6.32). `BUILD = "16"`, every `?v=` stamp is `?v=16` (imports, fetches, `url()`, local `src`/`href` including the footer judges.html link), meta tag 16, footer "Build 16, Dec 4 2026". `tests/test_build_version.py` expects 16, fails on any unstamped local href and any stamp other than `?v=16`.
+
+Reproduction: all eleven reviewer items reproduced before the fix. Item 1 showed the skip link at top=8 overlapping the h1 on a deep link; item 4 confirmed the fixed-bills sample ON-TIME LOW is -$1,020.00 (the 6.27 text wrongly said -$564.02); item 7 confirmed the $65.00 low belongs to the late-paycheck timeline while the on-time low is $110.00, yet the caption said "on time".
+
+What failed first. 7 pytest failures (build number still 15, unstamped footer judges.html link, missing `cushionVerdictNote`, the under-cushion `replayBalanceNote` branch naming the wrong timeline) and the smoke test stopping at item 1 (skip link visible on a deep link: top=8, overlaps=True). Saved to `evidence/session-11-first-run.txt`. Two self-inflicted issues after implementing: separate Playwright `browser.new_page()` calls do not share localStorage (fixed the save-slot test by using one `new_context`), and two existing phone/notice assertions assumed the old DOM order (fixed to read sections by class and read the moved notice by id).
+
+Final counts: `python3 -m pytest -q` 325 passed (317 before plus 8 new/changed: `cushionVerdictNote` and under-cushion `replayBalanceNote` unit tests, `test_build_number_is_16`, the stricter local-href and single-stamp build-version tests); `scripts/check_sample.py` passes (on-time low -$85.00, ghost -$130.00, replay $65.00, ending $470.00); `scripts/smoke_test.py` passes with axe reporting 0 violations in every state. Full smoke output in `evidence/smoke-build16.txt`.
+
+Per-width lines (from the smoke run):
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1024x768
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1280x720
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1366x768
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1440x900
+verdict in view after REPLAY and after ?delay=2&replay=1 at 1536x864
+score amounts fit all seven samples at 320px
+score amounts fit all seven samples at 360px
+score amounts fit all seven samples at 375px
+score amounts fit all seven samples at 390px
+score amounts fit all seven samples at 768px
+score amounts fit all seven samples at 1024px
+score amounts fit all seven samples at 1366px
+chart labels inside the SVG box at 320px
+chart labels inside the SVG box at 360px
+chart labels inside the SVG box at 375px
+chart labels inside the SVG box at 390px
+chart labels inside the SVG box at 768px
+chart labels inside the SVG box at 1024px
+chart labels inside the SVG box at 1366px
+tab order: Timeline control before the first register input at 1024x768
+tab order: Timeline control before the first register input at 390x844
+evidence dialog opens at scrollTop 0 and focuses its heading at 1024x768
+evidence dialog opens at scrollTop 0 and focuses its heading at 390x844

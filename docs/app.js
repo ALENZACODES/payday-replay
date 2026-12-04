@@ -1,6 +1,6 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
 // One build number stamps every fetch so a new deploy never serves a stale mix of files.
-const BUILD = "15";
+const BUILD = "16";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py"];
 const SLOT_KEY = "payday-replay-slot";
@@ -8,9 +8,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=15";
-import { setupBills } from "./bills.js?v=15";
-import { replayShortNote, dailyRows, parseDeepLink, replayBalanceNote, ghostBoredNote } from "./rules.js?v=15";
+import { createAudio } from "./audio.js?v=16";
+import { setupBills } from "./bills.js?v=16";
+import { replayShortNote, dailyRows, parseDeepLink, replayBalanceNote, ghostBoredNote, cushionVerdictNote } from "./rules.js?v=16";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
@@ -39,6 +39,13 @@ function money(c) {
   return `${s}$${Math.floor(a / 100).toLocaleString("en-CA")}.${String(a % 100).padStart(2, "0")}`;
 }
 const dd = (n) => String(n).padStart(2, "0");
+
+// Bring the REPLAY result into view after a replay at every width, not only on a phone
+// (Requirement 6.34). Respects prefers-reduced-motion by not animating the scroll.
+function scrollResultIntoView() {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("result").scrollIntoView(reduce ? { block: "nearest" } : { block: "center" });
+}
 
 // The safety cushion in cents, from the scenario's min_buffer (dollars, e.g. "100.00"). 0 when unset.
 // Used by the chart's cushion line and the warning colour on the replay low (Requirement 9.7, 9.8).
@@ -97,7 +104,7 @@ async function boot(pyReady, auto = false) {
   // until the first real key or pointer gesture, which a one-shot listener then unlocks, because
   // browsers block audio before a gesture.
   if (auto) {
-    state.startedByKeyboard = true; // keyboard-style focus (skip link), no pointer tap happened
+    state.startedByKeyboard = false; // a deep link had no keyboard gesture, so no skip link over the title
     $("boot").classList.add("hidden");
     const unlockOnce = () => { audio.unlock(); sfx.start(); audio.music.start(); };
     window.addEventListener("keydown", unlockOnce, { once: true });
@@ -160,20 +167,22 @@ function analyze(quiet = false) {
 // "Check the red box" message, and clears both when the field is fixed. The red outline is CSS on
 // [aria-invalid="true"], so the cue is an outline plus text, never colour alone.
 function _fieldMsgNode(input) {
-  // One shared hidden message node per input, created on demand and reused.
+  // One shared message node per input, created on demand and reused.
   let id = input.dataset.invmsg;
   if (id && document.getElementById(id)) return document.getElementById(id);
   id = `inv-${Math.random().toString(36).slice(2, 9)}`;
   const n = document.createElement("span");
-  n.id = id; n.className = "field-error"; n.textContent = "Check the red box";
+  n.id = id; n.className = "field-error";
   input.dataset.invmsg = id;
   input.insertAdjacentElement("afterend", n);
   return n;
 }
-function _markInput(input, bad) {
+function _markInput(input, bad, msg) {
   if (!input) return;
   if (bad) {
     const n = _fieldMsgNode(input);
+    // Item 6.38: announce the real error for the field, not a generic "Check the red box".
+    n.textContent = msg || "This field needs fixing.";
     input.setAttribute("aria-invalid", "true");
     input.setAttribute("aria-describedby", n.id);
   } else {
@@ -184,10 +193,20 @@ function _markInput(input, bad) {
 function markInvalidFields(errors) {
   // Global fields first.
   const text = errors.join("\n");
-  _markInput($("start-bal"), /Starting balance:/.test(text));
-  _markInput($("horizon"), /Days must be between/.test(text));
+  // Item 6.38: each field carries the real, readable error for that field, not "Check the red box".
+  const FIELD_MSG = {
+    amount: "Amount needs a plain dollar amount, at most 2 decimals, like 12.34 or -95.00.",
+    day: "Day must be a whole number from 1 to the Days value.",
+    label: "Description cannot be empty.",
+    alt_day: "A flexible expense needs one alternative day, different from its own day.",
+    start: "Starting balance needs a plain dollar amount, at most 2 decimals, like 540.00.",
+    horizon: "Days must be a whole number between 7 and 60.",
+    buffer: "Safety cushion must be 0, 25, 50 or 100.",
+  };
+  _markInput($("start-bal"), /Starting balance:/.test(text), FIELD_MSG.start);
+  _markInput($("horizon"), /Days must be between/.test(text), FIELD_MSG.horizon);
   const bufSel = $("buffer");
-  if (bufSel) _markInput(bufSel, /Safety cushion/.test(text));
+  if (bufSel) _markInput(bufSel, /Safety cushion/.test(text), FIELD_MSG.buffer);
   // Per-row fields: match each row's errors by the label/day prefix the engine builds, then the
   // keyword that names the field. A fixed field clears because its error is gone from the list.
   const sc = state.scenario;
@@ -200,11 +219,11 @@ function markInvalidFields(errors) {
     // Errors belonging to this row: either the label/day prefix, or "Row N" when the label is empty.
     const mine = errors.filter((e) => e.startsWith(prefix + ":") || e.startsWith(prefix + " ") || e.startsWith(`Row ${+tr.dataset.i + 1}:`) || e.startsWith(`Row ${+tr.dataset.i + 1} `));
     const joined = mine.join("\n");
-    _markInput(tr.querySelector('[data-f="amount"]'), /amount|income must be|expenses must be/.test(joined));
-    _markInput(tr.querySelector('[data-f="day"]'), /: day must be between|day must be a whole number/.test(joined));
-    _markInput(tr.querySelector('[data-f="label"]'), /label is empty/.test(joined));
+    _markInput(tr.querySelector('[data-f="amount"]'), /amount|income must be|expenses must be/.test(joined), FIELD_MSG.amount);
+    _markInput(tr.querySelector('[data-f="day"]'), /: day must be between|day must be a whole number/.test(joined), FIELD_MSG.day);
+    _markInput(tr.querySelector('[data-f="label"]'), /label is empty/.test(joined), FIELD_MSG.label);
     const altIn = tr.querySelector('[data-f="alt_day"]');
-    if (altIn) _markInput(altIn, /alternative day|flexible expense needs/.test(joined));
+    if (altIn) _markInput(altIn, /alternative day|flexible expense needs/.test(joined), FIELD_MSG.alt_day);
   });
 }
 
@@ -375,6 +394,7 @@ function signed(raw, kind) {
 function onEdit(e) {
   const el = e.target, tr = el.closest("tr");
   if (!tr || !el.dataset.f) return;
+  state.deepActive = false; // a real edit ends the deep-link hold on the save slot
   const t = state.scenario.transactions[+tr.dataset.i];
   const f = el.dataset.f;
   const done = e.type === "change"; // leaving the field — safe to show errors and tidy value
@@ -480,7 +500,11 @@ function renderChart() {
   const tickGapPx = ((5 / n) * (W - L - R)) * scale;   // CSS px between D05, D10, ... ticks
   const labelStep = tickGapPx < 56 ? 10 : 5;           // one label per 10 days when tight
   const shortStart = tickGapPx < 56;
-  for (let d = labelStep; d <= n; d += labelStep) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">D${dd(d)}</text>`;
+  for (let d = labelStep; d <= n; d += labelStep) {
+    // Item 6.37: the last day label (e.g. D30) is anchored to the end so it is not clipped by the SVG.
+    const anchor = d === n ? "end" : "middle";
+    s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="${anchor}">D${dd(d)}</text>`;
+  }
   // Item 8: Day 0 labeled as "Start" (shortened to "0" at narrow widths so it never overlaps D05/D10).
   s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="${shortStart ? "start" : "middle"}">${shortStart ? "0" : "Start"}</text>`;
   const step = niceStep((hi - lo) / 5);
@@ -537,23 +561,37 @@ function niceStep(raw) {
 function setScore(id, cents, dim = false, warnBelow = null) {
   const b = $(id).querySelector("b");
   $(id).classList.toggle("dim", dim);
-  if (cents === null) { b.textContent = "--"; b.className = ""; return; }
+  if (cents === null) { b.textContent = "--"; b.className = ""; b.removeAttribute("data-long"); return; }
   b.textContent = money(cents);
+  // Item 6.36: long amounts (for example -$1,020.00, nine glyphs) get a data-long marker so CSS can
+  // shrink them to fit the tile at narrow widths, keeping white-space: nowrap on one line.
+  setAmountLength(b);
   // warnBelow (Requirement 9.8): when the value is below the cushion, use the warning class even
   // when it is at or above zero, so a replay low under the cushion never reads as success-coloured.
   if (warnBelow !== null && cents < warnBelow) { b.className = "neg"; return; }
   b.className = cents < 0 ? "neg" : "pos";
 }
+// Mark a score amount with its glyph length so CSS can step the font size down for long strings.
+function setAmountLength(b) {
+  const len = (b.textContent || "").length;
+  if (len >= 9) b.setAttribute("data-long", "xl");       // -$1,020.00 and longer
+  else if (len >= 8) b.setAttribute("data-long", "l");   // -$130.00 / $1,020.00
+  else b.removeAttribute("data-long");
+}
 
 function renderResult() {
   const r = state.result, [on, ghost] = r.baseline, rep = r.replay;
-  setScore("s-on", on.worst, state.mode === "replay");
-  setScore("s-ghost", ghost ? ghost.worst : null, state.mode === "replay");
-  setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay", bufferCentsNow());
+  const bufC = bufferCentsNow();
+  // Before REPLAY the on-time and ghost lows follow the cushion too: a low above zero but under the
+  // cushion is shown in the warning colour, not success green (Requirement 9.9).
+  setScore("s-on", on.worst, state.mode === "replay", state.mode === "replay" ? null : bufC);
+  setScore("s-ghost", ghost ? ghost.worst : null, state.mode === "replay", state.mode === "replay" ? null : bufC);
+  setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay", bufC);
 
   // Item: ON-TIME ENDING label kept. baseline[1].ending is the late-payday ending.
   $("s-end").querySelector("b").textContent = money(on.ending);
   $("s-end").querySelector("b").className = "";
+  setAmountLength($("s-end").querySelector("b"));
   // Second small line under the ending: the ghost (late payday) ending when that timeline is on screen.
   const endGhost = $("s-end-ghost");
   const ghostOwLabels = ghost ? (ghost.outside_window_labels || []) : [];
@@ -592,9 +630,13 @@ function renderResult() {
 
   if (state.mode !== "replay") {
     const short = r.worst_before < 0;
-    // Item 11: ghost-voice copy for LOOKING SAFE and READY
-    v.textContent = short ? "SHORTFALL AHEAD" : "LOOKING SAFE... FOR NOW";
-    v.className = "verdict " + (short ? "bad" : "clear");
+    const cushion = cushionVerdictNote(r.worst_before, bufC);
+    // Item 11: ghost-voice copy for LOOKING SAFE and READY.
+    // Requirement 9.9: before REPLAY the cushion counts too, so a low above zero but under the
+    // cushion shows the under-cushion warning and colour, not the green LOOKING SAFE.
+    const underCushion = !short && cushion.warn;
+    v.textContent = short ? "SHORTFALL AHEAD" : underCushion ? cushion.verdict : "LOOKING SAFE... FOR NOW";
+    v.className = "verdict " + (short || underCushion ? "bad" : "clear");
     const worstTl = ghost && ghost.worst < on.worst ? ghost : on;
     // Item 8: shortfall days in message
     const days = (n) => `${n} day${n !== 1 ? "s" : ""}`;
@@ -606,7 +648,9 @@ function renderResult() {
     }
     $("message").textContent = short
       ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
-      : ghostBoredNote(state.scenario.ghost_delay_days);
+      : underCushion
+        ? cushion.message
+        : ghostBoredNote(state.scenario.ghost_delay_days);
     moves.innerHTML = ""; proof.textContent = "";
     $("shortfall").classList.add("hidden"); $("shortfall").innerHTML = "";
     return;
@@ -658,7 +702,7 @@ function clearResult() {
   const flexMissing = state.scenario && state.scenario.transactions.some((t) => t.kind === "flexible" && !t.alt_day);
   const why = flexMissing
     ? "Type one other day for each flexible purchase and the timeline comes back."
-    : "One field needs fixing before the ghost can run the month. Check the red box.";
+    : "One field needs fixing before the ghost can run the month. The field with the red outline shows what to change.";
   $("verdict").textContent = flexMissing ? "ONE MORE DAY NEEDED" : "REGISTER NEEDS A FIX";
   $("verdict").className = "verdict bad";
   $("message").textContent = why;
@@ -678,6 +722,7 @@ function clearResult() {
   markBalances();
   $("s-end").querySelector("b").textContent = "--";
   $("s-end").querySelector("b").className = "";
+  $("s-end").querySelector("b").removeAttribute("data-long");
   const endGhostClear = $("s-end-ghost");
   if (endGhostClear) { endGhostClear.textContent = ""; endGhostClear.classList.add("hidden"); }
 }
@@ -773,9 +818,12 @@ async function upload(file) {
   load(out.scenario); sfx.load();
 }
 
-// Item 10: wrap localStorage in try/catch
+// Item 10: wrap localStorage in try/catch.
+// While a deep link drives the interface and the month is unedited (state.deepActive), do not write
+// the save slot, so a shared link never overwrites a kept saved month (Requirement 6.35, 10.12).
 function saveSlot() {
   if (!$("slot").checked) return;
+  if (state.deepActive) return;
   try { localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); } catch { /* storage blocked */ }
 }
 
@@ -824,6 +872,10 @@ function setupEvidence() {
   $("evidence-open").addEventListener("click", async () => {
     sfx.blip();
     dlg.showModal();
+    // Item 6.39: open at the top and focus the heading, never scrolled past it.
+    dlg.scrollTop = 0;
+    const h = $("evidence-h");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     try {
       const r = await fetch(`kiro-share.json?v=${BUILD}`);
       if (!r.ok) throw new Error();
@@ -880,6 +932,7 @@ function showSampleWarning() {
   const box = document.createElement("div");
   box.id = "sample-warning";
   box.className = "sample-warning";
+  box.setAttribute("role", "alert");
   const p = document.createElement("p");
   p.textContent = "The sample month did not load. Check your connection and press RETRY.";
   const retry = document.createElement("button");
@@ -910,17 +963,19 @@ function showSampleWarning() {
 // notices. parseDeepLink in rules.js did the pure parsing; this only drives the interface.
 function showDeepLinkNotice(ignored) {
   if (!ignored.length) return;
-  const result = $("result");
+  const panel = document.querySelector("section.play");
   const box = document.createElement("div");
   box.className = "deeplink-notice";
   box.setAttribute("role", "note");
+  box.id = "deeplink-notice";
   for (const ig of ignored) {
     const p = document.createElement("p");
     // "Link setting delay=9 was ignored. Delay must be 0 to 5."
     p.textContent = `Link setting ${ig.param}=${ig.value} was ignored. ${ig.reason}`;
     box.append(p);
   }
-  result.prepend(box);
+  // Near the top of the first screen: above the register and chart in the Timeline panel.
+  panel.insertBefore(box, panel.firstChild);
 }
 async function applyDeepLink(deep, deepActive) {
   if (!deepActive) return;
@@ -955,6 +1010,7 @@ async function applyDeepLink(deep, deepActive) {
     state.played = true;
     state.mode = "replay";
     if (!refresh()) state.mode = "original";
+    else scrollResultIntoView();
   }
   if (deep.evidence) {
     const dlg = $("evidence-dialog");
@@ -966,6 +1022,9 @@ async function applyDeepLink(deep, deepActive) {
 async function main() {
   const deep = parseDeepLink(location.search);
   const deepActive = deep.sample !== null || deep.delay !== null || deep.buffer !== null || deep.replay || deep.evidence || deep.ignored.length > 0;
+  // While a deep link drives the interface and the month is unedited, saveSlot() is a no-op so a
+  // shared link never overwrites a kept saved month (Requirement 6.35). Cleared on the first real gesture.
+  state.deepActive = deepActive;
   loadScenarioMenu();
   const pyPromise = loadPython().catch((err) => { throw new Error(`Python failed to load: ${err.message}`); });
   // Try the sample month while boot runs. A failure no longer swaps in a blank month
@@ -1008,6 +1067,13 @@ async function main() {
       if (slotOut.ok) {
         $("slot").checked = true;
         first = slotOut.scenario;
+        // A deep link opened over a kept save slot: say the saved month is still kept (Requirement 6.35).
+        if (deepActive) {
+          const keep = document.createElement("p");
+          keep.className = "deeplink-kept";
+          keep.textContent = "Opened a shared link. Your saved month is still kept.";
+          $("result").prepend(keep);
+        }
       } else {
         try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ }
         // Item 10: show a warning (not an error) so the user knows the slot was cleared
@@ -1033,16 +1099,18 @@ async function main() {
   $("rows").addEventListener("click", (e) => {
     const i = e.target.dataset.del;
     if (i === undefined) return;
+    state.deepActive = false;
     // Remember position so focus lands somewhere sensible after the row disappears
     const pos = [...document.querySelectorAll("#rows .del")].indexOf(e.target);
     state.scenario.transactions.splice(+i, 1); state.mode = "original"; renderRegister(); refresh(); sfx.blip();
     const dels = document.querySelectorAll("#rows .del");
     (dels[Math.min(pos, dels.length - 1)] || $("btn-add")).focus();
   });
-  $("start-bal").addEventListener("change", (e) => { state.scenario.start_balance = e.target.value; state.mode = "original"; refresh(); });
-  $("horizon").addEventListener("change", (e) => { state.scenario.horizon_days = Number(e.target.value); state.mode = "original"; refresh(); });
+  $("start-bal").addEventListener("change", (e) => { state.deepActive = false; state.scenario.start_balance = e.target.value; state.mode = "original"; refresh(); });
+  $("horizon").addEventListener("change", (e) => { state.deepActive = false; state.scenario.horizon_days = Number(e.target.value); state.mode = "original"; refresh(); });
   $("buffer").addEventListener("change", (e) => {
     // A $0 cushion is the default; keep it off the scenario so saves stay byte-identical.
+    state.deepActive = false;
     const v = e.target.value;
     if (v === "0.00" || v === "0") delete state.scenario.min_buffer;
     else state.scenario.min_buffer = v;
@@ -1050,6 +1118,7 @@ async function main() {
   });
   $("btn-add").addEventListener("click", () => {
     const n = state.scenario.transactions.length;
+    state.deepActive = false;
     const newId = `e${Date.now()}`;
     state.scenario.transactions.push({ id: newId, label: `Entry ${n + 1}`, amount: "-10.00", day: 1, kind: "fixed" });
     renderRegister(); refresh(); sfx.blip();
@@ -1063,6 +1132,7 @@ async function main() {
     if (!btn) return;
     const d = btn.dataset.delay;
     if (d === undefined) return;
+    state.deepActive = false;
     clearTimeout(editTimer); // Item 6: cancel pending edit timer
     state.scenario.ghost_delay_days = Number(d); state.mode = "original";
     renderDelay(); refresh(); Number(d) > 0 ? sfx.ghost() : sfx.blip();
@@ -1073,6 +1143,7 @@ async function main() {
     if (!btn) return;
     const d = btn.dataset.delay;
     if (d === undefined) return;
+    state.deepActive = false;
     clearTimeout(editTimer);
     hideSteps(true);
     state.scenario.ghost_delay_days = Number(d);
@@ -1081,19 +1152,21 @@ async function main() {
     renderDelay();
     if (!refresh()) { state.mode = "original"; return; }
     state.result.replay.feasible ? sfx.clear() : sfx.bad();
-    if (window.matchMedia("(max-width: 700px)").matches) $("result").scrollIntoView({ block: "center" });
+    scrollResultIntoView();
   });
   $("btn-replay").addEventListener("click", () => {
+    state.deepActive = false;
     clearTimeout(editTimer); // Item 6: cancel pending edit timer
     hideSteps(true);
     state.played = true;
     state.mode = "replay";
     if (!refresh()) { state.mode = "original"; return; }
     state.result.replay.feasible ? sfx.clear() : sfx.bad();
-    // On a phone the verdict can sit below the first screen, so bring it into view after the tap.
-    if (window.matchMedia("(max-width: 700px)").matches) $("result").scrollIntoView({ block: "center" });
+    // The verdict can sit below the first screen, so bring it into view after the press (every width).
+    scrollResultIntoView();
   });
   $("btn-rewind").addEventListener("click", () => {
+    state.deepActive = false;
     clearTimeout(editTimer); // Item 6
     state.mode = "original"; refresh(); sfx.rewind();
   });

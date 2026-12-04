@@ -40,8 +40,8 @@ def test_app_js_has_one_build_constant():
     assert _build_number()
 
 
-def test_build_number_is_15():
-    assert _build_number() == "15"
+def test_build_number_is_16():
+    assert _build_number() == "16"
 
 
 def test_every_static_import_in_docs_js_is_versioned():
@@ -90,6 +90,39 @@ def test_every_local_asset_in_index_is_versioned():
         checked += 1
         assert f"?v={build}" in ref, f"index.html asset {ref!r} is not stamped with ?v={build}"
     assert checked > 0, "no local assets found to check in index.html"
+
+
+def test_every_local_href_in_index_is_stamped_including_judges():
+    """Every local href/src in index.html (not an in-page anchor, not external) carries ?v=<BUILD>.
+
+    This is stricter than the versioned-asset check above: it also fails on an unstamped local page
+    link such as the footer judges.html link, so no local reference can ship without the build stamp.
+    """
+    build = _build_number()
+    html = INDEX.read_text()
+    refs = re.findall(r'(?:href|src)="([^"]+)"', html)
+    checked = 0
+    for ref in refs:
+        if _is_external(ref) or ref.startswith("#") or ref.startswith("mailto:"):
+            continue
+        checked += 1
+        assert f"?v={build}" in ref, f"index.html local reference {ref!r} is not stamped with ?v={build}"
+    assert checked > 0, "no local references found to check in index.html"
+
+
+def test_no_stamp_other_than_the_build_anywhere_in_docs():
+    """No ?v=N stamp other than the current BUILD appears in any docs file in scope.
+
+    Guards against a stray old stamp (?v=15) surviving a build bump. docs/judges.html is generated
+    by another script and is out of scope.
+    """
+    build = _build_number()
+    for f in sorted(DOCS.glob("*.js")) + [INDEX, STYLE]:
+        text = f.read_text()
+        for m in re.finditer(r"\?v=(\d+)", text):
+            assert m.group(1) == build, (
+                f"{f.name}: found ?v={m.group(1)}, expected only ?v={build}"
+            )
 
 
 def test_every_url_in_style_css_is_versioned():

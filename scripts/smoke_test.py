@@ -538,8 +538,10 @@ def main():
             if w == 390:
                 y = mp.evaluate("document.getElementById('btn-replay').getBoundingClientRect().top + scrollY")
                 assert y < 1200, f"REPLAY is {y:.0f}px down at 390 wide; the Timeline should come before the register"
-                first = mp.evaluate("[...document.querySelectorAll('main > section')].map(s => s.getBoundingClientRect().top)")
-                assert first[1] < first[0], "Timeline should sit above the register on a phone"
+                first = mp.evaluate("[...document.querySelectorAll('main > section')].map(s => ({cls: s.className, top: s.getBoundingClientRect().top}))")
+                play = next(s for s in first if "play" in s["cls"])
+                reg = next(s for s in first if "register" in s["cls"])
+                assert play["top"] < reg["top"], "Timeline should sit above the register on a phone"
                 assert mp.evaluate("document.documentElement.scrollWidth") <= 390
             mp.close()
         # First use and phone: three steps, Replay on the first screen, readable chart labels, no accidental replacement
@@ -1067,11 +1069,17 @@ def main():
         axe_state(dpe, "deep link ?evidence=1")
         dpe.close()
 
-        # An invalid value for a known parameter is ignored and named in a notice in the result area.
+        # An invalid value for a known parameter is ignored and named in a notice near the top of the
+        # first screen (the Timeline panel), not buried in the result area (Requirement 6.41).
         dpi, ei = open_deeplink("?delay=9")
-        dpi.wait_for_function("document.querySelector('#result').textContent.includes('delay=9')", timeout=10000)
-        notice = dpi.inner_text("#result")
+        dpi.wait_for_function("document.querySelector('#deeplink-notice') && document.querySelector('#deeplink-notice').textContent.includes('delay=9')", timeout=10000)
+        notice = dpi.inner_text("#deeplink-notice")
         assert "was ignored" in notice and "Delay must be 0 to 5" in notice, notice
+        # The notice sits inside the Timeline panel, within the first screen.
+        in_play = dpi.evaluate("!!document.querySelector('section.play #deeplink-notice')")
+        assert in_play, "the ignored-link notice is not inside the Timeline panel"
+        ntop = dpi.evaluate("document.querySelector('#deeplink-notice').getBoundingClientRect().top")
+        assert 0 <= ntop < 900, f"the ignored-link notice top is not on the first screen ({ntop})"
         # delay=9 is ignored, so Ghost Mode keeps the loaded demo month's own delay (2), not 9.
         assert dpi.get_attribute("[data-delay='2']", "aria-pressed") == "true", "invalid delay should not change Ghost Mode"
         assert not ei, ei
@@ -1152,7 +1160,8 @@ def main():
             iv.wait_for_function("s => { const el = document.querySelector(s); return el && el.getAttribute('aria-invalid') === 'true'; }", arg=sel, timeout=10000)
             assert iv.get_attribute(sel, "aria-describedby"), f"{label}: aria-describedby missing"
             msg_id = iv.get_attribute(sel, "aria-describedby")
-            assert "Check the red box" in iv.inner_text(f"#{msg_id}"), f"{label}: message not 'Check the red box'"
+            assert "Check the red box" not in iv.inner_text(f"#{msg_id}"), f"{label}: message still the generic 'Check the red box'"
+            assert iv.inner_text(f"#{msg_id}").strip(), f"{label}: empty field error message"
             assert outline_px(sel) >= 2, f"{label}: outline under 2px ({outline_px(sel)})"
             set_field(sel, good)
             iv.wait_for_function("s => { const el = document.querySelector(s); return el && el.getAttribute('aria-invalid') !== 'true'; }", arg=sel, timeout=10000)
@@ -1201,6 +1210,307 @@ def main():
         assert not rp_errors, rp_errors
         rp.close()
         print("RETRY warning: top of the Timeline panel, within the first 768px at 1024x768, focus kept, RETRY recovers the sample")
+
+        # ===== Session 11 reviewer fixes (Build 16) =====
+
+        # --- item 1: skip link not over the title on a deep link (Requirement 6.33) ---
+        sl = b.new_page(viewport={"width": 1366, "height": 768})
+        sl.goto(url + "?delay=2&replay=1#fast")
+        sl.wait_for_selector("body[data-ready='1']", timeout=120000)
+        skip = sl.evaluate("""() => {
+            const el = document.getElementById('skip');
+            const r = el.getBoundingClientRect();
+            const h1 = document.querySelector('h1.title').getBoundingClientRect();
+            const overlaps = r.left < h1.right && h1.left < r.right && r.top < h1.bottom && h1.top < r.bottom;
+            return {top: r.top, w: r.width, h: r.height, overlaps, active: document.activeElement.tagName};
+        }""")
+        assert skip["top"] < 0 or skip["w"] == 0 or skip["h"] == 0, f"skip link is visible on a deep link: {skip}"
+        assert not skip["overlaps"], f"skip link overlaps the title on a deep link: {skip}"
+        sl.close()
+        print("Deep link skip link: off-screen and not over the title at 1366x768")
+
+        # --- item 2: verdict scrolled into view at every width after REPLAY and after replay=1 (Requirement 6.34) ---
+        def result_in_view(pg):
+            return pg.evaluate("""() => {
+                const v = document.querySelector('#result #verdict').getBoundingClientRect();
+                return v.top >= 0 && v.bottom <= window.innerHeight;
+            }""")
+
+        for w, h in ((1024, 768), (1280, 720), (1366, 768), (1440, 900), (1536, 864)):
+            # After pressing REPLAY.
+            rp2 = b.new_page(viewport={"width": w, "height": h})
+            rp2.goto(url + "#fast")
+            rp2.click("#start", timeout=120000)
+            rp2.wait_for_selector("body[data-ready='1']")
+            rp2.click("[data-delay='2']")
+            rp2.click("#btn-replay")
+            rp2.wait_for_function("document.querySelector('#s-replay b').textContent.trim() !== '--'", timeout=10000)
+            rp2.wait_for_timeout(300)
+            assert result_in_view(rp2), f"{w}x{h}: verdict not in view after REPLAY"
+            rp2.close()
+            # After a replay=1 deep link.
+            dl2 = b.new_page(viewport={"width": w, "height": h})
+            dl2.goto(url + "?delay=2&replay=1#fast")
+            dl2.wait_for_selector("body[data-ready='1']", timeout=120000)
+            dl2.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+            dl2.wait_for_timeout(300)
+            assert result_in_view(dl2), f"{w}x{h}: verdict not in view after ?delay=2&replay=1"
+            dl2.close()
+            print(f"verdict in view after REPLAY and after ?delay=2&replay=1 at {w}x{h}")
+
+        # --- item 3: a deep link does not wipe the save slot (Requirement 6.35) ---
+        # One shared browser context so localStorage persists across the save, the deep link and the reload.
+        ss_ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ss = ss_ctx.new_page()
+        ss.add_locator_handler(ss.locator("#confirm-yes"), lambda: ss.click("#confirm-yes"))
+        ss.goto(url + "#fast")
+        ss.click("#start", timeout=120000)
+        ss.wait_for_selector("body[data-ready='1']")
+        # Build a month with 8 rows and start 999.00, keep a save slot, and let it store.
+        saved_sc = {
+            "name": "Saved month", "start_balance": "999.00", "horizon_days": 30, "ghost_delay_days": 0,
+            "transactions": [{"id": f"r{i}", "label": f"Bill {i}", "amount": "-10.00", "day": i + 1, "kind": "fixed"} for i in range(7)]
+                            + [{"id": "pay", "label": "Paycheck", "amount": "500.00", "day": 15, "kind": "income", "delayable": True}],
+        }
+        ss.check("#slot")
+        ss.evaluate("sc => window.__payday.load(sc)", saved_sc)
+        ss.wait_for_timeout(300)
+        # Force a save (a real user action), then read the stored slot.
+        ss.evaluate("() => { window.__payday.state.deepActive = false; window.__payday.refresh(); }")
+        ss.wait_for_timeout(200)
+        stored_before = ss.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert stored_before and "999.00" in stored_before and '"r6"' in stored_before, stored_before
+        ss.close()
+        # Open a deep link in the same context (shares localStorage): it must not overwrite the slot.
+        dlk = ss_ctx.new_page()
+        dlk.add_locator_handler(dlk.locator("#confirm-yes"), lambda: dlk.click("#confirm-yes"))
+        dlk.goto(url + "?delay=2&replay=1#fast")
+        dlk.wait_for_selector("body[data-ready='1']", timeout=120000)
+        dlk.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        dlk.wait_for_timeout(400)
+        stored_after = dlk.evaluate("() => localStorage.getItem('payday-replay-slot')")
+        assert stored_after == stored_before, f"deep link overwrote the save slot:\n{stored_before}\n--- became ---\n{stored_after}"
+        # A notice says the saved month is still kept.
+        notice = dlk.inner_text("#result")
+        assert "Your saved month is still kept" in notice, notice
+        dlk.close()
+        # Reload with no query: the saved month comes back unchanged.
+        rel = ss_ctx.new_page()
+        rel.add_locator_handler(rel.locator("#confirm-yes"), lambda: rel.click("#confirm-yes"))
+        rel.goto(url + "#fast")
+        rel.click("#start", timeout=120000)
+        rel.wait_for_selector("body[data-ready='1']")
+        rel.wait_for_timeout(300)
+        back = rel.evaluate("() => window.__payday.state.scenario")
+        assert back["start_balance"] == "999.00" and len(back["transactions"]) == 8, back
+        assert back["name"] == "Saved month", back
+        rel.close()
+        ss_ctx.close()
+        print("Deep link keeps the save slot: 8 rows and 999.00 survive a deep link and a plain reload")
+
+        # --- item 4: four-digit amounts fit the tile across all seven samples (Requirement 6.36) ---
+        samples = ["demo", "student", "hourly-worker", "freelancer", "multiple-paychecks", "bills-exceed-funds", "deposit-outside-window"]
+        for w in (320, 360, 375, 390, 768, 1024, 1366):
+            amp = b.new_page(viewport={"width": w, "height": 900})
+            amp.goto(url + "#fast")
+            amp.click("#start", timeout=120000)
+            amp.wait_for_selector("body[data-ready='1']")
+            for sid in samples:
+                pick_sample(amp, sid)
+                accept_if_asked(amp)
+                amp.wait_for_timeout(250)
+                # Try a REPLAY where it is possible (a flexible row and a valid register).
+                can_replay = amp.evaluate("() => !document.getElementById('btn-replay').disabled")
+                if can_replay:
+                    amp.click("#btn-replay")
+                    amp.wait_for_timeout(250)
+                bad = amp.evaluate(
+                    """() => [...document.querySelectorAll('.score')].map(c => {
+                        const b = c.querySelector('b');
+                        const cs = getComputedStyle(b);
+                        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+                        const cc = getComputedStyle(c);
+                        const inner = c.clientWidth - parseFloat(cc.paddingLeft) - parseFloat(cc.paddingRight);
+                        return {id: c.id, text: b.textContent,
+                                multiline: b.offsetHeight > 1.5 * lh,
+                                overflow: b.scrollWidth > inner + 1,
+                                nowrap: cs.whiteSpace === 'nowrap'};
+                    }).filter(a => a.text !== '--' && (a.multiline || a.overflow || !a.nowrap))"""
+                )
+                assert not bad, f"{w}px sample {sid}: score amount wraps or overflows {bad}"
+            amp.close()
+            print(f"score amounts fit all seven samples at {w}px")
+
+        # --- item 5: no chart <text> is clipped by the SVG at any width (Requirement 6.37) ---
+        for w in (320, 360, 375, 390, 768, 1024, 1366):
+            cc = b.new_page(viewport={"width": w, "height": 900})
+            cc.goto(url + "#fast")
+            cc.click("#start", timeout=120000)
+            cc.wait_for_selector("body[data-ready='1']")
+            cc.click("[data-delay='2']")
+            cc.wait_for_function("document.querySelector('#chart svg') !== null")
+            cc.wait_for_timeout(200)
+            clipped = cc.evaluate(
+                """() => {
+                    const svg = document.querySelector('#chart svg');
+                    const s = svg.getBoundingClientRect();
+                    return [...svg.querySelectorAll('text')].map(t => {
+                        const r = t.getBoundingClientRect();
+                        return {txt: t.textContent.trim(),
+                                clipped: r.left < s.left - 0.5 || r.right > s.right + 0.5};
+                    }).filter(o => o.clipped);
+                }"""
+            )
+            assert not clipped, f"{w}px: chart text clipped by the SVG {clipped}"
+            cc.close()
+            print(f"chart labels inside the SVG box at {w}px")
+
+        # --- item 6: cushion honoured before REPLAY in Ghost Mode (Requirement 9.9) ---
+        cvp = b.new_page(viewport={"width": 1280, "height": 900})
+        cvp.goto(url + "?buffer=100&delay=2#fast")
+        cvp.wait_for_selector("body[data-ready='1']", timeout=120000)
+        cvp.wait_for_timeout(400)
+        assert cvp.input_value("#buffer") == "100.00", cvp.input_value("#buffer")
+        # Raise the start so the ghost low is $70.00: above zero but below the $100 cushion.
+        cvp.fill("#start-bal", "740.00"); cvp.press("#start-bal", "Tab")
+        cvp.wait_for_function("document.querySelector('#s-ghost b').textContent.trim() === '$70.00'", timeout=10000)
+        # Before any REPLAY the verdict must not be the green LOOKING SAFE; it names the cushion.
+        vinfo = cvp.evaluate("""() => {
+            const v = document.querySelector('#verdict');
+            const g = document.querySelector('#s-ghost b');
+            return {verdict: v.textContent.trim(), cls: v.className,
+                    message: document.querySelector('#message').textContent.trim(),
+                    ghostGreen: g.classList.contains('pos')};
+        }""")
+        assert vinfo["verdict"] != "LOOKING SAFE... FOR NOW", f"cushion ignored before REPLAY: {vinfo}"
+        assert "clear" not in vinfo["cls"], f"cushion ignored before REPLAY (still green): {vinfo}"
+        assert "cushion" in vinfo["message"].lower() or "cushion" in vinfo["verdict"].lower(), vinfo
+        assert not vinfo["ghostGreen"], f"GHOST LOW $70.00 under the cushion must not be green: {vinfo}"
+        cvp.close()
+        print("Cushion before REPLAY: Ghost +2, GHOST LOW $70.00 under a $100 cushion warns, not LOOKING SAFE and not green")
+
+        # --- item 7: cushion caption names the timeline that holds the low (Requirement 9.10) ---
+        cap = b.new_page(viewport={"width": 1280, "height": 900})
+        cap.goto(url + "?buffer=100&delay=2&replay=1#fast")
+        cap.wait_for_selector("body[data-ready='1']", timeout=120000)
+        cap.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        cap.wait_for_timeout(200)
+        bncap = cap.inner_text("#balance-note")
+        assert "$65.00" in bncap and "day 9" in bncap, bncap
+        assert "the late-paycheck timeline, 2 days late" in bncap, bncap
+        assert "$110.00" not in bncap, bncap  # the on-time low must not be labelled as the shortfall low
+        cap.close()
+        print("Cushion caption: names the late-paycheck timeline (2 days late) with $65.00 on day 9")
+
+        # --- item 8: invalid-field focus ring and real error text (Requirement 6.38) ---
+        ife = b.new_page(viewport={"width": 1280, "height": 900})
+        ife.goto(url + "#fast"); ife.click("#start", timeout=120000); ife.wait_for_selector("body[data-ready='1']")
+        pick_sample(ife); accept_if_asked(ife); ife.wait_for_selector("body[data-ready='1']")
+        amt_sel = '#rows tr:first-child input[data-f="amount"]'
+        el = ife.locator(amt_sel)
+        el.click(); el.press("Control+a"); el.fill("12.345"); el.dispatch_event("change")
+        ife.wait_for_function("s => { const el = document.querySelector(s); return el && el.getAttribute('aria-invalid') === 'true'; }", arg=amt_sel, timeout=10000)
+        msg_id = ife.get_attribute(amt_sel, "aria-describedby")
+        assert msg_id, "invalid amount: aria-describedby missing"
+        desc = ife.inner_text(f"#{msg_id}")
+        assert "Check the red box" not in desc, f"field description still generic: {desc!r}"
+        assert "2 decimal" in desc.lower() or "12.34" in desc, f"field description is not the real error: {desc!r}"
+        # With focus on the invalid field, the gold focus ring survives alongside the red cue.
+        el.focus()
+        fr = ife.evaluate(
+            "s => { const el = document.querySelector(s); const cs = getComputedStyle(el);"
+            " return {outline: cs.outlineColor, outlineW: cs.outlineWidth, shadow: cs.boxShadow}; }",
+            amt_sel,
+        )
+        # Gold ring (gold outline) stays; a red box-shadow is the second cue.
+        assert fr["outlineW"] and float(fr["outlineW"].replace("px", "")) >= 2, fr
+        assert fr["shadow"] and fr["shadow"] != "none", f"no second (box-shadow) cue on the invalid focused field: {fr}"
+        ife.wait_for_selector(f'{amt_sel}[aria-invalid="true"]')
+        axe_state(ife, "invalid field focus (real error)")
+        ife.close()
+        print("Invalid-field focus: gold ring kept, red box-shadow second cue, real error text shown")
+
+        # --- item 9: evidence dialog opens scrolled to its top (Requirement 6.39) ---
+        for w, h in ((1024, 768), (390, 844)):
+            ev = b.new_page(viewport={"width": w, "height": h})
+            ev.goto(url + "#fast"); ev.click("#start", timeout=120000); ev.wait_for_selector("body[data-ready='1']")
+            ev.eval_on_selector("#evidence-open", "el => el.scrollIntoView()")
+            ev.click("#evidence-open")
+            ev.wait_for_selector("#evidence-dialog[open]", timeout=10000)
+            ev.wait_for_timeout(200)
+            top = ev.evaluate("() => document.getElementById('evidence-dialog').scrollTop")
+            assert top == 0, f"{w}x{h}: evidence dialog opened scrolled {top}px down"
+            focused_h = ev.evaluate("() => document.activeElement && document.activeElement.id === 'evidence-h'")
+            assert focused_h, f"{w}x{h}: evidence dialog did not focus its heading"
+            ev.close()
+            print(f"evidence dialog opens at scrollTop 0 and focuses its heading at {w}x{h}")
+
+        # --- item 10: tab order follows reading order, Timeline before register (Requirement 6.40) ---
+        for w, h in ((1024, 768), (390, 844)):
+            to = b.new_page(viewport={"width": w, "height": h})
+            to.goto(url + "#fast"); to.click("#start", timeout=120000); to.wait_for_selector("body[data-ready='1']")
+            order = to.evaluate(
+                """() => {
+                    const focusable = [...document.querySelectorAll(
+                        'main input, main select, main button, main a[href], main [tabindex]:not([tabindex="-1"])')]
+                        .filter(el => !el.disabled && el.offsetParent !== null);
+                    const play = document.querySelector('section.play');
+                    const reg = document.querySelector('section.register');
+                    const firstPlay = focusable.find(el => play.contains(el));
+                    const firstReg = focusable.find(el => reg.contains(el) && (el.tagName === 'INPUT' || el.tagName === 'SELECT'));
+                    const i = el => focusable.indexOf(el);
+                    return {playIdx: i(firstPlay), regIdx: i(firstReg),
+                            playOk: !!firstPlay, regOk: !!firstReg};
+                }"""
+            )
+            assert order["playOk"] and order["regOk"], f"{w}x{h}: could not find the controls {order}"
+            assert order["playIdx"] < order["regIdx"], (
+                f"{w}x{h}: Timeline control comes after the register in tab order {order}"
+            )
+            to.close()
+            print(f"tab order: Timeline control before the first register input at {w}x{h}")
+
+        # --- item 11: small items (Requirement 6.41) ---
+        si = b.new_page(viewport={"width": 1280, "height": 900})
+        si.goto(url + "#fast"); si.click("#start", timeout=120000); si.wait_for_selector("body[data-ready='1']")
+        # The footer judges.html link is stamped ?v=16.
+        jl = si.get_attribute("footer a[href*='judges.html']", "href")
+        assert jl and "?v=16" in jl, f"footer judges.html link not stamped: {jl}"
+        # Field border contrast at least 3:1 against the panel.
+        contrast = si.evaluate(
+            """() => {
+                const parse = c => c.match(/\\d+/g).slice(0,3).map(Number);
+                const lin = v => { v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+                const lum = ([r,g,b]) => 0.2126*lin(r) + 0.7152*lin(g) + 0.0722*lin(b);
+                const inp = document.querySelector('#start-bal');
+                const panel = inp.closest('.panel');
+                const bc = parse(getComputedStyle(inp).borderTopColor);
+                const pb = parse(getComputedStyle(panel).backgroundColor);
+                const l1 = lum(bc) + 0.05, l2 = lum(pb) + 0.05;
+                return (Math.max(l1,l2) / Math.min(l1,l2));
+            }"""
+        )
+        assert contrast >= 3.0, f"field border contrast against the panel is {contrast:.2f}:1, under 3:1"
+        si.close()
+        print(f"Small items: footer judges.html stamped ?v=16, field border contrast {contrast:.2f}:1")
+        # RETRY warning role="alert" is checked on a page where the sample actually fails.
+        ra = b.new_page(auto_yes=False, viewport={"width": 1024, "height": 768})
+        _raserved = {"n": 0}
+
+        def route_sample_ra(route):
+            if "sample.json" in route.request.url and _raserved["n"] == 0:
+                _raserved["n"] += 1
+                route.fulfill(status=503, body="service unavailable")
+            else:
+                route.continue_()
+
+        ra.route("**/sample.json*", route_sample_ra)
+        ra.goto(url + "#fast"); ra.click("#start", timeout=120000); ra.wait_for_selector("body[data-ready='1']")
+        ra.wait_for_selector("#sample-warning", timeout=10000)
+        role = ra.get_attribute("#sample-warning", "role")
+        assert role == "alert", f"RETRY warning role is {role!r}, expected 'alert'"
+        ra.close()
+        print("Small items: RETRY warning has role=alert")
 
         b.close()
 

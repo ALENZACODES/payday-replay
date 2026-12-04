@@ -33,11 +33,39 @@ export function replayBalanceNote(result) {
   if (shortTl) {
     return `Replay balance: the closest option, on time. It goes short in the late-paycheck timeline (lowest ${money(shortTl.worst)} on day ${shortTl.worst_day}).`;
   }
-  // No timeline below zero but still not feasible (a cushion above the on-time low): name the closest.
-  const low = tls.reduce((m, t) => (t && (m === null || t.worst < m.worst) ? t : m), null);
-  return low
-    ? `Replay balance: the closest option, on time. Its lowest is ${money(low.worst)} on day ${low.worst_day}, under the cushion.`
-    : "Replay balance: the closest option, on time.";
+  // No timeline below zero but still not feasible (a cushion above the low): name the timeline that
+  // actually holds the lowest achievable balance, so a late-paycheck low is never labelled "on time".
+  let lowIdx = -1;
+  tls.forEach((t, i) => { if (t && (lowIdx === -1 || t.worst < tls[lowIdx].worst)) lowIdx = i; });
+  if (lowIdx === -1) return "Replay balance: the closest option, on time.";
+  const low = tls[lowIdx];
+  const delay = result.ghost_delay;
+  const where = lowIdx === 0
+    ? "on time"
+    : `the late-paycheck timeline, ${daysWord(delay != null ? delay : lowIdx)} late`;
+  return `Replay balance: the closest option, on time. Its lowest is ${money(low.worst)} on day ${low.worst_day}, in ${where}, under the cushion.`;
+}
+
+// Pre-REPLAY verdict against the cushion (Requirement 9.9). Pure: the lowest on-screen balance
+// before REPLAY (in cents) and the cushion (in cents) in, a {warn, verdict, message} object out.
+// When the lowest is below the cushion (even at or above zero) it warns and names the cushion, so
+// the pre-REPLAY verdict and colour follow the cushion, not just zero. A $0 cushion never warns on
+// its own; a true below-zero shortfall is left to the existing SHORTFALL path (warn is true so the
+// caller does not paint it green, but the wording defers to that path).
+export function cushionVerdictNote(worstBeforeCents, bufferCents) {
+  const buffer = bufferCents || 0;
+  if (worstBeforeCents < 0) {
+    // A real shortfall: warn, but let the caller's SHORTFALL wording stand.
+    return { warn: true, verdict: "", message: "" };
+  }
+  if (buffer > 0 && worstBeforeCents < buffer) {
+    return {
+      warn: true,
+      verdict: "UNDER CUSHION",
+      message: `The lowest point ${money(worstBeforeCents)} stays above zero but dips under your ${money(buffer)} cushion. Press Replay to look for a schedule that keeps the cushion.`,
+    };
+  }
+  return { warn: false, verdict: "", message: "" };
 }
 
 // Ghost "bored" line (Requirement 6.30). Delay 0 keeps the original invitation to try Ghost Mode;

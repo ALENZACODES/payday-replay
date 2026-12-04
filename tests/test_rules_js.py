@@ -127,6 +127,65 @@ def test_replay_balance_note_single_timeline_short_on_time():
     assert "-$20.00" in note and "day 4" in note
 
 
+def _result_delay(feasible, tl0_worst, tl0_day, tl1_worst, tl1_day, ghost_delay):
+    """A minimal analyze()-shaped result that also carries ghost_delay, for the under-cushion branch."""
+    return {"ghost_delay": ghost_delay, "replay": {"feasible": feasible, "timelines": [
+        {"worst": tl0_worst, "worst_day": tl0_day},
+        {"worst": tl1_worst, "worst_day": tl1_day}]}}
+
+
+def test_replay_balance_note_under_cushion_names_the_late_timeline_with_its_own_number():
+    """buffer=100 delay=2 replay=1: on-time low is $110.00, but the $65.00 low belongs to the
+    late-paycheck timeline. The caption must name that timeline and use its number, not call it on time."""
+    note = balance_note(_result_delay(False, 11000, 7, 6500, 9, 2))
+    assert "$65.00" in note and "day 9" in note, note
+    assert "the late-paycheck timeline, 2 days late" in note, note
+    # It must not attribute the $65.00 low to the on-time timeline.
+    assert not note.rstrip(".").endswith("on time"), note
+    assert "lowest $110.00" not in note, note
+
+
+def test_replay_balance_note_under_cushion_names_on_time_when_on_time_holds_the_low():
+    """When the on-time timeline itself holds the lowest (still at/above zero but under the cushion)."""
+    note = balance_note(_result_delay(False, 5000, 6, 9000, 9, 3))
+    assert "$50.00" in note and "day 6" in note and "on time" in note, note
+    assert "late-paycheck timeline" not in note, note
+
+
+# ---- cushionVerdictNote (Requirement 9.9) ----
+
+def cushion_verdict(worst_before, buffer):
+    return run_js(f"console.log(JSON.stringify(R.cushionVerdictNote({worst_before}, {buffer})))")
+
+
+def test_cushion_verdict_above_cushion_is_not_a_warning():
+    # Lowest $200.00, cushion $100.00: clear of the cushion, no warning.
+    got = cushion_verdict(20000, 10000)
+    assert got["warn"] is False, got
+
+
+def test_cushion_verdict_below_cushion_but_above_zero_warns():
+    # Lowest $70.00, cushion $100.00: under the cushion, must warn even though it is above zero.
+    got = cushion_verdict(7000, 10000)
+    assert got["warn"] is True, got
+    assert "cushion" in got["verdict"].lower() or "cushion" in got["message"].lower(), got
+    assert "$100.00" in got["message"], got
+    assert "LOOKING SAFE" not in got["verdict"], got
+
+
+def test_cushion_verdict_zero_cushion_never_warns():
+    # With no cushion the pre-replay verdict behaves as before: $70.00 above zero is fine.
+    got = cushion_verdict(7000, 0)
+    assert got["warn"] is False, got
+
+
+def test_cushion_verdict_below_zero_is_not_the_cushion_branch():
+    # A real shortfall (below zero) is handled by the existing SHORTFALL path, not the cushion note.
+    got = cushion_verdict(-3000, 10000)
+    assert got["warn"] is True, got
+
+
+
 # ---- ghostBoredNote (Requirement 6.30) ----
 
 def ghost_bored(delay):

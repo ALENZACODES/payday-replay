@@ -344,3 +344,21 @@ FAILED tests/test_rules_js.py::test_ghost_bored_delay_above_zero_names_the_delay
 11 failed, 305 passed in 5.27s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=1 sample=0
+== 2026-12-04 06:52:24 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_cushion_verdict_zero_cushion_never_warns
+FAILED tests/test_rules_js.py::test_cushion_verdict_below_zero_is_not_the_cushion_branch
+5 failed, 318 passed in 5.59s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 06:52:33 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_cushion_verdict_zero_cushion_never_warns
+FAILED tests/test_rules_js.py::test_cushion_verdict_below_zero_is_not_the_cushion_branch
+6 failed, 317 passed in 5.44s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 06:52:49 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_cushion_verdict_zero_cushion_never_warns
+FAILED tests/test_rules_js.py::test_cushion_verdict_below_zero_is_not_the_cushion_branch
+7 failed, 318 passed in 5.52s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
