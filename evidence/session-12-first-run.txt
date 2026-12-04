@@ -1,0 +1,39 @@
+Session 12 first run (tests written before implementation) — 2026-12-04T12:38:36Z
+
+Command: python3 -m pytest -q
+-------------------------------------------
+FAILED tests/test_bills.py::test_qif_fixture_imports_through_the_same_csv_harness
+FAILED tests/test_bills.py::test_qif_record_amount_parses_to_cents_in_python_only
+FAILED tests/test_bills.py::test_qif_records_round_trip_to_the_same_cents
+FAILED tests/test_rules_js.py::test_deeplink_start_accepts_a_real_iso_date
+FAILED tests/test_rules_js.py::test_deeplink_start_absent_is_null
+FAILED tests/test_rules_js.py::test_deeplink_start_leap_day_is_accepted
+FAILED tests/test_rules_js.py::test_deeplink_start_invalid_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_build_deep_link_points_at_the_live_site_and_round_trips
+FAILED tests/test_rules_js.py::test_build_deep_link_only_uses_accepted_parameters
+FAILED tests/test_rules_js.py::test_build_deep_link_round_trips_every_sample_and_setting
+FAILED tests/test_rules_js.py::test_build_deep_link_carries_the_start_date
+FAILED tests/test_rules_js.py::test_build_deep_link_omits_the_start_when_empty
+FAILED tests/test_rules_js.py::test_day_label_empty_start_is_plain_day
+FAILED tests/test_rules_js.py::test_day_label_day_one_is_the_start_date
+FAILED tests/test_rules_js.py::test_day_label_counts_forward_in_local_time
+FAILED tests/test_rules_js.py::test_day_label_crosses_a_month_end
+FAILED tests/test_rules_js.py::test_day_label_leap_day_2028
+FAILED tests/test_rules_js.py::test_day_label_invalid_start_falls_back_to_plain_day
+FAILED tests/test_rules_js.py::test_qif_parses_a_single_record
+FAILED tests/test_rules_js.py::test_qif_reads_both_date_forms
+FAILED tests/test_rules_js.py::test_qif_positive_amount_is_income_sign_preserved
+FAILED tests/test_rules_js.py::test_qif_uses_memo_when_payee_missing
+FAILED tests/test_rules_js.py::test_qif_ignores_blank_and_header_only_records
+FAILED tests/test_rules_js.py::test_qif_fixture_round_trips_record_count
+24 failed, 325 passed in 5.85s
+
+Summary: 24 failed, 325 passed (new Session 12 tests fail because buildDeepLink, dayLabel,
+qifToRows and the start= deep-link parameter do not exist yet).
+
+Command: python3 scripts/smoke_test.py
+-------------------------------------------
+First failing assertion (trimmed):
+  smoke_test.py line 535: assert "QIF" in dlg_txt
+  The IMPORT BILLS dialog does not yet mention QIF, and #btn-share / #month-start do not exist.
+  AssertionError raised at the Session 12 QIF import block.

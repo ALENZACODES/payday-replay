@@ -430,3 +430,23 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 102. Session 11 reviewer checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build16.txt`, the first failing run to `evidence/session-11-first-run.txt`, and `evidence/development-log.md` has a Session 11 entry.
   - _Requirements: 6.33, 6.34, 6.35, 6.36, 6.37, 6.38, 6.39, 6.40, 6.41, 9.9, 9.10, 10.11, 10.12_
+
+- [x] 103. Session 12 tests first, failing run saved
+  - Write the new pytest assertions (`buildDeepLink` round trips and `dayLabel` cases in `tests/test_rules_js.py`; `qifToRows` unit tests in `tests/test_rules_js.py`; the QIF harness test and the QIF round-trip-to-cents property in `tests/test_bills.py`; the `start` parameter cases in `tests/test_rules_js.py`) and the new smoke assertions (COPY SHARE LINK copies a correct link with clipboard granted; `?start=2026-12-04&delay=2&replay=1` shows calendar dates; the QIF fixture imports and previews). Add `tests/fixtures/sample.qif` (6 to 10 made-up records). Run `python3 -m pytest -q` and `python3 scripts/smoke_test.py` before implementing and save the trimmed failing output to `evidence/session-12-first-run.txt`.
+  - _Requirements: 10.13, 10.14, 6.42, 7.23_
+
+- [x] 104. Share link (COPY SHARE LINK)
+  - `buildDeepLink(state)` in `docs/rules.js` builds an absolute `https://alenza.dev/payday-replay/` URL carrying only `parseDeepLink`-accepted parameters (`sample`, `delay`, `buffer`, `replay`, `start`), round-tripping through `parseDeepLink`. `app.js` adds a "COPY SHARE LINK" button near REPLAY that builds the link for the current state, copies it with `navigator.clipboard` (read-only selectable field fallback), and announces "Link copied" in a polite live region. A hand-edited (non-sample) month still copies settings but says "Share links cover the sample months and settings, not your own rows." Unit tested in `tests/test_rules_js.py`; smoke clicks it with clipboard granted and checks the copied text.
+  - _Requirements: 10.13_
+
+- [x] 105. Calendar dates (Month starts on)
+  - `dayLabel(day, startIso)` in `docs/rules.js` returns "day N (Mon D)" when `startIso` is a real ISO date and "day N" when empty/invalid, computed in local time with no drift, covering month ends and Feb 29 2028. `app.js` adds an optional "Month starts on" `<input type="date">` (default empty); when set it shows the calendar date beside each day number in the daily table, the worst-point message and the REPLAY LOW caption; when empty everything is unchanged. `parseDeepLink` validates `start=YYYY-MM-DD` and names an invalid value in `ignored`. Unit tested in `tests/test_rules_js.py`; smoke checks `?start=2026-12-04&delay=2&replay=1`.
+  - _Requirements: 6.42, 10.14_
+
+- [x] 106. QIF import
+  - `qifToRows(text)` in `docs/bills.js` parses `!Type:Bank` QIF records (D date, T amount, P payee, `^` terminator), reads `M/D'YY` and `M/D/YYYY` dates and comma-thousands amounts, and returns rows in the CSV path's shape (amount as written, positive T income, negative T money out) with no cents math in JavaScript. `bills.js` routes `.qif` files through `qifToRows` → a synthesized CSV → the existing `run_bills` CSV pipeline, reusing the Python validation and review table. `.qif` is added to the `#bills-file` accept list and the import dialog says QIF files from old money programs work too, read in the browser; OFX is not claimed. `tests/fixtures/sample.qif` added. Unit tests in `tests/test_rules_js.py`, a CSV-harness test and a round-trip-to-cents property in `tests/test_bills.py`; smoke imports the fixture and sees preview rows.
+  - _Requirements: 7.23_
+
+- [x] 107. Session 12 reviewer checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build16.txt`, and `evidence/development-log.md` has a Session 12 entry. The sample numbers (on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00) and every Build 16 stamp are unchanged.
+  - _Requirements: 10.13, 10.14, 6.42, 7.23_

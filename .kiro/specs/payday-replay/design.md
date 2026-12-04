@@ -163,6 +163,37 @@ Validates: Requirements 6.27, 6.28, 6.29, 6.30, 6.31, 6.32.
 Validates: Requirements 6.33–6.41, 9.9, 9.10, 10.11, 10.12, 6.32.
 
 
+## Session 12: share link, calendar dates, QIF import (Requirements 10.13, 10.14, 6.42, 7.23)
+
+Three features added spec-first with failing tests saved under `evidence/session-12-first-run.txt`. Build stays at 16; no stamp changes.
+
+### Share link (Requirement 10.13)
+
+`buildDeepLink(state)` in `docs/rules.js` is pure: it takes a small state object (`{sample, delay, buffer, replay, start}`) and returns an absolute URL on `https://alenza.dev/payday-replay/` carrying only the parameters `parseDeepLink` accepts, with the same value sets (delay 0–5, buffer 0/25/50/100, replay only when true, start only when a real ISO date). It is the inverse of `parseDeepLink`: `parseDeepLink(new URL(buildDeepLink(s)).search)` returns the same settings. Default-equal values are left off the URL to keep links short (replay omitted when false, buffer omitted at 0, delay omitted at 0), which still round-trips because the parser treats those as their defaults once another recognised parameter is present. The built link always includes `sample` so the parser recognises the link and defaults everything else correctly.
+
+`app.js` adds a "COPY SHARE LINK" button next to REPLAY. It reads the current sample id (the loaded sample, or none for a hand-edited month), the Ghost delay, the buffer, whether REPLAY is showing, and the start date, builds the URL with `buildDeepLink`, and copies it with `navigator.clipboard.writeText`. When the clipboard API is missing or rejects, it reveals a read-only selectable text field with the link pre-selected. Either way it announces "Link copied" in a polite `aria-live` region. A hand-edited month (no sample id) cannot carry its rows in a deep link, so the button still copies the sample/settings link but the live region says "Share links cover the sample months and settings, not your own rows." No money or math is involved; this is URL text only.
+
+### Calendar dates (Requirement 6.42, 10.14)
+
+`dayLabel(day, startIso)` in `docs/rules.js` is pure: day number (1-based) and an ISO start date in, a string like "day 9 (Dec 12)" out; with an empty/invalid `startIso` it returns "day N" unchanged. The date is built in local time by `new Date(y, m-1, d)` from the parsed ISO parts (never `new Date(iso)`, which parses as UTC and can drift a day), then `day-1` days are added by constructing a fresh local `Date`. Month ends (Jan 31 → Feb 1) and the leap day Feb 29 2028 are covered by the JS `Date` arithmetic and asserted in unit tests. No amount or balance depends on the calendar date; it only decorates day numbers in the daily table, the worst-point/shortfall message and the REPLAY LOW caption.
+
+`app.js` keeps the start date in a new optional "Month starts on" `<input type="date">`. Empty by default, so every existing caption and number is byte-identical. When set, the daily-table row headers, the pre-REPLAY worst-point message and the REPLAY LOW text wrap each "day N" through `dayLabel`. The value is not part of the saved scenario (money is unaffected) but is carried in share links as `start=YYYY-MM-DD`.
+
+`parseDeepLink` gains a `start` key: a value is accepted only when it matches `YYYY-MM-DD` and is a real calendar date (validated by reconstructing it and comparing parts, so `2026-13-40` and `2026-02-30` are rejected). An invalid `start` is dropped and named in `ignored` exactly like `delay=9`.
+
+Validates: Requirements 10.13, 10.14, 6.42.
+
+### QIF import (Requirement 7.23)
+
+`qifToRows(text)` in `docs/bills.js` parses a Quicken `.qif` export. It reads `!Type:Bank` records split on the `^` terminator, taking `D` (date), `T` (amount as written), and `P`/`M` (payee/memo for the description). Dates come in `M/D'YY` (Quicken's two-digit apostrophe form, where `'YY` < 70 is 2000s) and `M/D/YYYY`; both are normalised to an ISO `YYYY-MM-DD` string. Amounts keep their thousands commas and sign as written — **no cents conversion happens in JavaScript**. Each record becomes a row `{date, desc, amount}` in exactly the shape the CSV path feeds Python: `bills.js` turns the rows into a small CSV (`Date,Description,Amount`) and runs it through the existing `api.run_bills(text, "csv", ...)` so `bills.extract` parses amounts to cents with `decimal.Decimal`, applies the same recurring detection, confidence and review table, and merges through the same validation. A positive `T` is money in (income) and a negative `T` is money out, matching the CSV convention after `orient`.
+
+`.qif` is added to the `#bills-file` accept list and to `TEXT_EXT`-adjacent handling (`fileKind` returns `"qif"`, routed to `qifToRows` → CSV). The import dialog gains one line: QIF files from old money programs work too and are read in your browser. OFX is not parsed and is not claimed.
+
+Tests: `qifToRows` is unit tested in Node (`tests/test_rules_js.py`) for record splitting, both date forms, comma amounts and income sign. `tests/test_bills.py` adds a CSV-harness test that runs `tests/fixtures/sample.qif` through `qifToRows` (Node) then `bills.extract`, and a property-style test that generates valid QIF records, converts them with `qifToRows`, and asserts the cents parsed by the Python amount parser match the planted cents (round trip to the same cents, money math in Python only).
+
+Validates: Requirement 7.23.
+
+
 ## Correctness properties
 
 1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.
@@ -191,6 +222,8 @@ Validates: Requirements 6.33–6.41, 9.9, 9.10, 10.11, 10.12, 6.32.
 13. **The replay balance agrees with the replay schedule.** For any generated month, the replay row balances (computed by `row_balances` with the replay moves applied, in posting order of the moved days) have a minimum, with the starting balance, equal to the proposed schedule's on time low, and the last row equals its on time ending balance.
    Validates: Requirement 6.13. Test: `tests/test_properties.py::test_row_balances_match_the_reported_low_and_ending`.
    (Properties 8 to 13 were added outside Kiro.)
+14. **QIF records round trip to the same cents.** A valid QIF `!Type:Bank` record built with a known amount, when parsed by `qifToRows` in `docs/bills.js` and its amount string fed through the Python amount parser, yields exactly the planted cents, with the sign following T (positive is income, negative is money out). No cents are computed in JavaScript.
+   Validates: Requirement 7.23. Test: `tests/test_bills.py::test_qif_records_round_trip_to_the_same_cents`.
 
 ## Error handling
 

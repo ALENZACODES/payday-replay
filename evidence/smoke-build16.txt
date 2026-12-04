@@ -3,12 +3,13 @@ CAN BE LATE switch: unticking the paycheck makes the ghost low -$85.00 (same as 
 Payday stress test: SAFE SAFE SAFE SHORT SHORT SHORT, max 2 days; +3 is NO SAFE REPLAY; $100 cushion at +2 needs $35.00 more
 NO SAFE REPLAY at $0 cushion: shortfall list shows lowest -$30.00, first day 11, extra cash $30.00
 Ending clarity: late payday ending line shows, and says 'after day 30, not counted' when a deposit falls past the horizon
-smoke test passed: http://127.0.0.1:34999/ python 3.12.7
+smoke test passed: http://127.0.0.1:34149/ python 3.12.7
 save-file round-trip passed
 XSS prevention passed
 Corrupt upload rejection passed
 Import unwrapping, malformed versions and save slot passed
 Sound toggle, default on, remembered, silent when off, no audio errors, works without Web Audio
+QIF import: sample.qif previews Elmwood Rent $1450.00 day 3 and Brightwave $65.00 day 9; payroll left out; dialog names QIF not OFX
 First use: three steps, 150 px phone header, REPLAY verdict in view after the tap, chart labels at least 20 px, a played or changed month asks before it is replaced
 Import options: ambiguous dates ask first, credits stay credits, two units stay two bills, decimal commas read right
 Sample statement clears with Replay, +3 dead end, no skip link over the logo after a mouse start, phone order
@@ -46,6 +47,8 @@ axe deep link ?delay=2&buffer=100&replay=1: 0 violations
 axe deep link ?sample=bills-exceed-funds: 0 violations
 axe deep link ?evidence=1: 0 violations
 Deep links: +3 NO SAFE REPLAY (-$30.00), +2 REPLAY CLEAR, +2 $100 NO SAFE REPLAY ($35.00), sample loads, evidence opens, invalid delay=9 named; boot auto-advanced
+COPY SHARE LINK: copies a live-site deep link (sample=demo, delay=3, replay=1); a hand-edited month says links cover samples and settings, not rows
+Calendar dates: ?start=2026-12-04 shows day 1 (Dec 4) and day 9 (Dec 12); invalid start=2026-13-40 ignored and named
 Ghost bored copy: delay 0 keeps the original sentence, delay +3 names the 3-day delay
 Cushion line: absent at $0, drawn as CUSHION $100 at a $100 cushion
 REPLAY LOW below the cushion: $65.00 shown in the warning colour, not success

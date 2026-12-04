@@ -162,9 +162,62 @@ export function parseDeepLink(search) {
     if (v === "1") evidence = true;
     else ignored.push({ param: "evidence", value: v, reason: "Evidence must be 1." });
   }
+  // start YYYY-MM-DD, a real calendar date (Requirement 10.14). Validated by rebuilding it.
+  let start = null;
+  if (has("start")) {
+    const v = q.get("start");
+    if (isValidIsoDate(v)) start = v;
+    else ignored.push({ param: "start", value: v, reason: "Start date must be a real date like 2026-12-04." });
+  }
   // Any recognised key present (valid or not) means the app is being deep-linked, so the sample
   // defaults to the demo month when it was not set to a valid id.
-  const anyRecognised = ["sample", "delay", "buffer", "replay", "evidence"].some(has);
+  const anyRecognised = ["sample", "delay", "buffer", "replay", "evidence", "start"].some(has);
   if (anyRecognised && sample === null) sample = "demo";
-  return { sample, delay, buffer, replay, evidence, ignored };
+  return { sample, delay, buffer, replay, evidence, start, ignored };
+}
+
+// A strict YYYY-MM-DD that names a real calendar day (so 2026-13-40 and 2026-02-30 are rejected).
+// No Date parsing of the string (that would be UTC); the parts are rebuilt in local time and compared.
+export function isValidIsoDate(v) {
+  if (typeof v !== "string") return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+}
+
+// Build a deep link for the current state (Requirement 10.13). Pure: a small state object in, an
+// absolute URL on the live site out, carrying only parameters parseDeepLink accepts, so that
+// parseDeepLink(new URL(buildDeepLink(state)).search) returns the same settings. Default-equal
+// values are omitted to keep the link short; the parser treats their absence as the default once
+// the link is recognised (sample is always present). No money or math here, only URL text.
+const SHARE_BASE = "https://alenza.dev/payday-replay/";
+export function buildDeepLink(state) {
+  const s = state || {};
+  const q = new URLSearchParams();
+  // Always include sample so the link is recognised and every other default resolves correctly.
+  const sample = DEEP_LINK_SAMPLES.includes(s.sample) ? s.sample : "demo";
+  q.set("sample", sample);
+  const delay = Number(s.delay);
+  if (Number.isInteger(delay) && delay >= 1 && delay <= 5) q.set("delay", String(delay));
+  const buffer = Number(s.buffer);
+  if (DEEP_LINK_BUFFERS.includes(buffer) && buffer !== 0) q.set("buffer", String(buffer));
+  if (s.replay === true) q.set("replay", "1");
+  if (s.start && isValidIsoDate(s.start)) q.set("start", s.start);
+  return SHARE_BASE + "?" + q.toString();
+}
+
+// Calendar label for a day number (Requirement 6.42). Pure: a 1-based day and an ISO start date in,
+// "day N (Mon D)" out; with no start (empty or invalid) it returns "day N" unchanged, so every
+// existing caption is untouched. The date is built in local time from the ISO parts (never
+// new Date(iso), which is UTC and can drift a day), then day-1 days are added by a fresh local Date.
+export function dayLabel(day, startIso) {
+  if (!isValidIsoDate(startIso)) return `day ${day}`;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startIso);
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d + (day - 1));   // local time; Date normalises month/leap days
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dt.getMonth()];
+  return `day ${day} (${mon} ${dt.getDate()})`;
 }

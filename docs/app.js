@@ -10,10 +10,10 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 
 import { createAudio } from "./audio.js?v=16";
 import { setupBills } from "./bills.js?v=16";
-import { replayShortNote, dailyRows, parseDeepLink, replayBalanceNote, ghostBoredNote, cushionVerdictNote } from "./rules.js?v=16";
+import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote } from "./rules.js?v=16";
 const audio = createAudio();
 const sfx = audio.fx;
-const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null };
 
 // A month counts as worked on when the user has edited it, changed the Ghost Mode delay or pressed REPLAY
 // since it was loaded or saved. Loading the sample, a starter month or a save over a month like that asks
@@ -40,6 +40,15 @@ function money(c) {
 }
 const dd = (n) => String(n).padStart(2, "0");
 
+// Optional "Month starts on" calendar date (Requirement 6.42). Empty by default, so every caption
+// stays exactly as before. It never affects money or balances, only how a day number is labelled.
+function monthStartIso() {
+  const el = $("month-start");
+  return el ? el.value : "";
+}
+// "day 9" normally; "day 9 (Dec 12)" when a start date is set. Pure formatting via rules.js dayLabel.
+const dayTag = (day) => dayLabel(day, monthStartIso());
+
 // Bring the REPLAY result into view after a replay at every width, not only on a phone
 // (Requirement 6.34). Respects prefers-reduced-motion by not animating the scroll.
 function scrollResultIntoView() {
@@ -55,7 +64,42 @@ function bufferCentsNow() {
   return Math.round(parseFloat(v) * 100);
 }
 
-// ---------- sound lives in audio.js (Web Audio, synthesized, no audio files) ----------
+// COPY SHARE LINK (Requirement 10.13). Build a deep link for the current state with buildDeepLink
+// (pure, in rules.js), copy it with the clipboard API, and announce it in a polite live region. A
+// hand-edited month (no sample id, or edited away from a sample) cannot carry its rows in a deep
+// link, so we still copy the sample/settings link but say the link covers samples and settings.
+async function shareLink() {
+  const bufferDollars = bufferCentsNow() / 100;   // 0, 25, 50 or 100
+  const isSample = !!state.sampleId && !isDirty();
+  const st = {
+    sample: isSample ? state.sampleId : "demo",
+    delay: state.scenario ? state.scenario.ghost_delay_days : 0,
+    buffer: bufferDollars,
+    replay: state.mode === "replay",
+    start: monthStartIso() || null,
+  };
+  const url = buildDeepLink(st);
+  const live = $("share-live");
+  const extra = isSample ? "" : " Share links cover the sample months and settings, not your own rows.";
+  let copied = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    }
+  } catch { copied = false; }
+  const wrap = $("share-field-wrap"), field = $("share-field");
+  if (copied) {
+    wrap.classList.add("hidden");
+  } else {
+    // No clipboard: reveal a read-only field with the link selected so the user can copy it.
+    field.value = url;
+    wrap.classList.remove("hidden");
+    field.focus(); field.select();
+  }
+  if (live) live.textContent = (copied ? "Link copied." : "Here is your share link, select and copy it.") + extra;
+  sfx.blip();
+}
 function setupSoundButton() {
   const soundBtn = $("btn-sound");
   const paintSound = () => {
@@ -549,8 +593,14 @@ function renderDaily() {
   const { columns, rows } = state.result && state.valid !== false ? dailyRows(state.result, state.mode === "replay") : { columns: [], rows: [] };
   table.tHead.innerHTML = columns.length
     ? `<tr><th scope="col">Day</th>${columns.map((c) => `<th scope="col">${esc(c.label)}</th>`).join("")}</tr>` : "";
-  table.tBodies[0].innerHTML = rows.map((r) =>
-    `<tr><th scope="row">Day ${dd(r.day)}</th>${r.cells.map((c) => `<td class="${c < 0 ? "neg" : ""}">${money(c)}</td>`).join("")}</tr>`).join("");
+  const startIso = monthStartIso();
+  table.tBodies[0].innerHTML = rows.map((r) => {
+    const lbl = dayLabel(r.day, startIso);
+    // Keep the long-standing zero-padded "Day 09" when there is no start date; append the calendar
+    // date in parentheses when there is (Requirement 6.42).
+    const head = startIso && lbl.includes("(") ? `Day ${dd(r.day)} ${lbl.slice(lbl.indexOf("("))}` : `Day ${dd(r.day)}`;
+    return `<tr><th scope="row">${esc(head)}</th>${r.cells.map((c) => `<td class="${c < 0 ? "neg" : ""}">${money(c)}</td>`).join("")}</tr>`;
+  }).join("");
 }
 function niceStep(raw) {
   const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -647,18 +697,35 @@ function renderResult() {
       sfDays = ` with ${days(worstTl.shortfall_days)} below zero`;
     }
     $("message").textContent = short
-      ? `Worst point: ${money(worstTl.worst)} on day ${dd(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
+      ? `Worst point: ${money(worstTl.worst)} on ${dayTag(worstTl.worst_day)}${worstTl === ghost ? " if the paycheck is late" : ""}${sfDays}.${state.scenario.transactions.some((t) => t.kind === "flexible") ? " Press Replay to look for a safe schedule." : " Mark a purchase Flexible and give it one other day, then Replay can help."}`
       : underCushion
         ? cushion.message
         : ghostBoredNote(state.scenario.ghost_delay_days);
     moves.innerHTML = ""; proof.textContent = "";
     $("shortfall").classList.add("hidden"); $("shortfall").innerHTML = "";
+    const srd = $("s-replay-day"); if (srd) { srd.textContent = ""; srd.classList.add("hidden"); }
     return;
   }
 
   v.textContent = r.verdict;
   v.className = "verdict " + (rep.feasible ? "clear" : "bad");
   $("message").textContent = r.message;
+  // REPLAY LOW text: when a start date is set, name the calendar date of the replay low's worst day
+  // (Requirement 6.42). Hidden otherwise, so the tile is unchanged with no start date.
+  const sRepDay = $("s-replay-day");
+  if (sRepDay) {
+    const startIso = monthStartIso();
+    // rep.worst is the shown REPLAY LOW; find the timeline that holds it to get its day.
+    const tls = rep && rep.timelines ? rep.timelines : [];
+    const holder = tls.find((t) => t && t.worst === rep.worst) || tls[0];
+    if (startIso && holder && typeof holder.worst_day === "number") {
+      sRepDay.textContent = `lowest on ${dayLabel(holder.worst_day, startIso)}`;
+      sRepDay.classList.remove("hidden");
+    } else {
+      sRepDay.textContent = "";
+      sRepDay.classList.add("hidden");
+    }
+  }
   moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: <span class="nowrap">Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</span></li>`).join("");
 
   // Item 8: feasible_count and shortfall days in proof line
@@ -827,10 +894,11 @@ function saveSlot() {
   try { localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); } catch { /* storage blocked */ }
 }
 
-function load(sc, { touched = false } = {}) {
+function load(sc, { touched = false, sampleId = null } = {}) {
   clearTimeout(editTimer);  // Item 6: cancel any pending edit timer
   state.scenario = JSON.parse(JSON.stringify(sc));
   state.baseline = touched ? null : fingerprint(state.scenario);
+  state.sampleId = sampleId;   // which sample this is, for share links; null for a starter/loaded month
   state.played = false;
   state.mode = "original";
   renderRegister(); renderDelay(); refresh();
@@ -990,10 +1058,15 @@ async function applyDeepLink(deep, deepActive) {
       const hit = scenarioMenu.find((x) => x.id === deep.sample);
       sc = hit ? hit.scenario : null;
     }
-    if (sc) load(sc);
+    if (sc) load(sc, { sampleId: deep.sample });
     else if (deep.sample === "demo") showSampleWarning(); // the demo month never downloaded
   }
   if (!state.scenario) return;
+  // Start date (Requirement 6.42, 10.14): display-only, set before buffer/delay so it labels days.
+  if (deep.start) {
+    const el = $("month-start");
+    if (el) el.value = deep.start;
+  }
   // Buffer before delay so the cushion is in place when the stress row and chart render.
   if (deep.buffer !== null) {
     const v = deep.buffer === 0 ? "0.00" : `${deep.buffer}.00`;
@@ -1021,7 +1094,7 @@ async function applyDeepLink(deep, deepActive) {
 
 async function main() {
   const deep = parseDeepLink(location.search);
-  const deepActive = deep.sample !== null || deep.delay !== null || deep.buffer !== null || deep.replay || deep.evidence || deep.ignored.length > 0;
+  const deepActive = deep.sample !== null || deep.delay !== null || deep.buffer !== null || deep.replay || deep.evidence || deep.start !== null || deep.ignored.length > 0;
   // While a deep link drives the interface and the month is unedited, saveSlot() is a no-op so a
   // shared link never overwrites a kept saved month (Requirement 6.35). Cleared on the first real gesture.
   state.deepActive = deepActive;
@@ -1116,6 +1189,13 @@ async function main() {
     else state.scenario.min_buffer = v;
     state.mode = "original"; refresh();
   });
+  // "Month starts on": a display-only calendar date. It changes no money, only how day numbers are
+  // labelled (Requirement 6.42), so it re-renders the chart, table and result without a new analyze.
+  $("month-start").addEventListener("change", () => {
+    renderDaily(); if (state.result && state.valid !== false) renderResult();
+  });
+  // COPY SHARE LINK (Requirement 10.13): build a deep link for the current state and copy it.
+  $("btn-share").addEventListener("click", shareLink);
   $("btn-add").addEventListener("click", () => {
     const n = state.scenario.transactions.length;
     state.deepActive = false;
@@ -1188,7 +1268,7 @@ async function main() {
     clearTimeout(editTimer);
     const what = b.dataset.sample === "demo" ? "the demo month" : `"${pick.name}"`;
     if (!(await confirmReplace(`Load ${what}? ` + REPLACE_MSG))) return;
-    load(pick); sfx.blip();
+    load(pick, { sampleId: b.dataset.sample }); sfx.blip();
   });
   $("btn-new").addEventListener("click", async () => {
     clearTimeout(editTimer);

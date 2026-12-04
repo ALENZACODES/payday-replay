@@ -571,3 +571,94 @@ def test_a_bill_already_in_the_register_on_its_day_is_still_skipped(sample):
     existing = sample["transactions"][0]
     res = add_bills(json.dumps(sample), json.dumps([{"label": existing["label"], "amount": existing["amount"].lstrip("-"), "day": existing["day"]}]))
     assert not res["ok"] and "already" in res["errors"][0]
+
+
+# ---------- QIF import (Requirement 7.23) ----------
+# QIF is parsed into rows in docs/bills.js (qifToRows); the amount strings it returns are converted
+# to cents only in Python (bills.extract / to_cents), so no money math happens in JavaScript.
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
+needs_node = pytest.mark.skipif(NODE is None, reason="node is not installed")
+
+
+def qif_to_rows(text: str):
+    """Run docs/bills.js qifToRows(text) in Node and return its rows (date, desc, amount-as-written)."""
+    script = (
+        f"import {{ qifToRows }} from {json.dumps((ROOT / 'docs' / 'bills.js').as_uri())};\n"
+        f"console.log(JSON.stringify(qifToRows({json.dumps(text)})));"
+    )
+    out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def rows_to_csv(rows):
+    """Turn qifToRows output into the CSV the importer feeds Python, exactly as docs/bills.js does."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Date", "Description", "Amount"])
+    for r in rows:
+        w.writerow([r["date"], r["desc"], r["amount"]])
+    return buf.getvalue()
+
+
+@needs_node
+def test_qif_fixture_imports_through_the_same_csv_harness():
+    """The .qif fixture, parsed in JS then fed to the Python importer as CSV, finds its monthly bills."""
+    text = (FIX / "sample.qif").read_text()
+    rows = qif_to_rows(text)
+    assert len(rows) == 8, rows
+    out = find_bills(rows_to_csv(rows), "csv")
+    assert out["ok"], out
+    names = by_name(out)
+    rent = names["Elmwood Property Rent"]
+    assert (rent["amount"], rent["day"]) == ("1450.00", 3), rent
+    wireless = names["Brightwave Wireless"]
+    assert (wireless["amount"], wireless["day"]) == ("65.00", 9), wireless
+    # Payroll is money in, never a bill.
+    assert not any("Payroll" in n or "Northbank" in n for n in names), names
+
+
+@needs_node
+def test_qif_record_amount_parses_to_cents_in_python_only():
+    """A single QIF record's amount, as returned by qifToRows, is parsed to cents by the Python parser."""
+    one = "!Type:Bank\nD1/3'26\nT-1,234.56\nPSome Landlord\n^\n"
+    rows = qif_to_rows(one)
+    assert rows[0]["amount"] == "-1,234.56"
+    assert parse_amount(rows[0]["amount"]) == -123456
+
+
+@needs_node
+def test_qif_records_round_trip_to_the_same_cents():
+    """Property 14: valid QIF records round trip to the same cents through the Python amount parser,
+    with the sign following T (positive income, negative money out). Money math is in Python only."""
+    import csv
+    import io
+    import random
+
+    rng = random.Random(1212)
+    payees = ["ELMWOOD RENT", "BRIGHTWAVE WIRELESS", "NORTHLIGHT HYDRO", "CITY WATER", "PAYROLL DEPOSIT"]
+    for _ in range(200):
+        cents = rng.randint(1, 9_999_999)            # 1 cent up to just under $100,000
+        income = rng.random() < 0.3
+        payee = rng.choice(payees)
+        # Build the amount string as a QIF export would: thousands commas, two decimals, a leading
+        # minus for money out, none for money in.
+        whole, frac = divmod(cents, 100)
+        amt_str = f"{whole:,}.{frac:02d}"
+        signed = amt_str if income else f"-{amt_str}"
+        year_two = rng.random() < 0.5
+        mo, dy = rng.randint(1, 12), rng.randint(1, 28)
+        date_field = f"{mo}/{dy}'26" if year_two else f"{mo}/{dy}/2026"
+        qif = f"!Type:Bank\nD{date_field}\nT{signed}\nP{payee}\n^\n"
+        rows = qif_to_rows(qif)
+        assert len(rows) == 1, (qif, rows)
+        got = parse_amount(rows[0]["amount"])
+        want = cents if income else -cents
+        assert got == want, (signed, rows[0]["amount"], got, want)
+        assert rows[0]["date"] == f"2026-{mo:02d}-{dy:02d}", (date_field, rows[0]["date"])

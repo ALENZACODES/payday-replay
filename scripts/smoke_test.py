@@ -520,6 +520,36 @@ def main():
         assert not sm_errors, sm_errors
         sm.close()
 
+        # --- Session 12: QIF import (Requirement 7.23) ---
+        # A Quicken .qif export imports through the same review table as a CSV: the file is parsed
+        # in docs/bills.js (qifToRows) into rows, turned into CSV, and read by the Python importer.
+        qp = b.new_page(viewport={"width": 1280, "height": 900})
+        qp_errors = []
+        qp.on("pageerror", lambda e: qp_errors.append(str(e)))
+        qp.goto(url + "#fast")
+        qp.click("#start", timeout=120000)
+        qp.wait_for_selector("body[data-ready='1']")
+        qp.click("#btn-bills")
+        # The dialog says QIF files work too and are read in the browser; OFX is not claimed.
+        dlg_txt = qp.inner_text("#bills-dialog")
+        assert "QIF" in dlg_txt, dlg_txt
+        assert "OFX" not in dlg_txt, "OFX must not be claimed; it is not parsed"
+        assert ".qif" in (qp.get_attribute("#bills-file", "accept") or ""), qp.get_attribute("#bills-file", "accept")
+        qp.set_input_files("#bills-file", str(ROOT / "tests" / "fixtures" / "sample.qif"))
+        qp.wait_for_function("!document.querySelector('#bills-review').classList.contains('hidden') "
+                             "|| document.querySelector('#bills-status').classList.contains('bad')", timeout=60000)
+        assert not qp.locator("#bills-review").evaluate("el => el.classList.contains('hidden')"), qp.inner_text("#bills-status")
+        qrows = qp.evaluate("""() => [...document.querySelectorAll('#bills-list li')].map(li => ({
+            name: li.querySelector('[data-f=label]').value, amount: li.querySelector('[data-f=amount]').value,
+            day: li.querySelector('[data-f=day]').value}))""")
+        qby = {r["name"]: r for r in qrows}
+        assert any("Elmwood" in n and r["amount"] == "1450.00" and r["day"] == "3" for n, r in qby.items()), qrows
+        assert any("Brightwave" in n and r["amount"] == "65.00" and r["day"] == "9" for n, r in qby.items()), qrows
+        assert not any("Payroll" in n or "Northbank" in n for n in qby), qrows
+        assert not qp_errors, qp_errors
+        qp.close()
+        print("QIF import: sample.qif previews Elmwood Rent $1450.00 day 3 and Brightwave $65.00 day 9; payroll left out; dialog names QIF not OFX")
+
         # Mouse start must not show the skip link over the logo; keyboard start still lands on it
         for w, h in ((1440, 900), (390, 844), (320, 568)):
             mp = b.new_page(viewport={"width": w, "height": h})
@@ -1085,6 +1115,57 @@ def main():
         assert not ei, ei
         dpi.close()
         print("Deep links: +3 NO SAFE REPLAY (-$30.00), +2 REPLAY CLEAR, +2 $100 NO SAFE REPLAY ($35.00), sample loads, evidence opens, invalid delay=9 named; boot auto-advanced")
+
+        # --- Session 12: COPY SHARE LINK (Requirement 10.13) ---
+        # Click it with clipboard permission granted and read the copied text back.
+        shp, shp_errors = open_deeplink("?delay=3&replay=1")
+        shp.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url.rstrip("/"))
+        shp.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        assert shp.locator("#btn-share").count() == 1, "COPY SHARE LINK button missing"
+        # The button sits next to REPLAY in the controls row.
+        assert shp.evaluate("!!document.querySelector('.controls #btn-share')"), "share button not near REPLAY"
+        shp.click("#btn-share")
+        shp.wait_for_function("document.querySelector('#share-live') && document.querySelector('#share-live').textContent.includes('Link copied')", timeout=5000)
+        copied = shp.evaluate("navigator.clipboard.readText()")
+        assert copied.startswith("https://alenza.dev/payday-replay/"), copied
+        assert "sample=demo" in copied and "delay=3" in copied and "replay=1" in copied, copied
+        assert not shp_errors, shp_errors
+        # A hand-edited (non-sample) month still copies settings but says so.
+        shp.goto(url + "#fast")
+        shp.click("#start", timeout=120000)
+        shp.wait_for_selector("body[data-ready='1']", timeout=120000)
+        # Start on the demo, then edit a row so it is no longer a pristine sample.
+        shp.fill("#start-bal", "777.00")
+        shp.press("#start-bal", "Tab")
+        shp.wait_for_timeout(300)
+        shp.click("#btn-share")
+        shp.wait_for_function("document.querySelector('#share-live') && document.querySelector('#share-live').textContent.includes('not your own rows')", timeout=5000)
+        hand_copied = shp.evaluate("navigator.clipboard.readText()")
+        assert hand_copied.startswith("https://alenza.dev/payday-replay/"), hand_copied
+        shp.close()
+        print("COPY SHARE LINK: copies a live-site deep link (sample=demo, delay=3, replay=1); a hand-edited month says links cover samples and settings, not rows")
+
+        # --- Session 12: calendar dates via ?start= (Requirement 6.42, 10.14) ---
+        cdp, cde = open_deeplink("?start=2026-12-04&delay=2&replay=1")
+        cdp.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        assert cdp.input_value("#month-start") == "2026-12-04", cdp.input_value("#month-start")
+        # Daily table shows the calendar date beside the day number: day 1 is Dec 4, day 9 is Dec 12.
+        cdp.click("#daily-details summary")
+        row_heads = cdp.evaluate("[...document.querySelectorAll('#daily-table tbody tr th')].map(th => th.textContent)")
+        assert "Dec 4" in row_heads[0], row_heads[:3]        # day 1 is the start date
+        assert any("Dec 12" in h for h in row_heads), row_heads[:12]   # day 9 is Dec 12
+        # REPLAY LOW caption carries the calendar date for its worst day.
+        rl = cdp.inner_text("#s-replay")
+        assert "Dec" in rl or any("Dec" in cdp.inner_text(s) for s in ("#message", "#balance-note")), rl
+        assert not cde, cde
+        cdp.close()
+        # An invalid start is ignored and named, and leaves the input empty.
+        cdi, cdie = open_deeplink("?start=2026-13-40")
+        cdi.wait_for_function("document.querySelector('#deeplink-notice') && document.querySelector('#deeplink-notice').textContent.includes('start=2026-13-40')", timeout=10000)
+        assert cdi.input_value("#month-start") == "", cdi.input_value("#month-start")
+        assert not cdie, cdie
+        cdi.close()
+        print("Calendar dates: ?start=2026-12-04 shows day 1 (Dec 4) and day 9 (Dec 12); invalid start=2026-13-40 ignored and named")
 
         # --- Session 10: ghost bored copy respects the delay (Requirement 6.30) ---
         gb = b.new_page(viewport={"width": 1280, "height": 900})

@@ -307,6 +307,13 @@ dialog.confirm form { display: flex; gap: 10px; flex-wrap: wrap; justify-content
 }
 
 .linkbtn { background: none; border: 0; padding: 4px 2px; margin: 0 6px; color: var(--replay); font: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
+
+/* COPY SHARE LINK sits in the controls row and wraps onto its own line under the big buttons */
+.controls #btn-share { flex: 1 1 100%; justify-content: center; }
+.share-live { font-family: var(--vt); font-size: 20px; color: #CFD6EA; margin: 8px 0 0; min-height: 1.2em; }
+.share-field-wrap { display: block; font-family: var(--vt); font-size: 20px; color: #CFD6EA; margin: 8px 0 0; }
+.share-field-wrap input { width: 100%; margin-top: 4px; box-sizing: border-box; }
+.score .s-replay-day { display: block; margin-top: 6px; font-family: var(--vt); font-size: 20px; line-height: 1.15; color: #CFD6EA; overflow-wrap: anywhere; }
 .linkbtn:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
 .evidence-share { margin: 0 0 10px; }
 .evidence-wrap { max-height: none; overflow-x: auto; }

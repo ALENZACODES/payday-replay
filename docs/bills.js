@@ -12,12 +12,90 @@ const $ = (id) => document.getElementById(id);
 const ext = (name) => (name.split(".").pop() || "").toLowerCase();
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 
+// QIF (Quicken Interchange Format) parser (Requirement 7.23). Pure: QIF text in, an array of rows
+// {date: "YYYY-MM-DD", desc, amount} out, each the same shape the CSV path hands the Python importer.
+// The amount is kept exactly as written (thousands commas and sign); no cents math happens here, so
+// a positive T stays positive (money in) and a negative T stays negative (money out). The browser
+// turns these rows into a small CSV and runs them through the existing Python importer (bills.extract),
+// which parses amounts to cents with decimal.Decimal. Only !Type:Bank records are read.
+export function qifToRows(text) {
+  if (typeof text !== "string") return [];
+  const rows = [];
+  let cur = {};
+  let started = false;
+  for (const raw of text.split(/\r\n|\r|\n/)) {
+    const line = raw.replace(/\s+$/, "");
+    if (!line) continue;
+    if (line[0] === "!") { started = true; cur = {}; continue; }   // header such as !Type:Bank
+    if (line === "^") {
+      const row = recordToRow(cur);
+      if (row) rows.push(row);
+      cur = {};
+      continue;
+    }
+    const code = line[0];
+    const val = line.slice(1).trim();
+    // First field wins for a given code within a record (a well-formed QIF has one each).
+    if (!(code in cur)) cur[code] = val;
+  }
+  // A file may end without a trailing ^; flush the last record too.
+  const last = recordToRow(cur);
+  if (last) rows.push(last);
+  return started ? rows : [];
+}
+
+function recordToRow(cur) {
+  const iso = qifDateToIso(cur.D);
+  const amount = qifAmount(cur.T);
+  if (!iso || amount === null) return null;
+  const desc = (cur.P || cur.M || "").trim();
+  if (!desc) return null;
+  return { date: iso, desc, amount };
+}
+
+// A QIF amount field kept exactly as written, trimmed. Returns the string, or null when absent. No
+// cents conversion is done here (money math stays in Python); the Python importer parses it.
+function qifAmount(t) {
+  if (t == null) return null;
+  const s = String(t).trim();
+  return s ? s : null;
+}
+
+// Parse a QIF date, "M/D'YY" (two-digit apostrophe year) or "M/D/YYYY" (and the dash/dot variants),
+// into "YYYY-MM-DD" in local-calendar terms (no time zones). Returns null when it is not a date.
+function qifDateToIso(d) {
+  if (d == null) return null;
+  const s = String(d).trim();
+  const m = /^(\d{1,2})[\/\-.](\d{1,2})['\/\-.](\d{2,4})$/.exec(s);
+  if (!m) return null;
+  const mo = Number(m[1]), day = Number(m[2]);
+  let yr = Number(m[3]);
+  if (m[3].length === 2) yr = yr < 70 ? 2000 + yr : 1900 + yr;    // Quicken 'YY convention
+  if (mo < 1 || mo > 12 || day < 1 || day > 31) return null;
+  return `${yr}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+
 export function fileKind(file) {
   const e = ext(file.name), t = file.type || "";
+  if (e === "qif") return "qif";
   if (TEXT_EXT.includes(e) || t === "text/csv" || t === "text/plain") return "csv";
   if (e === "pdf" || t === "application/pdf") return "pdf";
   if (IMAGE_EXT.includes(e) || /^image\/(jpeg|png|webp|bmp)$/.test(t)) return "image";
   return null;
+}
+
+// A QIF file's rows become a small CSV in exactly the shape the CSV path feeds Python, so the same
+// recurring detection, review table, validation and merge are reused. No cents math in JavaScript.
+function qifToCsv(text) {
+  const rows = qifToRows(text);
+  const esc = (v) => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = ["Date,Description,Amount"];
+  for (const r of rows) lines.push([r.date, r.desc, r.amount].map(esc).join(","));
+  return { csv: lines.join("\n"), count: rows.length };
 }
 
 async function pdfText(file) {
@@ -101,16 +179,21 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     reset();
     if (!file) return;
     const kind = fileKind(file);
-    if (!kind) { say("That file type is not supported. Use CSV, PDF, JPG, PNG or WEBP.", true); sfx.bad(); return; }
+    if (!kind) { say("That file type is not supported. Use CSV, QIF, PDF, JPG, PNG or WEBP.", true); sfx.bad(); return; }
     if (file.size === 0) { say("That file is empty.", true); sfx.bad(); return; }
-    if (file.size > (kind === "csv" ? MAX_TEXT : MAX_BINARY)) { say("That file is too large to read here.", true); sfx.bad(); return; }
+    if (file.size > (kind === "csv" || kind === "qif" ? MAX_TEXT : MAX_BINARY)) { say("That file is too large to read here.", true); sfx.bad(); return; }
     say("Reading your file in this browser...");
     busy(true);
     await nextFrame();
     let text;
+    let qifCount = null;
     try {
       if (kind === "csv") text = await file.text();
-      else if (kind === "pdf") text = await pdfText(file);
+      else if (kind === "qif") {
+        const out = qifToCsv(await file.text());
+        text = out.csv;
+        qifCount = out.count;
+      } else if (kind === "pdf") text = await pdfText(file);
       else text = await imageText(file, say);
     } catch (e) {
       if (mine !== ticket) return;
@@ -121,11 +204,16 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     }
     if (mine !== ticket) return;      // a newer read started while this one was working
     busy(false);
-    if (!text || !text.trim()) {
-      say(kind === "csv" ? "The file has no text." : "No readable text was found. A scanned or very small picture can fail. Try a CSV export.", true);
+    if (kind === "qif" && !qifCount) {
+      say("No Quicken (QIF) bank records were found in that file. IMPORT BILLS reads !Type:Bank records with a date, an amount and a payee.", true);
       sfx.bad(); return;
     }
-    analyse(text, kind === "csv" ? "csv" : "text");
+    if (!text || !text.trim()) {
+      say(kind === "csv" || kind === "qif" ? "The file has no text." : "No readable text was found. A scanned or very small picture can fail. Try a CSV export.", true);
+      sfx.bad(); return;
+    }
+    // QIF was converted to CSV text; everything else keeps its own reader's mode.
+    analyse(text, kind === "pdf" || kind === "image" ? "text" : "csv");
   }
 
   function analyse(text, mode) {

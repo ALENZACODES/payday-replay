@@ -211,7 +211,7 @@ def deeplink(search):
 
 def test_deeplink_empty_has_no_sample_and_no_ignored():
     got = deeplink("")
-    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "ignored": []}
+    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "start": None, "ignored": []}
 
 
 def test_deeplink_defaults_sample_to_demo_when_any_recognised_param_present():
@@ -287,7 +287,7 @@ def test_deeplink_invalid_replay_is_ignored_and_named():
 
 def test_deeplink_unknown_parameters_are_ignored_silently():
     got = deeplink("?v=14")
-    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "ignored": []}
+    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "start": None, "ignored": []}
     got2 = deeplink("?v=14&delay=2")
     assert got2["delay"] == 2 and got2["ignored"] == [] and got2["sample"] == "demo"
 
@@ -296,3 +296,171 @@ def test_deeplink_repeated_parameter_first_wins():
     assert deeplink("?delay=2&delay=4")["delay"] == 2
     assert deeplink("?sample=student&sample=freelancer")["sample"] == "student"
     assert deeplink("?buffer=25&buffer=100")["buffer"] == 25
+
+
+# ---- start parameter (Requirement 10.14) ----
+
+def test_deeplink_start_accepts_a_real_iso_date():
+    got = deeplink("?start=2026-12-04&delay=2")
+    assert got["start"] == "2026-12-04" and got["ignored"] == [], got
+
+
+def test_deeplink_start_absent_is_null():
+    assert deeplink("")["start"] is None
+    assert deeplink("?delay=2").get("start") is None
+
+
+def test_deeplink_start_leap_day_is_accepted():
+    assert deeplink("?start=2028-02-29")["start"] == "2028-02-29"
+
+
+def test_deeplink_start_invalid_is_ignored_and_named():
+    for bad in ("2026-13-40", "2026-02-30", "not-a-date", "12/04/2026", "2026-2-4"):
+        got = deeplink(f"?start={bad}")
+        assert got["start"] is None, (bad, got)
+        assert any(ig["param"] == "start" and ig["value"] == bad for ig in got["ignored"]), (bad, got)
+
+
+# ---- buildDeepLink (Requirement 10.13) ----
+
+def build_then_parse(state):
+    """Round trip: buildDeepLink(state) -> parseDeepLink(the url's query) and return the parsed settings."""
+    body = (f"const u = R.buildDeepLink({json.dumps(state)});"
+            f"const q = new URL(u).search;"
+            f"console.log(JSON.stringify([u, R.parseDeepLink(q)]))")
+    return run_js(body)
+
+
+def test_build_deep_link_points_at_the_live_site_and_round_trips():
+    url, parsed = build_then_parse({"sample": "demo", "delay": 3, "buffer": 100, "replay": True, "start": None})
+    assert url.startswith("https://alenza.dev/payday-replay/"), url
+    assert parsed["sample"] == "demo" and parsed["delay"] == 3 and parsed["buffer"] == 100 and parsed["replay"] is True
+    assert parsed["ignored"] == [], parsed
+
+
+def test_build_deep_link_only_uses_accepted_parameters():
+    url, _ = build_then_parse({"sample": "demo", "delay": 2, "buffer": 0, "replay": False, "start": "2026-12-04"})
+    from urllib.parse import urlparse, parse_qs
+    keys = set(parse_qs(urlparse(url).query).keys())
+    assert keys <= {"sample", "delay", "buffer", "replay", "start"}, keys
+
+
+def test_build_deep_link_round_trips_every_sample_and_setting():
+    # buildDeepLink omits default-equal values (delay 0, buffer 0, replay false) to keep links short;
+    # parseDeepLink returns None for an absent delay/buffer, which the app reads as that default. So a
+    # round trip is checked against the default when a value was omitted.
+    for sid in ("demo", "student", "hourly-worker", "freelancer", "multiple-paychecks", "bills-exceed-funds", "deposit-outside-window"):
+        for delay in (0, 2, 5):
+            for buffer in (0, 25, 100):
+                for replay in (False, True):
+                    st = {"sample": sid, "delay": delay, "buffer": buffer, "replay": replay, "start": None}
+                    _, parsed = build_then_parse(st)
+                    assert parsed["sample"] == sid, (st, parsed)
+                    assert (parsed["delay"] if parsed["delay"] is not None else 0) == delay, (st, parsed)
+                    assert (parsed["buffer"] if parsed["buffer"] is not None else 0) == buffer, (st, parsed)
+                    assert parsed["replay"] == replay, (st, parsed)
+                    assert parsed["ignored"] == [], (st, parsed)
+
+
+def test_build_deep_link_carries_the_start_date():
+    _, parsed = build_then_parse({"sample": "demo", "delay": 0, "buffer": 0, "replay": False, "start": "2028-02-29"})
+    assert parsed["start"] == "2028-02-29", parsed
+
+
+def test_build_deep_link_omits_the_start_when_empty():
+    url, parsed = build_then_parse({"sample": "demo", "delay": 0, "buffer": 0, "replay": False, "start": None})
+    assert "start=" not in url, url
+    assert parsed["start"] is None, parsed
+
+
+# ---- dayLabel (Requirement 6.42) ----
+
+def day_label(day, start):
+    return run_js(f"console.log(JSON.stringify(R.dayLabel({json.dumps(day)}, {json.dumps(start)})))")
+
+
+def test_day_label_empty_start_is_plain_day():
+    assert day_label(1, "") == "day 1"
+    assert day_label(9, None) == "day 9"
+    assert day_label(30, "") == "day 30"
+
+
+def test_day_label_day_one_is_the_start_date():
+    assert day_label(1, "2026-12-04") == "day 1 (Dec 4)"
+
+
+def test_day_label_counts_forward_in_local_time():
+    # day 9 is 8 days after Dec 4 2026 -> Dec 12.
+    assert day_label(9, "2026-12-04") == "day 9 (Dec 12)"
+
+
+def test_day_label_crosses_a_month_end():
+    # Start Jan 31 2026; day 2 is Feb 1.
+    assert day_label(2, "2026-01-31") == "day 2 (Feb 1)"
+    # Start Dec 30 2026; day 3 is Jan 1 2027.
+    assert day_label(3, "2026-12-30") == "day 3 (Jan 1)"
+
+
+def test_day_label_leap_day_2028():
+    # Start Feb 28 2028 (a leap year); day 2 is Feb 29, day 3 is Mar 1.
+    assert day_label(2, "2028-02-28") == "day 2 (Feb 29)"
+    assert day_label(3, "2028-02-28") == "day 3 (Mar 1)"
+
+
+def test_day_label_invalid_start_falls_back_to_plain_day():
+    for bad in ("2026-13-40", "not-a-date", "2026-02-30"):
+        assert day_label(5, bad) == "day 5", bad
+
+
+# ---- qifToRows (Requirement 7.23) ----
+
+def qif_rows(text):
+    script = (f"import {{ qifToRows }} from {json.dumps((ROOT / 'docs' / 'bills.js').as_uri())};\n"
+              f"console.log(JSON.stringify(qifToRows({json.dumps(text)})))")
+    out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+QIF_ONE = "!Type:Bank\nD1/3'26\nT-1,450.00\nPElmwood Property Rent\n^\n"
+
+
+def test_qif_parses_a_single_record():
+    rows = qif_rows(QIF_ONE)
+    assert len(rows) == 1, rows
+    r = rows[0]
+    assert r["date"] == "2026-01-03", r
+    assert r["desc"] == "Elmwood Property Rent", r
+    assert r["amount"] == "-1,450.00", r  # amount as written, no cents math in JS
+
+
+def test_qif_reads_both_date_forms():
+    two = "!Type:Bank\nD1/9/2026\nT-65.00\nPBrightwave Wireless\n^\nD2/9'26\nT-65.00\nPBrightwave Wireless\n^\n"
+    rows = qif_rows(two)
+    assert [r["date"] for r in rows] == ["2026-01-09", "2026-02-09"], rows
+
+
+def test_qif_positive_amount_is_income_sign_preserved():
+    pay = "!Type:Bank\nD1/14'26\nT2,100.00\nPNorthbank Payroll Deposit\n^\n"
+    r = qif_rows(pay)[0]
+    assert r["amount"] == "2,100.00", r   # positive T -> money in, sign kept as written
+    assert r["desc"] == "Northbank Payroll Deposit", r
+
+
+def test_qif_uses_memo_when_payee_missing():
+    rec = "!Type:Bank\nD3/1/2026\nT-40.00\nMCity Water Utility\n^\n"
+    assert qif_rows(rec)[0]["desc"] == "City Water Utility", qif_rows(rec)
+
+
+def test_qif_ignores_blank_and_header_only_records():
+    assert qif_rows("!Type:Bank\n") == []
+    assert qif_rows("") == []
+
+
+def test_qif_fixture_round_trips_record_count():
+    text = (ROOT / "tests" / "fixtures" / "sample.qif").read_text()
+    rows = qif_rows(text)
+    assert len(rows) == 8, rows
+    assert all(set(r) >= {"date", "desc", "amount"} for r in rows), rows
+    # Two-digit apostrophe years and four-digit years both normalise to 2026.
+    assert all(r["date"].startswith("2026-") for r in rows), rows

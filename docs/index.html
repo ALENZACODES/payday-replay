@@ -86,14 +86,17 @@
     <div class="scores">
       <div class="score" id="s-on"><span>ON-TIME LOW</span><b>--</b></div>
       <div class="score ghost" id="s-ghost"><span>GHOST LOW</span><b>--</b></div>
-      <div class="score replay" id="s-replay"><span>REPLAY LOW</span><b>--</b></div>
+      <div class="score replay" id="s-replay"><span>REPLAY LOW</span><b>--</b><small id="s-replay-day" class="s-replay-day hidden"></small></div>
       <div class="score" id="s-end"><span>ON-TIME ENDING</span><b>--</b><small id="s-end-ghost" class="s-end-ghost hidden"></small></div>
     </div>
 
     <div class="controls">
       <button id="btn-rewind" class="btn btn-big" type="button"><img src="assets/rewind.svg?v=16" width="28" height="18" alt=""> REWIND</button>
       <button id="btn-replay" class="btn btn-big btn-replay" type="button">&#9654; REPLAY</button>
+      <button id="btn-share" class="btn" type="button" aria-label="Copy a share link for this scenario and settings">COPY SHARE LINK</button>
     </div>
+    <p id="share-live" class="share-live" role="status" aria-live="polite"></p>
+    <label id="share-field-wrap" class="share-field-wrap hidden">Share link <input id="share-field" type="text" readonly aria-label="Share link, select and copy"></label>
 
     <div id="result" class="result" aria-live="polite">
       <p id="outside-window-note" class="ow-note hidden"></p>
@@ -125,6 +128,7 @@
           <option value="50.00">$50</option>
           <option value="100.00">$100</option>
         </select></label>
+      <label>Month starts on <input id="month-start" type="date" aria-label="Optional calendar date for day 1, so days show their real date"></label>
     </div>
     <p class="hint day-note">A day here is a day of your month. Day 1 is the first day, and the register runs to the Days number. Bills you import land on their due day of the month.</p>
     <div class="table-wrap">
@@ -141,10 +145,10 @@
 
 <dialog id="bills-dialog" class="bills" aria-labelledby="bills-h">
   <h2 id="bills-h">IMPORT BILLS</h2>
-  <p class="bills-private"><b>Your file stays in your browser.</b> Nothing is uploaded. Pick a bank or card export (CSV), a statement PDF or a picture of one (JPG, PNG, WEBP). The PDF and picture readers are downloaded from a public library host the first time you need them. The sample statement is made up and is read from this site.</p>
+  <p class="bills-private"><b>Your file stays in your browser.</b> Nothing is uploaded. Pick a bank or card export (CSV), a statement PDF or a picture of one (JPG, PNG, WEBP). QIF files exported from old money programs work too and are read in your browser. The PDF and picture readers are downloaded from a public library host the first time you need them. The sample statement is made up and is read from this site.</p>
   <p class="bills-pick"><button id="bills-choose" class="btn btn-gold" type="button">CHOOSE FILE</button>
   <button id="bills-sample" class="btn" type="button">TRY A SAMPLE STATEMENT</button>
-  <input id="bills-file" type="file" hidden accept=".csv,.tsv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.bmp,text/csv,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/bmp"></p>
+  <input id="bills-file" type="file" hidden accept=".csv,.tsv,.txt,.qif,.pdf,.jpg,.jpeg,.png,.webp,.bmp,text/csv,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/bmp"></p>
   <fieldset class="bills-opts" id="bills-opts">
     <legend>If the file is read wrongly</legend>
     <label>Money out is
