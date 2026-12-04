@@ -6,7 +6,10 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const state = { scenario: null, result: null, mode: "original", sound: false, api: null, valid: false };
+import { createAudio } from "./audio.js?v=5";
+const audio = createAudio();
+const sfx = audio.fx;
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false };
 
 // ---------- money display (formatting only, values come from Python as cents) ----------
 function money(c) {
@@ -16,25 +19,21 @@ function money(c) {
 }
 const dd = (n) => String(n).padStart(2, "0");
 
-// ---------- chiptune sound effects, original, made with square and triangle waves ----------
-let ctx = null;
-function tone(freq, start, dur, type = "square", vol = 0.06) {
-  if (!state.sound) return;
-  ctx = ctx || new AudioContext();
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, ctx.currentTime + start);
-  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.02);
+// ---------- sound lives in audio.js (Web Audio, synthesized, no audio files) ----------
+function setupSoundButton() {
+  const soundBtn = $("btn-sound");
+  const paintSound = () => {
+    const on = audio.isEnabled();
+    soundBtn.setAttribute("aria-pressed", String(on)); soundBtn.textContent = on ? "SOUND ON" : "SOUND OFF";
+  };
+  if (!audio.supported()) {
+    soundBtn.disabled = true; soundBtn.textContent = "NO AUDIO"; soundBtn.title = "This browser has no Web Audio";
+    return;
+  }
+  paintSound(); audio.onChange(paintSound);
+  soundBtn.addEventListener("click", () => { if (audio.toggle()) sfx.blip(); });
 }
-const sfx = {
-  blip: () => tone(880, 0, 0.06),
-  ghost: () => [523, 494, 440, 392, 370].forEach((f, i) => tone(f, i * 0.09, 0.12, "triangle", 0.08)),
-  clear: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.14)),
-  bad: () => [220, 196, 165].forEach((f, i) => tone(f, i * 0.14, 0.2)),
-  rewind: () => [1047, 880, 698, 523].forEach((f, i) => tone(f, i * 0.05, 0.06)),
-};
+setupSoundButton();
 
 // ---------- boot screen: the old green register comes back to life ----------
 const BOOT = [
@@ -67,13 +66,13 @@ async function boot(pyReady) {
   start.classList.remove("hidden");
   start.focus();
   return new Promise((resolve) => start.addEventListener("click", () => {
-    $("boot").classList.add("hidden"); sfx.clear(); resolve();
+    $("boot").classList.add("hidden"); audio.unlock(); sfx.start(); audio.music.start(); resolve();
   }, { once: true }));
 }
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=4`);
+  const r = await fetch(`py/${f}?v=5`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -444,12 +443,17 @@ function clearResult() {
   $("s-end").querySelector("b").className = "";
 }
 
+let wasNeg = null;
 function refresh(quiet = false) {
   if (!analyze(quiet)) {
     clearResult();
     return false;
   }
   renderChart(); renderResult(); markMoves(); saveSlot();
+  // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
+  const neg = state.result.worst_before < 0;
+  if (wasNeg === false && neg) sfx.ghost();
+  wasNeg = neg;
   return true;
 }
 
@@ -477,17 +481,17 @@ function download() {
     replay: state.result ? { verdict: state.result.verdict, moves: state.result.replay.moves, worst: state.result.replay.worst } : null };
   const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "payday-replay-save.json" });
-  a.click(); URL.revokeObjectURL(a.href); sfx.blip();
+  a.click(); URL.revokeObjectURL(a.href); sfx.save();
 }
 async function upload(file) {
   const text = await file.text();
   let out;
   try { out = JSON.parse(state.api.run_save(text)); }
-  catch (e) { showErrors(["That file is not a Payday Replay save."]); return; }
-  if (!out.ok) { showErrors(out.errors); return; }
+  catch (e) { showErrors(["That file is not a Payday Replay save."]); sfx.bad(); return; }
+  if (!out.ok) { showErrors(out.errors); sfx.bad(); return; }
   // Load the scenario the engine validated, never a re-read of the file.
-  if (!out.scenario) { showErrors(["That file is not a Payday Replay save."]); return; }
-  load(out.scenario);
+  if (!out.scenario) { showErrors(["That file is not a Payday Replay save."]); sfx.bad(); return; }
+  load(out.scenario); sfx.load();
 }
 
 // Item 10: wrap localStorage in try/catch
@@ -620,7 +624,7 @@ async function main() {
   $("btn-new").addEventListener("click", () => { clearTimeout(editTimer); load(blank()); sfx.blip(); });
   $("btn-save").addEventListener("click", download);
   // Item 9: LOAD SAVE is a real button (not a label) that opens the file input
-  $("btn-load").addEventListener("click", () => $("file-in").click());
+  $("btn-load").addEventListener("click", () => { audio.unlock(); sfx.blip(); $("file-in").click(); });
   $("file-in").addEventListener("change", async (e) => {
     if (e.target.files[0]) await upload(e.target.files[0]);
     e.target.value = "";
@@ -629,14 +633,10 @@ async function main() {
     if (e.target.checked) saveSlot();
     else { try { localStorage.removeItem(SLOT_KEY); } catch { /* blocked */ } }
   });
-  $("btn-sound").addEventListener("click", (e) => {
-    state.sound = !state.sound;
-    e.target.setAttribute("aria-pressed", state.sound); e.target.textContent = state.sound ? "SOUND ON" : "SOUND OFF"; sfx.blip();
-  });
   // Re-render chart on resize so the viewBox adapts (item 1)
   let resizeTimer = null;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.result && renderChart(), 150); });
-  window.__payday = { state, load, refresh };
+  window.__payday = { state, load, refresh, audio };
   document.body.dataset.ready = "1";
 }
 main().catch((err) => {

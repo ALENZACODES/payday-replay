@@ -89,7 +89,7 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 1. THE Interface SHALL use an original pixel art style with an 8 and 16 bit palette and no third party characters, logos or names.
 2. THE Interface SHALL keep body text at a readable size with a contrast ratio of at least 4.5 to 1.
 3. THE Interface SHALL be fully usable with a keyboard and SHALL announce results to screen readers.
-4. THE Interface SHALL offer optional chiptune sound effects that start muted until the user turns them on.
+4. THE Interface SHALL play original chiptune sound effects and a quiet looping tune, synthesized with Web Audio, from the first click, with a visible keyboard accessible SOUND ON/OFF toggle whose choice is remembered. _Changed by hand on Dec 3 2026: it used to start muted, so nobody heard anything._
 5. THE Interface SHALL load a fictional sample scenario with one click.
 6. THE Interface SHALL clear results and disable Replay and Save WHEN the register contains invalid input, and SHALL re-enable them only after all validation errors are resolved.
 7. THE Interface SHALL render all user-supplied text (labels, scenario names) as text content, never as HTML, so that no user input can alter the page structure.

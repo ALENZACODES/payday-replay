@@ -157,6 +157,53 @@ def main():
         slot_page.close()
         print("Import unwrapping, malformed versions and save slot passed")
 
+        # --- Sound: the toggle exists, the audio module loads, sound is on after the first click ---
+        ap = b.new_page(viewport={"width": 1280, "height": 900})
+        audio_errors = []
+        ap.on("pageerror", lambda e: audio_errors.append(str(e)))
+        ap.on("console", lambda m: audio_errors.append(m.text) if m.type == "error" and "audio" in m.text.lower() else None)
+        ap.goto(url + "#fast")
+        ap.wait_for_selector("#btn-sound")
+        assert ap.get_attribute("#btn-sound", "aria-pressed") == "true", "sound should default to ON"
+        assert ap.inner_text("#btn-sound").strip() == "SOUND ON"
+        assert ap.evaluate("document.querySelector('#btn-sound').tagName") == "BUTTON"
+        ap.click("#start", timeout=120000)
+        ap.wait_for_selector("body[data-ready='1']")
+        info = ap.evaluate("({u: __payday.audio.stats.unlocked, t: __payday.audio.stats.tones, m: __payday.audio.stats.musicLoops, s: __payday.audio.supported()})")
+        assert info["s"], "Web Audio missing in the test browser"
+        assert info["u"], "AudioContext was not created on the first click"
+        assert info["t"] > 0, f"no tones were scheduled after PRESS START: {info}"
+        assert info["m"] >= 1, f"background tune did not start: {info}"
+        ap.click("#btn-replay")
+        t_after = ap.evaluate("__payday.audio.stats.tones")
+        assert t_after > info["t"], "REPLAY made no sound"
+        # keyboard-accessible toggle, remembered across reloads, silent while off
+        ap.focus("#btn-sound")
+        ap.keyboard.press("Enter")
+        assert ap.get_attribute("#btn-sound", "aria-pressed") == "false"
+        assert ap.evaluate("localStorage.getItem('payday-replay-sound')") == "off"
+        quiet_before = ap.evaluate("__payday.audio.stats.tones")
+        ap.click("#btn-rewind")
+        assert ap.evaluate("__payday.audio.stats.tones") == quiet_before, "sound played while OFF"
+        ap.reload()
+        ap.wait_for_selector("#btn-sound")
+        assert ap.get_attribute("#btn-sound", "aria-pressed") == "false", "choice was not remembered"
+        assert ap.inner_text("#btn-sound").strip() == "SOUND OFF"
+        assert not audio_errors, audio_errors
+        # Page still works when Web Audio is missing.
+        na = b.new_page(viewport={"width": 1280, "height": 900})
+        na_errors = []
+        na.on("pageerror", lambda e: na_errors.append(str(e)))
+        na.add_init_script("delete window.AudioContext; delete window.webkitAudioContext;")
+        na.goto(url + "#fast")
+        na.click("#start", timeout=120000)
+        na.wait_for_selector("body[data-ready='1']")
+        na.click("#btn-replay"); na.click("#btn-rewind")
+        assert na.is_disabled("#btn-sound"), "toggle should be disabled without Web Audio"
+        assert not na_errors, na_errors
+        ap.close(); na.close()
+        print("Sound toggle, default on, remembered, silent when off, no audio errors, works without Web Audio")
+
         # --- Mobile 390×844: no horizontal scroll ---
         mobile = b.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(url + "#fast")

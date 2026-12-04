@@ -43,7 +43,7 @@ A check register's job is to record entries and keep a running balance. Payday R
 
 ## Why it looks like this
 
-The look is a made up home finance cartridge from the 8 and 16 bit era: hard pixel edges, a small fixed palette, chunky score cards, a boot screen, Rewind and Replay buttons and optional chiptune sound effects. Every sprite is original and drawn from a character grid in `scripts/make_assets.py`. There are no console names, logos or characters anywhere.
+The look is a made up home finance cartridge from the 8 and 16 bit era: hard pixel edges, a small fixed palette, chunky score cards, a boot screen, Rewind and Replay buttons and chiptune sound made with the Web Audio API (button blips, a falling ghost tone, a rising jingle on REPLAY CLEAR, a low buzz on NO SAFE REPLAY or a rejected file, and a quiet looping tune). Everything is synthesized in code with no audio files. Sound turns on at the first click, a SOUND ON/OFF button controls it and the choice is remembered. Every sprite is original and drawn from a character grid in `scripts/make_assets.py`. There are no console names, logos or characters anywhere.
 
 ## How it works
 
