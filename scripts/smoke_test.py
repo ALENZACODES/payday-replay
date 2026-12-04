@@ -636,7 +636,7 @@ def main():
             ph.click(f"[data-delay='{delay}']"); ph.wait_for_timeout(300)
             hit = ph.evaluate("""(() => { const img = document.querySelector('#chart svg image'); if (!img) return null;
               const a = img.getBoundingClientRect();
-              return [...document.querySelectorAll('#chart svg text')].filter(t => /^D\d|^Start/.test(t.textContent)).map(t => t.getBoundingClientRect())
+              return [...document.querySelectorAll('#chart svg text')].filter(t => /^D[0-9]|^Start/.test(t.textContent)).map(t => t.getBoundingClientRect())
                 .some(r => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom); })()""")
             assert hit is not True, f"the ghost covers a day label at +{delay} on a phone"
         ph.close()
