@@ -22,7 +22,7 @@ flowchart LR
 | Module | Responsibility |
 | --- | --- |
 | `model.py` | Frozen dataclasses, dollar to cent parsing, validation |
-| `engine.py` | Day by day simulation, outflows before inflows, ghost delay |
+| `engine.py` | Day by day simulation, outflows before inflows, ghost delay, and the running balance after each entry (outside Kiro) |
 | `optimizer.py` | Exhaustive search over authorized schedules and ranking |
 | `api.py` | JSON in, JSON out, error list on invalid input |
 | `app.js` | Register editor, chart, controls, save files |
@@ -90,7 +90,9 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
    Validates: Requirements 7.4, 7.14. Test: `tests/test_bills_properties.py::test_credits_never_hide_a_real_bill`.
 11. **Two bills stay two bills.** Two units under one landlord name come back as two rows with their own amounts.
    Validates: Requirement 7.13. Test: `tests/test_bills_properties.py::test_two_bills_to_one_landlord_stay_two_bills`.
-   (Properties 8 to 11 were added outside Kiro.)
+12. **The running balance agrees with the simulation.** For any generated month, the smallest of the starting balance and the per row balances equals the reported on time low, the last row equals the on time ending balance, and each row moves the balance by exactly its own amount in posting order.
+   Validates: Requirement 6.13. Test: `tests/test_properties.py::test_row_balances_match_the_reported_low_and_ending`.
+   (Properties 8 to 12 were added outside Kiro.)
 
 ## Error handling
 
@@ -98,4 +100,4 @@ Validation returns all errors at once. The API never raises to JavaScript; it re
 
 ## Testing strategy
 
-Pytest unit tests for each module, Hypothesis property tests for the seven properties above, a sample scenario test that pins the demo numbers, and a headless browser smoke test against the built site.
+Pytest unit tests for each module, Hypothesis property tests for the twelve properties above (1 to 7 with Kiro, 8 to 12 outside Kiro), a sample scenario test that pins the demo numbers, and a headless browser smoke test against the built site.

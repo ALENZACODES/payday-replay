@@ -6,16 +6,17 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=8";
-import { setupBills } from "./bills.js?v=8";
+import { createAudio } from "./audio.js?v=9";
+import { setupBills } from "./bills.js?v=9";
 const audio = createAudio();
 const sfx = audio.fx;
-const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null };
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
 
-// A month counts as changed when the user has edited it since it was loaded or saved. Loading the
-// sample, a starter month or a save over a changed month asks first, so nothing is lost by accident.
-const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, sc.transactions]);
-const isDirty = () => !!state.scenario && (state.baseline === null || fingerprint(state.scenario) !== state.baseline);
+// A month counts as worked on when the user has edited it, changed the Ghost Mode delay or pressed REPLAY
+// since it was loaded or saved. Loading the sample, a starter month or a save over a month like that asks
+// first, so nothing is lost by accident.
+const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, sc.ghost_delay_days, sc.transactions]);
+const isDirty = () => !!state.scenario && (state.played || state.baseline === null || fingerprint(state.scenario) !== state.baseline);
 function confirmReplace(what) {
   if (!isDirty()) return Promise.resolve(true);
   const dlg = $("confirm-dialog");
@@ -91,7 +92,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=8`);
+  const r = await fetch(`py/${f}?v=9`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -163,6 +164,7 @@ function rowHtml(t, i) {
     </td>
     <td class="desc" data-th="DESCRIPTION"><input aria-label="Description for row ${i + 1}" data-f="label" maxlength="40" value="${esc(t.label)}"></td>
     <td class="amt" data-th="AMOUNT"><input aria-label="Amount for ${lbl}" data-f="amount" inputmode="decimal" value="${esc(t.amount)}"></td>
+    <td class="bal" data-th="BALANCE"><output class="balance" aria-label="Balance after ${lbl}"></output></td>
     <td class="kind" data-th="TYPE"><select aria-label="Type for ${lbl}" data-f="kind">${kinds}</select></td>
     <td class="alt" data-th="MOVE TO"><input aria-label="Alternative day for ${lbl}" data-f="alt_day" type="number" min="1"
       value="${t.kind === "flexible" ? esc(t.alt_day ?? "") : ""}"
@@ -199,10 +201,23 @@ function renderRegister() {
   $("scenario-name").textContent = sc.name;
   $("start-bal").value = sc.start_balance;
   $("horizon").value = sc.horizon_days;
-  const order = sc.transactions.map((t, i) => [t, i]).sort((a, b) => a[0].day - b[0].day || a[1] - b[1]);
+  // Same order the engine posts them in: by day, bills before deposits, then as entered. The balance column reads top to bottom.
+  const order = sc.transactions.map((t, i) => [t, i]).sort((a, b) => a[0].day - b[0].day || (a[0].kind === "income") - (b[0].kind === "income") || a[1] - b[1]);
   $("rows").innerHTML = order.map(([t, i]) => rowHtml(t, i)).join("");
   markMoves();
   updateReplayHint();
+}
+// Running balance after each entry posts, on time. The numbers come from the Python engine (api.analyze), not from here.
+function markBalances() {
+  const bals = state.result ? state.result.row_balances : null;
+  document.querySelectorAll("#rows tr").forEach((tr) => {
+    const out = tr.querySelector("output.balance");
+    if (!out) return;
+    const c = bals ? bals[tr.dataset.id] : null;
+    if (c === null || c === undefined) { out.textContent = "--"; out.className = "balance"; return; }
+    out.textContent = money(c);
+    out.className = "balance " + (c < 0 ? "neg" : "pos");
+  });
 }
 function markMoves() {
   const moves = state.mode === "replay" && state.result ? state.result.replay.moves : [];
@@ -315,7 +330,7 @@ function renderChart() {
   // Units per screen pixel. Labels are sized in screen pixels so they stay readable on a phone.
   const u = Math.max(1, W / elWidth);
   const fs = (px) => Math.round(px * u);
-  const L = Math.max(92, Math.round(8 * 0.42 * fs(17)) + 14);
+  const L = Math.max(92, Math.round(8 * 0.42 * fs(20)) + 14);
   const r = state.result;
   const showReplay = state.mode === "replay";
   const lines = [];
@@ -336,16 +351,16 @@ function renderChart() {
   let s = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
-  for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(18)}" text-anchor="middle">D${dd(d)}</text>`;
+  for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">D${dd(d)}</text>`;
   // Item 8: Day 0 labeled as "Start"
-  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(16)}" text-anchor="middle">Start</text>`;
+  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="middle">Start</text>`;
   const step = niceStep((hi - lo) / 5);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
     s += `<rect x="${L}" y="${y(v)}" width="${W - L - R}" height="1" fill="#2a3452"/>`;
-    s += `<text x="${L - 8}" y="${y(v) + 6}" fill="#cfd6ea" font-family="VT323" font-size="${fs(17)}" text-anchor="end">${money(v).replace(".00", "")}</text>`;
+    s += `<text x="${L - 8}" y="${y(v) + 6}" fill="#cfd6ea" font-family="VT323" font-size="${fs(20)}" text-anchor="end">${money(v).replace(".00", "")}</text>`;
   }
   s += `<rect x="${L}" y="${y(0) - 2}" width="${W - L - R}" height="4" fill="#FF8994"/>`;
-  s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="VT323" font-size="${fs(17)}" text-anchor="end">ZERO</text>`;
+  s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="VT323" font-size="${fs(20)}" text-anchor="end">ZERO</text>`;
   lines.forEach((l) => {
     // Item 9: dim opacity raised from 0.28 to 0.65 for legibility
     s += `<path d="${stepPath(l.tl, r.start, x, y)}" fill="none" stroke="${l.color}" stroke-width="5" stroke-dasharray="${l.dash}" opacity="${l.dim ? 0.65 : 1}"/>`;
@@ -462,6 +477,7 @@ function clearResult() {
   $("chart").appendChild(note);
   $("legend").innerHTML = "";
   setScore("s-on", null); setScore("s-ghost", null); setScore("s-replay", null);
+  markBalances();
   $("s-end").querySelector("b").textContent = "--";
   $("s-end").querySelector("b").className = "";
 }
@@ -472,7 +488,7 @@ function refresh(quiet = false) {
     clearResult();
     return false;
   }
-  renderChart(); renderResult(); markMoves(); saveSlot();
+  renderChart(); renderResult(); markMoves(); markBalances(); saveSlot();
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();
@@ -506,6 +522,7 @@ function download() {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "payday-replay-save.json" });
   a.click(); URL.revokeObjectURL(a.href); sfx.save();
   state.baseline = fingerprint(state.scenario);   // saved, so replacing it loses nothing
+  state.played = false;
 }
 async function upload(file) {
   const text = await file.text();
@@ -529,6 +546,7 @@ function load(sc, { touched = false } = {}) {
   clearTimeout(editTimer);  // Item 6: cancel any pending edit timer
   state.scenario = JSON.parse(JSON.stringify(sc));
   state.baseline = touched ? null : fingerprint(state.scenario);
+  state.played = false;
   state.mode = "original";
   renderRegister(); renderDelay(); refresh();
 }
@@ -536,6 +554,17 @@ function blank() {
   return { name: "Starter month", start_balance: "1200.00", horizon_days: 30, ghost_delay_days: 0, transactions: [
     { id: "rent", label: "Rent", amount: "-700.00", day: 1, kind: "fixed" },
     { id: "pay1", label: "Paycheck", amount: "1000.00", day: 15, kind: "income", delayable: true }] };
+}
+
+// ---------- 1986 view: the same register as green text on black (display only, nothing recalculates) ----------
+function setup1986() {
+  const btn = $("btn-1986");
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    document.querySelector(".register").classList.toggle("v1986", on);
+    sfx.blip();
+  });
 }
 
 // ---------- three steps hint ----------
@@ -559,7 +588,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=8");
+      const r = await fetch("kiro-share.json?v=9");
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
@@ -674,9 +703,12 @@ async function main() {
   $("btn-replay").addEventListener("click", () => {
     clearTimeout(editTimer); // Item 6: cancel pending edit timer
     hideSteps(true);
+    state.played = true;
     state.mode = "replay";
     if (!refresh()) { state.mode = "original"; return; }
     state.result.replay.feasible ? sfx.clear() : sfx.bad();
+    // On a phone the verdict can sit below the first screen, so bring it into view after the tap.
+    if (window.matchMedia("(max-width: 700px)").matches) $("result").scrollIntoView({ block: "center" });
   });
   $("btn-rewind").addEventListener("click", () => {
     clearTimeout(editTimer); // Item 6
@@ -709,6 +741,7 @@ async function main() {
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.result && renderChart(), 150); });
   window.__payday = { state, load, refresh, audio, isDirty };
   setupSteps();
+  setup1986();
   setupEvidence();
   setupBills({ api: () => state.api, getScenario: () => state.scenario, confirmReplace,
     applyScenario: (sc) => { load(sc, { touched: true }); sfx.blip(); }, audio, sfx });

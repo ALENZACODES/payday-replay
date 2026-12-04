@@ -1,9 +1,10 @@
-"""Property tests for the seven correctness properties in design.md."""
+"""Property tests for the correctness properties in design.md (1 to 7 with Kiro, 12 outside Kiro)."""
 from itertools import combinations, product
 
 from hypothesis import given, settings, strategies as st
 
-from engine import simulate, timelines
+from api import analyze
+from engine import row_balances, simulate, timelines
 from model import parse_scenario
 from optimizer import replay
 
@@ -219,3 +220,49 @@ def test_all_10_flex_with_ghost():
     })
     r = replay(sc)
     assert r.schedules_checked == 1024
+
+
+# ---------------------------------------------------------------------------
+# Property 12: the running balance column agrees with the simulation (made outside Kiro)
+# ---------------------------------------------------------------------------
+
+def _to_input(sc):
+    return {"start_balance": _cents_to_dollar_str(sc.start_cents), "horizon_days": sc.horizon,
+            "ghost_delay_days": sc.ghost_delay,
+            "transactions": [{"id": t.id, "label": t.label, "amount": _cents_to_dollar_str(t.cents), "day": t.day,
+                              "kind": t.kind, **({"alt_day": t.alt_day} if t.kind == "flexible" else {}),
+                              **({"delayable": t.delayable} if t.kind == "income" else {})} for t in sc.transactions]}
+
+
+@settings(max_examples=250, deadline=None)
+@given(scenarios())
+def test_row_balances_match_the_reported_low_and_ending(sc):
+    out = analyze(_to_input(sc))
+    assert out["ok"]
+    bals = out["row_balances"]
+    assert set(bals) == {t.id for t in sc.transactions}
+    on = out["baseline"][0]
+    values = [v for v in bals.values() if v is not None]
+    # the lowest running balance (or the starting balance) is the reported on time low
+    assert min([sc.start_cents] + values) == on["worst"]
+    # after the last entry posts the balance is the on time ending balance
+    last = max(sc.transactions, key=lambda t: (t.day, t.cents >= 0, sc.transactions.index(t)), default=None)
+    expected_end = bals[last.id] if last else sc.start_cents
+    assert expected_end == on["ending"]
+    # each row moves the balance by exactly its own amount, in posting order
+    order = sorted(range(len(sc.transactions)), key=lambda i: (sc.transactions[i].day, sc.transactions[i].cents >= 0, i))
+    prev = sc.start_cents
+    for i in order:
+        t = sc.transactions[i]
+        assert bals[t.id] == prev + t.cents
+        prev = bals[t.id]
+
+
+def test_row_balances_sample_month():
+    import json
+    from pathlib import Path
+    data = json.loads((Path(__file__).parent.parent / "docs" / "sample.json").read_text())
+    out = analyze(data)
+    sc = parse_scenario(data)
+    assert row_balances(sc.start_cents, sc.transactions, sc.horizon) == out["row_balances"]
+    assert min([sc.start_cents] + list(out["row_balances"].values())) == -8500   # the on time low, -$85.00

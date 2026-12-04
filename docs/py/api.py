@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from engine import timelines
+from engine import row_balances, timelines
 from model import ValidationError, fmt, parse_scenario, to_cents
 from optimizer import replay
 
@@ -55,6 +55,7 @@ def analyze(data: dict) -> dict:
         "horizon": sc.horizon,
         "ghost_delay": sc.ghost_delay,
         "start": sc.start_cents,
+        "row_balances": row_balances(sc.start_cents, sc.transactions, sc.horizon),
         "baseline": baseline_dicts,
         "worst_before": worst_before,
         "replay": rep.to_dict(),

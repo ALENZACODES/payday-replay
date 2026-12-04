@@ -23,6 +23,12 @@ def serve():
     return f"http://127.0.0.1:{httpd.server_port}/"
 
 
+def accept_if_asked(pg):
+    """A page that has played with its month is asked before a loaded save replaces it. Say yes if the question is up."""
+    pg.wait_for_timeout(500)
+    pg.evaluate("() => { const d = document.getElementById('confirm-dialog'); if (d.open) document.getElementById('confirm-yes').click(); }")
+
+
 def main():
     url = sys.argv[1] if len(sys.argv) > 1 else serve()
     with sync_playwright() as p:
@@ -47,6 +53,11 @@ def main():
         text = lambda sel: page.inner_text(sel).strip()
         got = (text("#s-on b"), text("#s-ghost b"), text("#s-end b"))
         assert got == ("-$85.00", "-$130.00", "$470.00"), got
+        # Running balance column: read only, in posting order, red below zero, and it ends at the on time ending balance
+        bal = page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => { const o = tr.querySelector('output.balance'); return [o.textContent, o.classList.contains('neg')]; })")
+        assert bal[0] == ["$190.00", False], bal
+        assert ["-$85.00", True] in bal and bal[-1] == ["$470.00", False], bal
+        assert page.evaluate("document.querySelector('#rows output.balance').closest('td').querySelector('input') === null"), "the balance must be read only"
         page.click("#btn-replay")
         assert text("#verdict") == "REPLAY CLEAR", text("#verdict")
         assert text("#s-replay b") == "$65.00"
@@ -77,6 +88,7 @@ def main():
             save_path = f.name
         try:
             page.set_input_files("#file-in", save_path)
+            accept_if_asked(page)
             # Wait for the ghost score itself rather than a flag that is already set
             page.wait_for_function("document.querySelector('#s-ghost b').textContent.trim() === '-$130.00'")
             # The engine must re-run from the scenario; we expect the real sample numbers.
@@ -132,6 +144,7 @@ def main():
                 path = tf2.name
             try:
                 page.set_input_files("#file-in", path)
+                accept_if_asked(page)
                 page.wait_for_timeout(700)
             finally:
                 os.unlink(path)
@@ -342,10 +355,28 @@ def main():
         box = fp.locator("#btn-replay").bounding_box()
         assert box["y"] + box["height"] <= 844, f"REPLAY is below the first phone screen: {box}"
         small = fp.evaluate("""() => [...document.querySelectorAll('#chart svg text')]
-            .map(t => parseFloat(t.getAttribute('font-size')) * t.getScreenCTM().a).filter(v => v < 12)""")
-        assert not small, f"chart labels under 12 px on a phone: {small}"
+            .map(t => parseFloat(t.getAttribute('font-size')) * t.getScreenCTM().a).filter(v => v < 19.5)""")
+        assert not small, f"chart labels under 20 px on a phone: {small}"
+        hh = fp.evaluate("document.querySelector('.top').getBoundingClientRect().height")
+        assert hh <= 170, f"the phone header is {hh}px tall"
         fp.click("#btn-sample")                       # nothing changed yet, so no question
         assert fp.locator("#confirm-dialog[open]").count() == 0, "an untouched month should be replaced without asking"
+        fp.click("#steps-x")
+        assert fp.is_hidden("#steps")
+        # Pressing REPLAY brings the verdict into view on a phone
+        fp.click("#btn-replay")
+        fp.wait_for_timeout(600)
+        v = fp.evaluate("(() => { const r = document.getElementById('verdict').getBoundingClientRect(); return [r.top, r.bottom, window.innerHeight]; })()")
+        assert v[0] >= 0 and v[1] <= v[2], f"the REPLAY verdict is off screen on a phone: {v}"
+        # After playing with the sample, NEW, SAMPLE and LOAD SAVE ask before replacing it
+        fp.evaluate("window.scrollTo(0, 0)")
+        fp.click("#btn-new")
+        fp.wait_for_selector("#confirm-dialog[open]")
+        fp.click("#confirm-no")
+        fp.click("#btn-sample")
+        fp.wait_for_selector("#confirm-dialog[open]")
+        fp.click("#confirm-no")
+        assert fp.evaluate("window.__payday.isDirty()"), "playing with the month should count as working on it"
         first_label = fp.input_value("#rows tr:first-child [data-f='label']")
         fp.fill("#rows tr:first-child [data-f='label']", "My own rent")
         fp.press("#rows tr:first-child [data-f='label']", "Tab")
@@ -362,7 +393,6 @@ def main():
         fp.wait_for_selector("#confirm-dialog[open]")
         fp.click("#confirm-yes")
         fp.wait_for_function("l => document.querySelector(\"#rows tr:first-child [data-f='label']\").value === l", arg=first_label, timeout=5000)
-        fp.click("#steps-x")
         assert fp.is_hidden("#steps")
         fp.reload()
         fp.click("#start", timeout=120000)
@@ -370,7 +400,7 @@ def main():
         assert fp.is_hidden("#steps"), "GOT IT should be remembered"
         assert not fp_errors, fp_errors
         fp.close()
-        print("First use: three steps, REPLAY on the first phone screen, chart labels at least 12 px, replacing a changed month asks first")
+        print("First use: three steps, 150 px phone header, REPLAY verdict in view after the tap, chart labels at least 20 px, a played or changed month asks before it is replaced")
 
         # IMPORT BILLS options: an ambiguous date is never guessed, and the sign can be chosen
         dp = b.new_page(viewport={"width": 1280, "height": 900})
@@ -402,6 +432,12 @@ def main():
         listed = dp.evaluate("[...document.querySelectorAll('#bills-list [data-f=label]')].map(i => i.value)")
         assert "Elmwood Property Rent" in listed and not any("Transfer" in n for n in listed), listed
         dp.click("#bills-close")
+        # A decimal comma is a decimal point: -950,00 is $950.00, not $95,000
+        feed("Date;Description;Amount\n" + "\n".join(f"2026-0{m}-05;ELMWOOD PROPERTY RENT;-950,00" for m in (1, 2, 3)))
+        dp.wait_for_selector("#bills-review:not(.hidden)")
+        amt = dp.input_value("#bills-list li [data-f='amount']")
+        assert amt in ("950.00", "950"), f"-950,00 was read as {amt}"
+        dp.click("#bills-close")
         units = []
         for m in (1, 2, 3):
             units += [(f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 1", "-500.00"), (f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 2", "-500.00")]
@@ -410,7 +446,7 @@ def main():
         assert dp.locator("#bills-list li").count() == 2, "two units must stay two bills"
         assert not dp_errors, dp_errors
         dp.close()
-        print("Import options: ambiguous dates ask first, credits stay credits, two units stay two bills")
+        print("Import options: ambiguous dates ask first, credits stay credits, two units stay two bills, decimal commas read right")
         print("Sample statement clears with Replay, +3 dead end, no skip link over the logo after a mouse start, phone order")
         print("Import bills: CSV, PDF and picture fixtures read, low confidence unticked, merged, bad files refused")
 
@@ -530,6 +566,12 @@ def main():
         except Exception as e:
             print(f"axe-core not loaded (CDN unreachable?): {e}")
 
+        # 1986 VIEW: the same register as green text on black, same numbers, checked by axe in that state too
+        before = axe_page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))")
+        axe_page.click("#btn-1986")
+        assert axe_page.get_attribute("#btn-1986", "aria-pressed") == "true" and axe_page.evaluate("document.querySelector('.register').classList.contains('v1986')")
+        assert axe_page.evaluate("[...document.querySelectorAll('#rows tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))") == before, "1986 VIEW changed the register"
+        print("1986 VIEW toggles, keeps every row and balance, display only")
         if axe_loaded:
             results = axe_page.evaluate("""
                 async () => {

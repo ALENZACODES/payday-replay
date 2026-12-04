@@ -98,6 +98,10 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 10. THE Interface SHALL start cleanly with no previous data visible WHEN local storage is empty, missing or corrupt.
 11. THE Interface SHALL present the financial assumptions (outflows before inflows on the same day, ghost mode shifts only delayable deposits, optimizer only moves flexible expenses) somewhere visible in the UI so users understand the model.
 12. THE Interface SHALL be usable on a mobile viewport of 390 pixels wide (the width the browser test checks) without horizontal scrolling or overlapping controls.
+13. THE Interface SHALL show a read only running balance beside each entry (the balance after that entry posts, paychecks on time, in posting order), in red below zero, with every number computed by the Python engine and the smallest of the starting balance and these values equal to the on time low. (Made outside Kiro.)
+14. THE Interface SHALL keep the phone header about 150 px tall at 390 pixels wide, and SHALL scroll the REPLAY verdict into view after REPLAY on a phone. (Made outside Kiro.)
+15. THE Interface SHALL offer a 1986 VIEW toggle that draws the same register as green text on black, changing only how it looks. (Made outside Kiro.)
+16. THE Interface SHALL keep body text, hints and chart labels at 20 px or larger. (Made outside Kiro.)
 
 ## Requirement 7: Bill import (built outside Kiro)
 
@@ -123,5 +127,6 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 14. THE Importer SHALL mark a monthly transfer without a bill word as CHECK, never as high confidence.
 15. THE Interface SHALL call the suggested day an estimate (the day the payment usually went out, not a due date) and label the top confidence level HIGH CONFIDENCE.
 16. THE Interface SHALL ignore the result of a file read that was overtaken by a newer read, and SHALL disable the import controls while a file is being read.
-17. THE Interface SHALL ask before it replaces a month the user has changed, whether the replacement is the SAMPLE, the STARTER MONTH, a loaded save or the sample statement's own month, and SHALL NOT ask when nothing has changed or the month was just saved.
+17. THE Interface SHALL ask before it replaces a month the user has changed or played (edited it, changed the Ghost Mode delay or pressed REPLAY), whether the replacement is the SAMPLE, the STARTER MONTH, a loaded save or the sample statement's own month, and SHALL NOT ask when nothing has changed or the month was just saved.
+18. THE Importer SHALL read a comma before one or two final digits as the decimal point (-950,00 is $950.00, 1.234,56 is $1,234.56) and a comma before three digits as a thousands separator. (Made outside Kiro.)
 

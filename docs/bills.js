@@ -159,8 +159,8 @@ export function setupBills({ api, getScenario, applyScenario, confirmReplace = a
     busy(true);
     try {
       const [csv, base] = await Promise.all([
-        fetch("sample-statement.csv?v=8").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
-        fetch("sample-month.json?v=8").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch("sample-statement.csv?v=9").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=9").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       ]);
       if (mine !== ticket) return;
       busy(false);

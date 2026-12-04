@@ -80,3 +80,20 @@ def timelines(sc: Scenario, moves: dict | None = None) -> list:
         out.append(simulate(sc.start_cents, sc.transactions, sc.horizon,
                             sc.ghost_delay, moves, "ghost"))
     return out
+
+
+def row_balances(start: int, txs, horizon: int) -> dict:
+    """Balance after each entry posts, on time, in posting order: by day, outflows before inflows, then list order.
+
+    Entries that land after the horizon have no balance (None). The smallest of the starting balance and
+    these values is the on time worst balance, and the last value is the on time ending balance.
+    """
+    order = sorted(enumerate(txs), key=lambda p: (p[1].day, p[1].cents >= 0, p[0]))
+    bal, out = start, {}
+    for _, t in order:
+        if t.day > horizon:
+            out[t.id] = None
+            continue
+        bal += t.cents
+        out[t.id] = bal
+    return out

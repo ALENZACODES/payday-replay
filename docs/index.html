@@ -15,7 +15,7 @@
 <meta name="twitter:image" content="https://alenza.dev/payday-replay/assets/og.png">
 <meta name="theme-color" content="#111526">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <noscript><p class="noscript">Payday Replay needs JavaScript. It runs Python in your browser and sends nothing anywhere.</p></noscript>
@@ -57,6 +57,7 @@
     <div class="panel-head">
       <h2 id="reg-h">CHECK REGISTER</h2>
       <span class="chip" id="scenario-name">Student month</span>
+      <button id="btn-1986" class="btn btn-small btn-view" type="button" aria-pressed="false" aria-label="1986 view: show the register as green text on black">1986 VIEW</button>
     </div>
     <div class="row-fields">
       <label>Starting balance <input id="start-bal" inputmode="decimal" value="540.00"></label>
@@ -65,7 +66,7 @@
     <p class="hint day-note">A day here is a day of your month. Day 1 is the first day, and the register runs to the Days number. Bills you import land on their due day of the month.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col" title="Day of the month">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Type</th><th scope="col">Move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col" title="Day of the month">Day</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col" class="bal-h" title="Balance after this entry posts, with every paycheck on time">Balance</th><th scope="col">Type</th><th scope="col">Move to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -183,6 +184,6 @@
   <p>Everything runs in your browser with Python. Nothing you type is sent anywhere. A simple daily model: no fees, interest or pending holds.</p>
   <p>Made by John Khan in Toronto, Ontario. <a href="https://github.com/ALENZACODES/payday-replay">Source on GitHub</a> <button id="evidence-open" class="linkbtn" type="button" aria-haspopup="dialog">How Kiro was used</button> <a href="judges.html">Judge guide</a></p>
 </footer>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

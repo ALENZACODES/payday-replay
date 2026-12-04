@@ -28,7 +28,8 @@ def by_name(out):
 
 @pytest.mark.parametrize("text,cents", [
     ("-1,450.00", -145000), ("(45.10)", -4510), ("$12.00", 1200), ("45.00-", -4500),
-    ("12.5", 1250), ("88.50 DR", -8850), ("30.00 CR", 3000), ("abc", None), ("", None), ("1e5", None),
+    ("12.5", 1250), ("-950,00", -95000), ("950,00", 95000), ("1.234,56", 123456), ("(1.234,56)", -123456),
+    ("12,5", 1250), ("1,234", 123400), ("-1,234,567.89", -123456789), ("950,00 DR", -95000), ("88.50 DR", -8850), ("30.00 CR", 3000), ("abc", None), ("", None), ("1e5", None),
 ])
 def test_parse_amount(text, cents):
     assert parse_amount(text) == cents
@@ -462,3 +463,22 @@ def test_both_bills_land_in_the_register(sample):
     out = find_bills(csv_rows(rows), "csv")
     res = add_bills(json.dumps(sample), json.dumps([{"label": b["name"], "amount": b["amount"], "day": b["day"]} for b in out["bills"]]))
     assert res["ok"] and res["added"] == 2 and not res["skipped"]
+
+
+# ---------- decimal comma exports (made outside Kiro, after the third review) ----------
+
+def test_decimal_comma_amount_is_not_read_a_hundred_times_too_big():
+    text = "Date;Description;Amount\n" + "".join(f"2026-{m:02d}-05;ELMWOOD PROPERTY RENT;-950,00\n" for m in (1, 2, 3))
+    out = find_bills(text, "csv")
+    assert len(out["bills"]) == 1 and out["bills"][0]["amount"] == "950.00"
+    assert all(float(b["amount"]) < 5000 for b in out["bills"]), "an amount was read 100 times too big"
+
+
+def test_european_and_american_exports_give_the_same_bills():
+    rows = [(m, "NORTHLIGHT HYDRO", 1234.56) for m in (1, 2, 3, 4)]
+    us = "Date,Description,Amount\n" + "".join(f'2026-{m:02d}-09,{d},"-{a:,.2f}"\n' for m, d, a in rows)
+    eu_amt = lambda a: f"{a:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    eu = "Date;Description;Amount\n" + "".join(f"2026-{m:02d}-09;{d};-{eu_amt(a)}\n" for m, d, a in rows)
+    a, b = find_bills(us, "csv"), find_bills(eu, "csv")
+    assert [(x["name"], x["amount"], x["day"]) for x in a["bills"]] == [(x["name"], x["amount"], x["day"]) for x in b["bills"]]
+    assert a["bills"][0]["amount"] == "1234.56"

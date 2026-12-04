@@ -43,13 +43,25 @@ _DATE_PATTERNS = [
 
 # ---------- amounts and dates ----------
 
+def _decimal_comma(clean: str) -> str:
+    """Turn European style numbers into plain ones: 950,00 and 1.234,56 mean 950.00 and 1234.56.
+
+    A comma followed by one or two final digits is the decimal point. A comma followed by three
+    digits (1,234 or 1,234.56) is a thousands separator and is dropped, as before.
+    """
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})*,\d{1,2}", clean) or re.fullmatch(r"\d+,\d{1,2}", clean):
+        return clean.replace(".", "").replace(",", ".")
+    return clean.replace(",", "")
+
+
 def parse_amount(text: str):
     """Return signed cents, or None. Brackets, trailing minus and DR mean money out."""
     t = str(text).strip()
     if not t:
         return None
     neg = t.startswith("(") and t.endswith(")") or t.endswith("-") or t.startswith("-") or bool(re.search(r"\bDR$", t, re.I))
-    clean = re.sub(r"[()$\s,]|CR$|DR$|^-|-$", "", t, flags=re.I)
+    clean = re.sub(r"[()$\s]|CR$|DR$|^-|-$", "", t, flags=re.I)
+    clean = _decimal_comma(clean)
     if not re.fullmatch(r"\d+(?:\.\d{1,2})?", clean):
         return None
     try:

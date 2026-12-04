@@ -163,6 +163,18 @@
   - HOW KIRO WAS USED panel and a requirement to code to test table on the judge page; scripts/kiro_share.py counts the Kiro share from git, docs/kiro-share.json holds the last count and a test checks it against git.
   - _Requirements: none_
 
+- [x] 40. Running balance column and the phone first screen (built outside Kiro, no Kiro session)
+  - engine.row_balances and api.analyze's row_balances, a read only BALANCE column (red below zero) in posting order, property 12 (the lowest running balance equals the reported on time low, the last equals the ending balance). Phone header cut from about 300 px to 150 px, REPLAY verdict scrolled into view on a phone, body text, hints and chart labels at 20 px, desktop register fits six columns.
+  - _Requirements: 6.13, 6.14, 6.16_
+
+- [x] 41. Decimal comma amounts and the question before replacing a played month (built outside Kiro, no Kiro session)
+  - parse_amount reads -950,00 as $950.00 and 1.234,56 as $1,234.56 (tests failed first, see evidence/decimal-comma-first-run.txt). Pressing REPLAY or changing the Ghost Mode delay now counts as working on the month, so NEW, SAMPLE, LOAD SAVE and the sample statement ask KEEP MY MONTH or REPLACE IT.
+  - _Requirements: 7.17, 7.18_
+
+- [x] 42. 1986 VIEW (built outside Kiro, no Kiro session)
+  - A toggle that draws the same register as green text on black; display only, same rows and balances, checked by the browser test and axe in that state.
+  - _Requirements: 6.15_
+
 Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. The rest was finished outside Kiro: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
 
 Fixes made outside Kiro after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.
