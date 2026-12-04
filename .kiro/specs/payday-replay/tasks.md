@@ -136,3 +136,5 @@
   - _Requirements: all_
 
 Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. John finished by hand: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
+
+Hand fixes after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.

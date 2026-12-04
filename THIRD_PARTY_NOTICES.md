@@ -8,5 +8,8 @@ Payday Replay's code, sprites, sound effects and music are original work by John
 | [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) | Heading font, bundled in `docs/fonts` | SIL Open Font License 1.1 |
 | [VT323](https://fonts.google.com/specimen/VT323) | Body font, bundled in `docs/fonts` | SIL Open Font License 1.1 |
 | [pytest](https://pytest.org/) and [Hypothesis](https://hypothesis.readthedocs.io/) | Tests only | MIT and MPL 2.0 |
+| [Playwright for Python](https://playwright.dev/python/) | Drives headless Chrome in `scripts/smoke_test.py`. Development only, not shipped to the site | Apache 2.0 |
+| [NumPy](https://numpy.org/) | Synthesizes the chiptune score in `scripts/make_music.py`. Development only, not shipped to the site | BSD 3 Clause |
+| [axe-core](https://github.com/dequelabs/axe-core) 4.9.1 | Accessibility scan injected into the page by `scripts/smoke_test.py`, fetched from cdnjs when the test runs. Not stored in this repo or shipped to the site | MPL 2.0 |
 
 The font license texts are in `docs/fonts/OFL-PressStart2P.txt` and `docs/fonts/OFL-VT323.txt`.

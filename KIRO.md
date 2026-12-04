@@ -68,3 +68,7 @@ Seven correctness properties in [`design.md`](.kiro/specs/payday-replay/design.m
 ## Kiro Crew app
 
 [Payday Replay Crew](https://github.com/ALENZACODES/payday-replay-crew) puts the same check into a Crew chat: an `app.json` manifest, a payday coach agent, a replay skill whose command line tool runs this repo's engine, and a Cmd+K "Check a month" command. Its 46 tests pass when that repo is cloned on its own. It has not been installed in a running Crew gateway; the manifest is checked by its tests only.
+
+## Hand fixes after the release checks
+
+After the Dec 3 release checks, John made these small fixes by hand (no Kiro session; the free plan is exhausted): added Playwright, NumPy and axe-core to `THIRD_PARTY_NOTICES.md`, deleted the unused `docs/assets/player.svg` and its sprite grid in `scripts/make_assets.py`, and added the hand-work caveat to `JUDGES.md`.
