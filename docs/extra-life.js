@@ -24,6 +24,22 @@ const BUILD = new URL(import.meta.url).searchParams.get("v") || "";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// Original pixel-grid icons for the two gold action buttons. Drawn on a coarse integer
+// grid (hard edges, no curves) in the Shadow colour #070A14 from .kiro/steering/visual-design.md,
+// so they read as a hard pixel mark on the gold button face and draw identically on every
+// machine (no font-glyph fallback box; Requirement 6.53). aria-hidden and sized to the button
+// text, so the accessible name is still the button's own label/aria-label.
+const ICON_FILL = "#070A14"; // Shadow
+// Small pixel heart (an "extra life"): a 7-wide, 6-tall grid.
+const EL_ICON =
+  `<svg class="btn-ico" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 7 6" shape-rendering="crispEdges">` +
+  `<path fill="${ICON_FILL}" d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v2H0zM1 3h5v1H1zM2 4h3v1H2zM3 5h1v1H3z"/></svg>`;
+// Small pixel ghost (echoes the Ghost Mode sprite): a 7-wide, 7-tall grid. The two eye
+// cells are left empty so the gold button face shows through as eyes (no second colour).
+const HA_ICON =
+  `<svg class="btn-ico" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 7 7" shape-rendering="crispEdges">` +
+  `<path fill="${ICON_FILL}" d="M2 0h3v1H2zM1 1h5v1H1zM0 2h7v1H0zM0 3h2v1H0zM3 3h1v1H3zM5 3h2v1H5zM0 4h7v2H0zM0 6h1v1H0zM2 6h1v1H2zM4 6h1v1H4zM6 6h1v1H6z"/></svg>`;
+
 // ---------- helpers that mirror app.js so the add-on never disagrees with the chart ----------
 function monthStartIso() {
   const el = $("month-start");
@@ -81,7 +97,7 @@ function maybeShowExtraLifeButton() {
   box.classList.remove("hidden");
   box.innerHTML =
     `<button id="el-btn" class="btn btn-gold" type="button" aria-label="Extra Life: look for one fixed bill to ask about">` +
-    `&#10022; EXTRA LIFE</button>` +
+    `${EL_ICON} EXTRA LIFE</button>` +
     `<div id="el-out" class="el-out" role="status"></div>`;
   $("el-btn").addEventListener("click", runExtraLife);
 }
@@ -182,7 +198,7 @@ function maybeShowHauntButton() {
   box.innerHTML =
     `<button id="ha-btn" class="btn btn-gold" type="button" ` +
     `aria-label="Haunt All: count how many late-payday combinations this month survives">` +
-    `&#9760; HAUNT ALL</button>` +
+    `${HA_ICON} HAUNT ALL</button>` +
     `<div id="ha-out" class="ha-out" role="status"></div>`;
   $("ha-btn").addEventListener("click", runHaunt);
 }

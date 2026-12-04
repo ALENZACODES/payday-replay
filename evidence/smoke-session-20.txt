@@ -1,0 +1,5 @@
+Part A EXTRA LIFE: inline aria-hidden SVG icon, no font-glyph in the label, accessible name kept
+axe haunt all button with inline icon: 0 violations
+Part A HAUNT ALL: inline aria-hidden SVG icon, no font-glyph in the label, axe 0
+Part B: GOT IT stays above the sticky bar at 320x640, 360x740, 390x844 and 1366x768 (scroll and Tab)
+smoke_session20 passed: http://127.0.0.1:38641/
