@@ -6,11 +6,27 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=7";
-import { setupBills } from "./bills.js?v=7";
+import { createAudio } from "./audio.js?v=8";
+import { setupBills } from "./bills.js?v=8";
 const audio = createAudio();
 const sfx = audio.fx;
-const state = { scenario: null, result: null, mode: "original", api: null, valid: false };
+const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null };
+
+// A month counts as changed when the user has edited it since it was loaded or saved. Loading the
+// sample, a starter month or a save over a changed month asks first, so nothing is lost by accident.
+const fingerprint = (sc) => JSON.stringify([sc.start_balance, sc.horizon_days, sc.transactions]);
+const isDirty = () => !!state.scenario && (state.baseline === null || fingerprint(state.scenario) !== state.baseline);
+function confirmReplace(what) {
+  if (!isDirty()) return Promise.resolve(true);
+  const dlg = $("confirm-dialog");
+  if (typeof dlg.showModal !== "function") return Promise.resolve(window.confirm(what));
+  $("confirm-text").textContent = what;
+  dlg.returnValue = "";
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "yes"), { once: true });
+    dlg.showModal();
+  });
+}
 
 // ---------- money display (formatting only, values come from Python as cents) ----------
 function money(c) {
@@ -75,7 +91,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=7`);
+  const r = await fetch(`py/${f}?v=8`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -295,7 +311,11 @@ function renderChart() {
   const chartEl = $("chart");
   const elWidth = chartEl.getBoundingClientRect().width || 960;
   const W = elWidth < 560 ? 560 : 960;
-  const H = 400, L = 92, R = 20, T = 24, B = 44;
+  const H = 400, R = 20, T = 24, B = 44;
+  // Units per screen pixel. Labels are sized in screen pixels so they stay readable on a phone.
+  const u = Math.max(1, W / elWidth);
+  const fs = (px) => Math.round(px * u);
+  const L = Math.max(92, Math.round(8 * 0.42 * fs(17)) + 14);
   const r = state.result;
   const showReplay = state.mode === "replay";
   const lines = [];
@@ -316,16 +336,16 @@ function renderChart() {
   let s = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
-  for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="22" text-anchor="middle">D${dd(d)}</text>`;
+  for (let d = 5; d <= n; d += 5) s += `<text x="${x(d)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(18)}" text-anchor="middle">D${dd(d)}</text>`;
   // Item 8: Day 0 labeled as "Start"
-  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="18" text-anchor="middle">Start</text>`;
+  s += `<text x="${x(0)}" y="${H - 12}" fill="#cfd6ea" font-family="VT323" font-size="${fs(16)}" text-anchor="middle">Start</text>`;
   const step = niceStep((hi - lo) / 5);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
     s += `<rect x="${L}" y="${y(v)}" width="${W - L - R}" height="1" fill="#2a3452"/>`;
-    s += `<text x="${L - 8}" y="${y(v) + 6}" fill="#cfd6ea" font-family="VT323" font-size="20" text-anchor="end">${money(v).replace(".00", "")}</text>`;
+    s += `<text x="${L - 8}" y="${y(v) + 6}" fill="#cfd6ea" font-family="VT323" font-size="${fs(17)}" text-anchor="end">${money(v).replace(".00", "")}</text>`;
   }
   s += `<rect x="${L}" y="${y(0) - 2}" width="${W - L - R}" height="4" fill="#FF8994"/>`;
-  s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="Press Start 2P" font-size="11" text-anchor="end">ZERO</text>`;
+  s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="VT323" font-size="${fs(17)}" text-anchor="end">ZERO</text>`;
   lines.forEach((l) => {
     // Item 9: dim opacity raised from 0.28 to 0.65 for legibility
     s += `<path d="${stepPath(l.tl, r.start, x, y)}" fill="none" stroke="${l.color}" stroke-width="5" stroke-dasharray="${l.dash}" opacity="${l.dim ? 0.65 : 1}"/>`;
@@ -485,6 +505,7 @@ function download() {
   const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "payday-replay-save.json" });
   a.click(); URL.revokeObjectURL(a.href); sfx.save();
+  state.baseline = fingerprint(state.scenario);   // saved, so replacing it loses nothing
 }
 async function upload(file) {
   const text = await file.text();
@@ -494,6 +515,7 @@ async function upload(file) {
   if (!out.ok) { showErrors(out.errors); sfx.bad(); return; }
   // Load the scenario the engine validated, never a re-read of the file.
   if (!out.scenario) { showErrors(["That file is not a Payday Replay save."]); sfx.bad(); return; }
+  if (!(await confirmReplace("Load this save? The changes you made to the month on screen will be replaced. Press SAVE first if you want to keep them."))) return;
   load(out.scenario); sfx.load();
 }
 
@@ -503,9 +525,10 @@ function saveSlot() {
   try { localStorage.setItem(SLOT_KEY, JSON.stringify(state.scenario)); } catch { /* storage blocked */ }
 }
 
-function load(sc) {
+function load(sc, { touched = false } = {}) {
   clearTimeout(editTimer);  // Item 6: cancel any pending edit timer
   state.scenario = JSON.parse(JSON.stringify(sc));
+  state.baseline = touched ? null : fingerprint(state.scenario);
   state.mode = "original";
   renderRegister(); renderDelay(); refresh();
 }
@@ -513,6 +536,38 @@ function blank() {
   return { name: "Starter month", start_balance: "1200.00", horizon_days: 30, ghost_delay_days: 0, transactions: [
     { id: "rent", label: "Rent", amount: "-700.00", day: 1, kind: "fixed" },
     { id: "pay1", label: "Paycheck", amount: "1000.00", day: 15, kind: "income", delayable: true }] };
+}
+
+// ---------- three steps hint ----------
+const STEPS_KEY = "payday-replay-steps-seen";
+function hideSteps(remember) {
+  $("steps").classList.add("hidden");
+  if (remember) { try { localStorage.setItem(STEPS_KEY, "1"); } catch { /* storage blocked */ } }
+}
+function setupSteps() {
+  let seen = false;
+  try { seen = localStorage.getItem(STEPS_KEY) === "1"; } catch { /* storage blocked */ }
+  if (seen) hideSteps(false);
+  $("steps-x").addEventListener("click", () => { hideSteps(true); sfx.blip(); });
+}
+
+// ---------- Kiro evidence panel ----------
+function setupEvidence() {
+  const dlg = $("evidence-dialog");
+  if (typeof dlg.showModal !== "function") { $("evidence-open").hidden = true; return; }
+  $("evidence-open").addEventListener("click", async () => {
+    sfx.blip();
+    dlg.showModal();
+    try {
+      const r = await fetch("kiro-share.json?v=8");
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
+        `(${j.code[2]} percent) and ${j.tests[0].toLocaleString()} of ${j.tests[1].toLocaleString()} lines of tests (${j.tests[2]} percent). The first 12 tasks, the sound, IMPORT BILLS and the later fixes were made outside Kiro.`;
+    } catch { /* keep the plain sentence */ }
+  });
+  $("evidence-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 }
 
 // ---------- errors ----------
@@ -618,6 +673,7 @@ async function main() {
   });
   $("btn-replay").addEventListener("click", () => {
     clearTimeout(editTimer); // Item 6: cancel pending edit timer
+    hideSteps(true);
     state.mode = "replay";
     if (!refresh()) { state.mode = "original"; return; }
     state.result.replay.feasible ? sfx.clear() : sfx.bad();
@@ -626,8 +682,17 @@ async function main() {
     clearTimeout(editTimer); // Item 6
     state.mode = "original"; refresh(); sfx.rewind();
   });
-  $("btn-sample").addEventListener("click", () => { clearTimeout(editTimer); load(sample); sfx.blip(); });
-  $("btn-new").addEventListener("click", () => { clearTimeout(editTimer); load(blank()); sfx.blip(); });
+  const REPLACE_MSG = "Your changes to this month will be replaced. Press SAVE first if you want to keep them.";
+  $("btn-sample").addEventListener("click", async () => {
+    clearTimeout(editTimer);
+    if (!(await confirmReplace("Load the sample month? " + REPLACE_MSG))) return;
+    load(sample); sfx.blip();
+  });
+  $("btn-new").addEventListener("click", async () => {
+    clearTimeout(editTimer);
+    if (!(await confirmReplace("Start a new starter month? " + REPLACE_MSG))) return;
+    load(blank()); sfx.blip();
+  });
   $("btn-save").addEventListener("click", download);
   // Item 9: LOAD SAVE is a real button (not a label) that opens the file input
   $("btn-load").addEventListener("click", () => { audio.unlock(); sfx.blip(); $("file-in").click(); });
@@ -642,8 +707,11 @@ async function main() {
   // Re-render chart on resize so the viewBox adapts (item 1)
   let resizeTimer = null;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.result && renderChart(), 150); });
-  window.__payday = { state, load, refresh, audio };
-  setupBills({ api: () => state.api, getScenario: () => state.scenario, applyScenario: (sc) => { load(sc); sfx.blip(); }, audio, sfx });
+  window.__payday = { state, load, refresh, audio, isDirty };
+  setupSteps();
+  setupEvidence();
+  setupBills({ api: () => state.api, getScenario: () => state.scenario, confirmReplace,
+    applyScenario: (sc) => { load(sc, { touched: true }); sfx.blip(); }, audio, sfx });
   document.body.dataset.ready = "1";
 }
 main().catch((err) => {

@@ -205,7 +205,9 @@ CHASE = """Transaction Date,Post Date,Description,Category,Type,Amount,Memo
 
 def test_transaction_date_header_is_the_date_not_the_description():
     rows = "\n".join(f"{m:02d}/05/2026,{m:02d}/06/2026,BRIGHTWAVE WIRELESS,Bills,Sale,-65.00," for m in (1, 2, 3))
-    out = find_bills(CHASE.format(rows=rows), "csv")
+    ambiguous = find_bills(CHASE.format(rows=rows), "csv")
+    assert ambiguous.get("needs_date_format"), ambiguous      # 01/05/2026 could be Jan 5 or May 1, so it asks
+    out = find_bills(CHASE.format(rows=rows), "csv", date_format="mdy")
     assert out["ok"], out
     assert out["bills"][0]["name"] == "Brightwave Wireless" and out["bills"][0]["amount"] == "65.00"
     assert out["bills"][0]["day"] == 5
@@ -292,3 +294,171 @@ def test_sample_statement_paired_with_the_sample_month_clears_with_replay():
     late = dict(res["scenario"], ghost_delay_days=3)
     from api import analyze
     assert analyze(late)["verdict"] == "NO SAFE REPLAY"
+
+
+# ---------- regrade defects: sign direction, transfers, ambiguous dates, merged bills ----------
+
+def csv_rows(rows, head="Date,Description,Amount"):
+    return head + "\n" + "\n".join(",".join(str(c) for c in r) for r in rows)
+
+
+def names(out):
+    return {b["name"]: b for b in out.get("bills", [])}
+
+
+def test_credit_heavy_export_does_not_hide_the_rent():
+    rows = [(f"2026-0{m}-05", "ELMWOOD PROPERTY RENT", "-1000.00") for m in (1, 2, 3)]
+    rows += [(f"2026-0{m}-{d}", "TRANSFER FROM SAVINGS", "200.00") for m in (1, 2) for d in (10, 24)]
+    out = find_bills(csv_rows(rows), "csv")
+    assert out["ok"], out
+    rent = names(out)["Elmwood Property Rent"]
+    assert rent["amount"] == "1000.00" and rent["confidence"] == "high" and rent["day"] == 5
+    assert not any("Transfer" in n for n in names(out)), "an incoming transfer became a bill"
+
+
+def test_credit_heavy_export_with_neutral_credit_names_still_finds_the_rent():
+    rows = [(f"2026-0{m}-05", "ELMWOOD PROPERTY RENT", "-1000.00") for m in (1, 2, 3)]
+    rows += [(f"2026-0{m}-{d}", "ACCOUNT TOP UP", "200.00") for m in (1, 2, 3) for d in (8, 22)]
+    out = find_bills(csv_rows(rows), "csv")
+    assert out["ok"] and out["money_out"] == "negative"
+    assert names(out)["Elmwood Property Rent"]["amount"] == "1000.00"
+
+
+def test_the_user_can_say_which_sign_means_money_out():
+    # a card export whose charges are positive and whose credits are small and frequent
+    rows = [(f"2026-0{m}-05", "GYM MEMBERSHIP", "45.00") for m in (1, 2, 3)]
+    rows += [(f"2026-0{m}-{d}", "STATEMENT CREDIT", "-3.00") for m in (1, 2, 3) for d in (9, 11, 13, 17, 21)]
+    text = csv_rows(rows)
+    assert names(find_bills(text, "csv", sign="positive"))["Gym Membership"]["amount"] == "45.00"
+    # forcing the other reading is respected, and the screen can say what it assumed
+    forced = find_bills(text, "csv", sign="negative")
+    assert forced["money_out"] == "negative" and "Gym Membership" not in names(forced)
+
+
+def test_text_statement_with_cr_and_dr_keeps_credits_as_credits():
+    lines = []
+    for m, name in enumerate(("Jan", "Feb", "Mar"), 1):
+        lines.append(f"{name} 05  ELMWOOD PROPERTY RENT  1,000.00 DR")
+    for name in ("Jan", "Feb"):
+        for d in (10, 24):
+            lines.append(f"{name} {d}  TRANSFER FROM SAVINGS  200.00 CR")
+    out = find_bills("\n".join(lines), "text")
+    assert out["ok"] and out["money_out"] == "marked"
+    assert names(out)["Elmwood Property Rent"]["amount"] == "1000.00"
+    assert not any("Transfer" in n for n in names(out))
+
+
+def test_text_statement_with_only_credits_marked_treats_the_rest_as_charges():
+    lines = [f"{n} 05  ELMWOOD PROPERTY RENT  1,000.00" for n in ("Jan", "Feb", "Mar")]
+    lines += [f"{n} {d}  TRANSFER FROM SAVINGS  200.00 CR" for n in ("Jan", "Feb") for d in (10, 24)]
+    out = find_bills("\n".join(lines), "text")
+    assert out["ok"] and names(out)["Elmwood Property Rent"]["amount"] == "1000.00"
+    assert not any("Transfer" in n for n in names(out))
+
+
+def test_unmarked_text_with_credits_does_not_flip_the_rent():
+    lines = [f"2026-0{m}-05  ELMWOOD PROPERTY RENT  -1,000.00" for m in (1, 2, 3)]
+    lines += [f"2026-0{m}-{d}  TRANSFER FROM SAVINGS  200.00" for m in (1, 2) for d in (10, 24)]
+    out = find_bills("\n".join(lines), "text")
+    assert out["ok"] and not any("Transfer" in n for n in names(out))
+    assert names(out)["Elmwood Property Rent"]["confidence"] == "high"
+
+
+def test_a_monthly_transfer_out_is_never_high_confidence():
+    rows = [(f"2026-0{m}-12", "TRANSFER TO SAVINGS", "-200.00") for m in (1, 2, 3, 4)]
+    out = find_bills(csv_rows(rows + [("2026-01-25", "BRIGHTWAVE WIRELESS", "-65.00")]), "csv")
+    t = names(out).get("Transfer To Savings")
+    assert t is None or t["confidence"] == "low"
+
+
+AMBIGUOUS = ["05/01/2026", "05/02/2026", "05/03/2026"]
+
+
+def test_ambiguous_slash_dates_are_not_guessed():
+    text = csv_rows([(d, "ELMWOOD PROPERTY RENT", "-1000.00") for d in AMBIGUOUS])
+    out = find_bills(text, "csv")
+    assert out["ok"] is False and out["needs_date_format"] is True
+    assert "bills" not in out
+    assert "Elmwood Property Rent $1000.00 on day 5" in out["choices"]["dmy"]
+    assert "day 2" in out["choices"]["mdy"] or "no bills" in out["choices"]["mdy"]
+    assert "day/month/year" in out["errors"][0]
+
+
+def test_choosing_the_date_format_resolves_the_ambiguity():
+    text = csv_rows([(d, "ELMWOOD PROPERTY RENT", "-1000.00") for d in AMBIGUOUS])
+    day_first = find_bills(text, "csv", date_format="dmy")
+    rent = names(day_first)["Elmwood Property Rent"]
+    assert rent["day"] == 5 and rent["confidence"] == "high"      # Jan 5, Feb 5, Mar 5
+    month_first = find_bills(text, "csv", date_format="mdy")      # May 1, 2 and 3: not monthly
+    assert names(month_first)["Elmwood Property Rent"]["confidence"] == "low"
+
+
+def test_ambiguity_is_also_caught_in_statement_text():
+    text = "\n".join(f"{d}  ELMWOOD PROPERTY RENT  1,000.00 DR" for d in AMBIGUOUS)
+    assert find_bills(text, "text")["needs_date_format"] is True
+    assert names(find_bills(text, "text", date_format="dmy"))["Elmwood Property Rent"]["day"] == 5
+
+
+def test_dates_that_can_only_be_read_one_way_need_no_question():
+    from bills import date_order
+    assert date_order(["25/01/2026", "05/01/2026"]) == "dmy"
+    assert date_order(["01/25/2026", "05/01/2026"]) == "mdy"
+    assert date_order(["01/25/2026", "25/01/2026"]) == "conflict"
+    assert date_order(["05/01/2026"]) == "ambiguous"
+    assert date_order(["05/05/2026"]) == "none"             # same either way
+    assert date_order(["2026-05-01", "Jan 5, 2026"]) == "none"
+    rows = [("25/01/2026", "ELMWOOD PROPERTY RENT", "-1000.00"), ("25/02/2026", "ELMWOOD PROPERTY RENT", "-1000.00"),
+            ("25/03/2026", "ELMWOOD PROPERTY RENT", "-1000.00")]
+    out = find_bills(csv_rows(rows), "csv")
+    assert out["ok"] and out["date_order"] == "dmy"
+    iso = find_bills(csv_rows([(f"2026-0{m}-05", "ELMWOOD PROPERTY RENT", "-1000.00") for m in (1, 2, 3)]), "csv")
+    assert iso["ok"] and "needs_date_format" not in iso
+
+
+def test_ambiguous_dates_that_read_the_same_either_way_do_not_ask():
+    rows = [(f"0{m}/0{m}/2026", "ELMWOOD PROPERTY RENT", "-1000.00") for m in (1, 2, 3)]
+    out = find_bills(csv_rows(rows), "csv")
+    assert out["ok"] and "needs_date_format" not in out
+
+
+def test_two_bills_to_the_same_landlord_are_not_merged():
+    rows = []
+    for m in (1, 2, 3):
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 1", "-500.00"))
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 2", "-500.00"))
+    out = find_bills(csv_rows(rows), "csv")
+    got = names(out)
+    assert len(got) == 2, out["bills"]
+    assert {n for n in got} == {"Abc Property Management Unit 1", "Abc Property Management Unit 2"}
+    assert all(b["amount"] == "500.00" and b["confidence"] == "high" for b in got.values())
+
+
+def test_same_payee_twice_a_month_that_cannot_be_split_is_flagged_not_collapsed():
+    rows = []
+    for m in (1, 2, 3):
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT", "-500.00"))
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT", "-500.00"))
+    out = find_bills(csv_rows(rows), "csv")
+    b = out["bills"][0]
+    assert b["confidence"] == "low" and "2 charges in one month" in b["why"]
+    assert b["count"] == 6
+
+
+def test_two_rows_never_share_a_name():
+    rows = []
+    for m in (1, 2, 3):
+        rows.append((f"2026-0{m}-01", "SOUTHSIDE STORAGE LTD UNIT 1 RENTAL", "-90.00"))
+        rows.append((f"2026-0{m}-15", "SOUTHSIDE STORAGE LTD UNIT 1 RENTAL INS", "-12.00"))
+    out = find_bills(csv_rows(rows), "csv")
+    ns = [b["name"].lower() for b in out["bills"]]
+    assert len(ns) == len(set(ns))
+
+
+def test_both_bills_land_in_the_register(sample):
+    rows = []
+    for m in (1, 2, 3):
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 1", "-500.00"))
+        rows.append((f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 2", "-500.00"))
+    out = find_bills(csv_rows(rows), "csv")
+    res = add_bills(json.dumps(sample), json.dumps([{"label": b["name"], "amount": b["amount"], "day": b["day"]} for b in out["bills"]]))
+    assert res["ok"] and res["added"] == 2 and not res["skipped"]

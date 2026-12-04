@@ -211,3 +211,43 @@ th { white-space: nowrap; }
 .bills-pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
 .day-preview:empty { display: none; }
 td input, td select { vertical-align: middle; }
+
+/* three step hint, import options, replace confirmation */
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 10px; padding: 8px 12px;
+  background: var(--midnight); border: 3px dashed var(--steel); font-size: 21px; }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps li b { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; background: var(--gold); color: var(--shadow); font-family: var(--px); font-size: 13px; }
+.steps .btn-small { margin: 0; min-height: 36px; padding: 8px 10px; }
+.steps-x { margin-left: auto; }
+.bills-opts { border: 3px solid var(--steel); margin: 0 0 8px; padding: 8px 12px 10px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+.bills-opts legend { font-family: var(--px); font-size: 10px; color: var(--gold); padding: 0 6px; }
+.bills-opts label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bills-opts select { font-family: var(--vt); font-size: 20px; max-width: 100%; }
+.bills-opts .hint { flex-basis: 100%; margin: 0; font-size: 19px; }
+dialog.confirm { width: min(520px, calc(100vw - 24px)); }
+dialog.confirm form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 700px) {
+  .steps { font-size: 19px; gap: 4px 12px; padding: 6px 8px; }
+  .steps li b { width: 24px; height: 24px; font-size: 11px; }
+  /* Replay stays on screen while the timeline panel is in view, so it is reachable without scrolling */
+  .play .controls { position: sticky; bottom: 0; z-index: 6; flex-wrap: nowrap; gap: 10px; margin: 12px -12px 0; padding: 10px 12px;
+    background: var(--panel); border-top: 4px solid var(--steel); box-shadow: 0 -6px 0 var(--shadow); }
+  .play .controls .btn-big { flex: 1 1 0; justify-content: center; padding: 12px 8px; }
+}
+
+.linkbtn { background: none; border: 0; padding: 4px 2px; margin: 0 6px; color: var(--replay); font: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.linkbtn:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.evidence-share { margin: 0 0 10px; }
+.evidence-wrap { max-height: none; overflow-x: auto; }
+.evidence-table { width: 100%; border-collapse: collapse; font-size: 19px; }
+.evidence-table th, .evidence-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 2px solid var(--steel); }
+.evidence-table th { font-family: var(--px); font-size: 10px; color: var(--gold); border-top: 0; }
+.evidence-table code { font-family: var(--vt); font-size: 17px; color: var(--replay); word-break: break-word; }
+@media (max-width: 700px) {
+  .evidence-table thead { display: none; }
+  .evidence-table, .evidence-table tbody, .evidence-table tr, .evidence-table td { display: block; width: 100%; }
+  .evidence-table td:nth-child(2)::before { content: "Where: "; color: var(--gold); }
+  .evidence-table td:nth-child(3)::before { content: "Test: "; color: var(--gold); }
+  .evidence-table td { border-top: 0; padding: 2px 4px; }
+  .evidence-table tr { border-top: 2px solid var(--steel); padding: 6px 0; }
+}

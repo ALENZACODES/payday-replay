@@ -166,15 +166,18 @@ def run(text: str) -> str:
 
 # ---------- bill import ----------
 
-def find_bills(text: str, kind: str = "csv") -> dict:
-    """Recurring bills found in CSV text or in text lines read from a PDF or photo."""
+def find_bills(text: str, kind: str = "csv", sign: str = "auto", date_format: str = "auto") -> dict:
+    """Recurring bills found in CSV text or in text lines read from a PDF or photo.
+
+    sign says how money out is written ('negative', 'positive' or 'auto') and date_format how
+    slash dates read ('mdy', 'dmy' or 'auto'); see bills.extract."""
     import bills  # imported here so the engine files stay usable without the importer
-    return bills.extract(text, kind)
+    return bills.extract(text, kind, sign, date_format)
 
 
-def run_bills(text: str, kind: str = "csv") -> str:
+def run_bills(text: str, kind: str = "csv", sign: str = "auto", date_format: str = "auto") -> str:
     try:
-        return json.dumps(find_bills(text, kind))
+        return json.dumps(find_bills(text, kind, sign, date_format))
     except Exception as e:  # last-resort safety net
         return json.dumps({"ok": False, "errors": [f"Could not read that file: {e}"]})
 

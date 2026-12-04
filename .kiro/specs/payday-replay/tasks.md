@@ -151,6 +151,18 @@
   - docs/sample-statement.csv and docs/sample-month.json: 256 schedules, shortfall of $564.02 that Replay lifts to $40.98, dead end at +3.
   - _Requirements: 7.11_
 
+- [x] 37. Importer accuracy after a second outside review (built outside Kiro, no Kiro session)
+  - Credits no longer hide bills (CR and DR respected, both sign readings tried, user choice), incoming transfers never become bills, ambiguous slash dates ask instead of guessing, two units under one landlord stay two bills. Tests written first and failing output kept in evidence/bill-importer-defects-first-run.txt; properties 9 to 11.
+  - _Requirements: 7.4, 7.12, 7.13, 7.14_
+
+- [x] 38. First use and phone (built outside Kiro, no Kiro session)
+  - Three step hint, REPLAY always on the first phone screen (sticky bar), chart labels sized in screen pixels, a question before replacing a changed month, import controls disabled while reading and stale reads dropped, estimated day and HIGH CONFIDENCE wording.
+  - _Requirements: 6.12, 7.15, 7.16, 7.17_
+
+- [x] 39. Kiro evidence in the app and a counted share (built outside Kiro, no Kiro session)
+  - HOW KIRO WAS USED panel and a requirement to code to test table on the judge page; scripts/kiro_share.py counts the Kiro share from git, docs/kiro-share.json holds the last count and a test checks it against git.
+  - _Requirements: none_
+
 Note on tasks 20 to 32: Kiro built them in session 6 and hit the Kiro free plan monthly usage limit while re-running the smoke test. The rest was finished outside Kiro: two keyboard path loops in scripts/smoke_test.py (START already has focus; the +2 button is about 47 Tab stops in), the empty "Press Replay" hint when nothing is flexible, ghost voice wording, and the "Move to" column header. See evidence/kiro-sessions/session-6-interface.md.
 
 Fixes made outside Kiro after the release checks (Dec 3 2026, no Kiro session): third party notices now list Playwright, NumPy and axe-core; unused docs/assets/player.svg and its grid in scripts/make_assets.py removed; JUDGES.md caveat about hand work after the Kiro free limit.

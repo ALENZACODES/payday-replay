@@ -110,7 +110,7 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 1. THE Interface SHALL offer an IMPORT BILLS button, reachable by keyboard and labelled for screen readers, that accepts CSV, PDF, JPG, PNG and WEBP files.
 2. THE Interface SHALL read the file entirely in the browser, SHALL NOT send its contents anywhere, and SHALL say so with the words "Your file stays in your browser."
 3. THE Importer SHALL read the date, description and amount of each row from a CSV, using the header names when there are any and guessing from the data when there are not, and SHALL give each column at most one job.
-4. THE Importer SHALL treat the majority sign of a single amount column as money out, SHALL treat payroll, deposits, refunds and card payment credits as money in, and SHALL read text lines from a PDF or picture with the same rules, including lines with no minus sign.
+4. THE Importer SHALL read an amount marked CR or DR as marked and never reverse it, SHALL let the user say whether money out is written as a minus number or a plain number, SHALL otherwise try both readings and keep the one that finds real bills (a suggestion that the screen states and the user can change), SHALL treat payroll, deposits, refunds, card payment credits and incoming transfers as money in, and SHALL read text lines from a PDF or picture with the same rules, including lines with no minus sign.
 5. THE Importer SHALL suggest a bill WHEN a payee is charged in at least two different months about a month apart, or in one month when its description names a bill (rent, hydro, phone, internet, insurance, loan, card and similar), and SHALL mark it with one of three confidence levels.
 6. THE Importer SHALL give each suggested bill the due day and an amount that was actually charged in the file, never an average that was not.
 7. THE Importer SHALL number the months of lines that have no year in file order, so that a file running November, December, January counts three months.
@@ -118,4 +118,10 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 9. THE Importer SHALL send the merged month through the same validation as a save file, SHALL skip a bill already in the register, SHALL move a day past the end of the month to the last day, and SHALL leave the register unchanged on any error.
 10. THE Interface SHALL give a clear message and change nothing WHEN the file is empty, too large, of an unsupported type, unreadable or contains no bills.
 11. THE Interface SHALL offer TRY A SAMPLE STATEMENT, a made up statement paired with a made up month, so a visitor can try the import with one click.
+12. THE Importer SHALL NOT guess when slash dates could be read month first or day first and the two readings find different bills. It SHALL say what each reading would find, show no bills, and wait for the user to choose month/day/year or day/month/year.
+13. THE Importer SHALL NOT merge two different bills. WHEN one payee name has several charges in the same month it SHALL split them by unit or account number if that separates them cleanly, and otherwise report the payee once marked CHECK with the number of charges. No two suggested rows SHALL share a name.
+14. THE Importer SHALL mark a monthly transfer without a bill word as CHECK, never as high confidence.
+15. THE Interface SHALL call the suggested day an estimate (the day the payment usually went out, not a due date) and label the top confidence level HIGH CONFIDENCE.
+16. THE Interface SHALL ignore the result of a file read that was overtaken by a newer read, and SHALL disable the import controls while a file is being read.
+17. THE Interface SHALL ask before it replaces a month the user has changed, whether the replacement is the SAMPLE, the STARTER MONTH, a loaded save or the sample statement's own month, and SHALL NOT ask when nothing has changed or the month was just saved.
 

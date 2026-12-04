@@ -24,7 +24,9 @@ KEYWORDS = (
 )
 # Money coming in, or a payment on the card itself. Never a bill, whatever the sign says.
 INCOME_WORDS = ("payroll", "deposit", "payment received", "payment thank", "thank you", "refund", "reversal",
-                "cashback", "cash back", "interest paid", "salary", "direct dep", "e-transfer received")
+                "cashback", "cash back", "interest paid", "salary", "direct dep", "e-transfer received",
+                "transfer from", "from savings", "from chequing", "from checking", "incoming", "transfer in", "etransfer from",
+                "e-transfer from", "money received")
 SKIP_WORDS = ("balance", "total", "subtotal", "opening", "closing", "payment received", "payment - thank",
               "interest charged", "statement")
 MONTHS = {m: i + 1 for i, m in enumerate(
@@ -55,6 +57,12 @@ def parse_amount(text: str):
     except ValueError:
         return None
     return -cents if neg else cents
+
+
+def amount_mark(text: str) -> str:
+    """'CR' or 'DR' when the amount carries an explicit credit or debit marker, else ''."""
+    m = re.search(r"\b(CR|DR)\s*$", str(text).strip(), re.I)
+    return m.group(1).upper() if m else ""
 
 
 def _valid(y, m, d):
@@ -102,13 +110,42 @@ def find_dates(text: str, prefer_dmy: bool = False):
     return None
 
 
-def _dmy_evidence(texts) -> bool:
-    """True when the file has a day first date that can only be day first (13/05/2026)."""
+def date_order(texts) -> str:
+    """How the numeric dates in these cells or lines must be read.
+
+    'dmy' or 'mdy' when some date can only be read one way (25/03/2026 or 03/25/2026),
+    'conflict' when both kinds appear, 'ambiguous' when every slash date could be either
+    (05/01/2026), and 'none' when there are no slash dates (ISO and month names need no choice).
+    """
+    dmy = mdy = amb = False
     for t in texts:
-        m = re.search(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b", t)
-        if m and int(m.group(1)) > 12:
-            return True
-    return False
+        if _DATE_PATTERNS[0].search(t):
+            continue
+        m = _DATE_PATTERNS[1].search(t)
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2))
+        if a > 12 and b <= 12:
+            dmy = True
+        elif b > 12 and a <= 12:
+            mdy = True
+        elif a <= 12 and b <= 12 and a != b:
+            amb = True
+    if dmy and mdy:
+        return "conflict"
+    if dmy:
+        return "dmy"
+    if mdy:
+        return "mdy"
+    return "ambiguous" if amb else "none"
+
+
+def _prefer_dmy(texts, date_format):
+    """(prefer_dmy, order) for a file. An explicit choice from the user wins."""
+    if date_format in ("dmy", "mdy"):
+        return date_format == "dmy", "chosen"
+    order = date_order(texts)
+    return order == "dmy", order
 
 
 # ---------- payees ----------
@@ -119,6 +156,15 @@ def payee_key(desc: str) -> str:
     s = re.sub(r"[#*]\s?\d+|\b\d[\d-]*\b|[^A-Z ]", " ", s)
     words = [w for w in s.split() if len(w) > 1]
     return " ".join(words[:3])
+
+
+def ident_key(desc: str) -> str:
+    """Like payee_key but keeps short numbers (Unit 1, Unit 2) and every word, so two bills to the
+    same landlord are told apart. Store numbers after # and long reference numbers are dropped."""
+    s = desc.upper()
+    s = re.sub(r"\b(POS|PURCHASE|PAYMENT|PREAUTHORIZED|PRE-AUTH|DEBIT|ONLINE|BILL PAYMENT|E-TRANSFER|INTERAC|VISA|DEBIT CARD)\b", " ", s)
+    s = re.sub(r"[#*]\s?\d+|\b\d{5,}\b|[^A-Z0-9 ]", " ", s)
+    return " ".join(w for w in s.split() if len(w) > 1 or w.isdigit())[:60]
 
 
 def _nice_name(desc: str) -> str:
@@ -156,18 +202,69 @@ def _split_text_line(line: str, prefer_dmy: bool):
     desc = re.sub(r"\s+", " ", desc)
     if not desc:
         return None
-    return {"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents}
+    return {"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents, "mark": amount_mark(first.group(0))}
 
 
-def _orient(rows, notes):
-    """Bank files write money out as negative; card exports write charges as positive.
-    Count the signs: if positives outnumber negatives, flip them so outflows are negative."""
-    pos = sum(1 for r in rows if r["cents"] > 0)
-    neg = sum(1 for r in rows if r["cents"] < 0)
-    if pos > neg:
-        notes.append("Most amounts were positive, so positive amounts were treated as money out.")
+def _flip(rows):
+    return [dict(r, cents=-r["cents"]) for r in rows]
+
+
+def _bill_score(rows):
+    """How much a reading of the file looks like real bills: confidence points, plus extra for bill words."""
+    pts = {"high": 3, "medium": 2, "low": 1}
+    return sum(pts[b["confidence"]] + (2 if _keyword(b["name"]) and b["confidence"] != "low" else 0)
+               for b in detect_recurring(rows))
+
+
+def orient(rows, notes, sign="auto"):
+    """Make money out negative. Returns (rows, how) where how is 'marked', 'negative' or 'positive'.
+
+    1. CR and DR markers on the amounts are explicit, so they are never reversed.
+    2. The user can say whether money out is written with a minus sign ('negative') or as a
+       plain positive number ('positive', the usual card export).
+    3. Otherwise try both readings and keep the one that finds real bills. If neither finds
+       any, fall back on the sign in the majority. This is only a suggestion; the screen says
+       which reading was used and lets the user change it.
+    """
+    marks = {r.get("mark") for r in rows} - {""}
+    if marks:
+        out = []
         for r in rows:
-            r["cents"] = -r["cents"]
+            c = abs(r["cents"])
+            m = r.get("mark")
+            if m == "CR":
+                pass
+            elif m == "DR":
+                c = -c
+            elif marks == {"CR"}:
+                c = -c          # only credits are marked, so unmarked amounts are charges
+            elif marks == {"DR"}:
+                pass            # only debits are marked, so unmarked amounts are credits
+            else:
+                c = r["cents"] if r["cents"] < 0 else -c
+            out.append(dict(r, cents=c))
+        notes.append("This file marks amounts CR or DR, so those markers were used as written.")
+        return out, "marked"
+    if sign == "negative":
+        return rows, "negative"
+    if sign == "positive":
+        return _flip(rows), "positive"
+    flipped = _flip(rows)
+    a, b = _bill_score(rows), _bill_score(flipped)
+    if b > a:
+        use = "positive"
+    elif a > b:
+        use = "negative"
+    else:
+        pos = sum(1 for r in rows if r["cents"] > 0)
+        neg = sum(1 for r in rows if r["cents"] < 0)
+        use = "positive" if pos > neg else "negative"
+    if use == "positive":
+        notes.append("Amounts were read as positive numbers meaning money out. If this is a bank account export, set Money out to a minus sign.")
+        return flipped, "positive"
+    if any(r["cents"] > 0 for r in rows) and any(r["cents"] < 0 for r in rows):
+        notes.append("Minus amounts were read as money out. If this is a card export, set Money out to a plus number.")
+    return rows, "negative"
 
 
 def _assign_years(rows):
@@ -193,17 +290,16 @@ def _assign_years(rows):
     return rows
 
 
-def rows_from_text(text: str):
+def rows_from_text(text: str, date_format: str = "auto"):
+    """Rows (signs not yet settled) from statement text, plus the date reading used."""
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    dmy = _dmy_evidence(lines)
+    dmy, order = _prefer_dmy(lines, date_format)
     rows = []
     for ln in lines[:MAX_ROWS]:
         r = _split_text_line(ln, dmy)
         if r:
             rows.append(r)
-    if rows:
-        _orient(rows, [])     # statement text often has no minus signs at all
-    return rows
+    return rows, order
 
 
 _DATE_HEADS = ("transaction date", "trans date", "post date", "posted", "posting", "date")
@@ -227,7 +323,8 @@ def _find_col(header, names, taken=()):
     return None
 
 
-def rows_from_csv(text: str):
+def rows_from_csv(text: str, date_format: str = "auto"):
+    """Rows, notes, and info: {"order": how dates read, "single": True if one signed amount column}."""
     sample = text[:4000]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
@@ -235,7 +332,7 @@ def rows_from_csv(text: str):
         dialect = csv.excel
     table = [r for r in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in r)]
     if not table:
-        return [], ["The file has no rows."]
+        return [], ["The file has no rows."], {"order": "none", "single": False}
     notes = []
     header = table[0]
     has_header = sum(_find_col(header, names) is not None for names in (_DATE_HEADS, _DESC_HEADS, _AMT_HEADS, _DEBIT_HEADS)) >= 2 \
@@ -278,8 +375,8 @@ def rows_from_csv(text: str):
                 best, best_c = score, c
         si = best_c
     if di is None or si is None or (ai is None and dbi is None):
-        return [], notes + ["Could not find a date, a description and an amount column."]
-    dmy = _dmy_evidence([r[di] for r in body if di < len(r)])
+        return [], notes + ["Could not find a date, a description and an amount column."], {"order": "none", "single": False}
+    dmy, order = _prefer_dmy([r[di] for r in body if di < len(r)], date_format)
     out, signs = [], []
     for r in body[:MAX_ROWS]:
         if max(di, si) >= len(r):
@@ -287,8 +384,10 @@ def rows_from_csv(text: str):
         d = find_dates(r[di], dmy)
         if not d:
             continue
+        mark = ""
         if ai is not None and ai < len(r):
             cents = parse_amount(r[ai])
+            mark = amount_mark(r[ai])
         else:
             deb = parse_amount(r[dbi]) if dbi is not None and dbi < len(r) else None
             cre = parse_amount(r[cri]) if cri is not None and cri < len(r) else None
@@ -298,12 +397,9 @@ def rows_from_csv(text: str):
         desc = re.sub(r"\s+", " ", r[si]).strip()
         if not desc:
             continue
-        out.append({"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents})
-        signs.append(cents < 0)
-    # One amount column: whichever sign is in the majority is money out.
-    if ai is not None:
-        _orient(out, notes)
-    return out, notes
+        out.append({"month": d[0], "day": d[1], "year": d[2], "desc": desc, "cents": cents, "mark": mark})
+    # With one amount column the sign convention is settled later, in orient().
+    return out, notes, {"order": order, "single": ai is not None}
 
 
 # ---------- recurring bills ----------
@@ -322,8 +418,35 @@ def _gap_days(a, b):
     return (b["month"] - a["month"]) % 12 * 30 + (b["day"] - a["day"])
 
 
+def _per_month(rs):
+    counts: dict = {}
+    for r in rs:
+        counts[(r["year"], r["month"])] = counts.get((r["year"], r["month"]), 0) + 1
+    return counts
+
+
+def _split_group(rs):
+    """Several charges a month under one payee name. If they split cleanly by a longer name or a
+    unit number (Unit 1, Unit 2), return one group per bill. Otherwise return None."""
+    subs: dict[str, list] = {}
+    for r in rs:
+        subs.setdefault(ident_key(r["desc"]) or payee_key(r["desc"]), []).append(r)
+    if len(subs) < 2:
+        return None
+    for g in subs.values():
+        counts = _per_month(g)
+        if len(counts) < 2 or max(counts.values()) > 1:
+            return None
+    return subs
+
+
 def detect_recurring(rows):
-    """Group outflows by payee and keep the ones that look like monthly bills."""
+    """Group outflows by payee and keep the ones that look like monthly bills.
+
+    Two different bills are never merged: when one payee name has several charges in the same
+    month, the group is split by unit or account number if that separates them cleanly, and
+    otherwise it is reported once with a CHECK warning instead of being collapsed silently.
+    """
     groups: dict[str, list] = {}
     rows = _assign_years([dict(r) for r in rows])
     for r in rows:
@@ -333,8 +456,18 @@ def detect_recurring(rows):
         if not key:
             continue
         groups.setdefault(key, []).append(r)
-    bills = []
+    work: list[tuple[str, list, bool]] = []     # (name key, rows, shares the month with another charge)
     for key, rs in groups.items():
+        if max(_per_month(rs).values()) >= 2:
+            subs = _split_group(rs)
+            if subs:
+                work.extend((k, g, False) for k, g in subs.items())
+                continue
+            work.append((key, rs, True))
+        else:
+            work.append((key, rs, False))
+    bills = []
+    for key, rs, crowded in work:
         rs.sort(key=lambda r: (r["year"] or 0, r["month"], r["day"]))
         months = {(r["year"], r["month"]) for r in rs}
         kw = _keyword(" ".join(r["desc"] for r in rs))
@@ -357,16 +490,29 @@ def detect_recurring(rows):
             conf, why = "low", f"looks like a bill ({kw}) but seen once"
         else:
             continue
+        if crowded:
+            worst = max(_per_month(rs).values())
+            conf, why = "low", f"{worst} charges in one month under this name, check whether they are separate bills"
+        elif not kw and "transfer" in " ".join(r["desc"] for r in rs).lower() and conf != "low":
+            conf, why = "low", why + ", but it is a transfer, check it is a real bill"
         day = median_low([r["day"] for r in rs])
         amt = median_low(amounts) if len(months) >= 2 else amounts[-1]   # an amount that was really charged
+        name = _nice_name(rs[-1]["desc"]) if not key.split()[-1:] or key == payee_key(rs[-1]["desc"]) else key.title()[:40]
         bills.append({
-            "name": _nice_name(rs[-1]["desc"]),
+            "name": name,
             "amount": f"{amt // 100}.{amt % 100:02d}",
             "day": max(1, min(31, day)),
             "confidence": conf,
             "why": why,
             "count": len(rs),
         })
+    # Never hand back two rows with the same name: they would look like one bill in the register.
+    seen: dict[str, int] = {}
+    for b in bills:
+        n = b["name"].lower()
+        seen[n] = seen.get(n, 0) + 1
+        if seen[n] > 1:
+            b["name"] = f"{b['name'][:36]} {seen[n]}"
     order = {"high": 0, "medium": 1, "low": 2}
     bills.sort(key=lambda b: (order[b["confidence"]], b["day"], b["name"]))
     return bills
@@ -393,25 +539,61 @@ def _invoice(text: str):
              "day": due, "confidence": "low", "why": "one invoice, check the name and day", "count": 1}]
 
 
-def extract(text: str, kind: str = "csv") -> dict:
-    """kind is 'csv' for spreadsheet exports and 'text' for lines read from a PDF or a photo."""
-    if not isinstance(text, str) or not text.strip():
-        return {"ok": False, "errors": ["The file is empty."]}
-    if len(text) > MAX_CHARS:
-        return {"ok": False, "errors": ["The file is too large to read here."]}
+def _read(text: str, kind: str, sign: str, date_format: str) -> dict:
     notes = []
     if kind == "csv":
-        rows, notes = rows_from_csv(text)
+        rows, notes, info = rows_from_csv(text, date_format)
+        order, single = info["order"], info["single"]
         if not rows and not notes:
             notes = ["No dated rows were found."]
     else:
-        rows = rows_from_text(text)
+        rows, order = rows_from_text(text, date_format)
+        single = True
+    how = None
+    if rows and single:
+        rows, how = orient(rows, notes, sign)
     bills = detect_recurring(rows)
     if not bills and kind != "csv":
         bills = _invoice(text)
         if bills:
             notes.append("This looks like a single bill, not a statement.")
+    meta = {"rows": len(rows), "date_order": order, "money_out": how}
     if not bills:
         why = notes[-1] if notes and not rows else "No recurring bills were found."
-        return {"ok": False, "errors": [why if why.endswith(".") else why + "."], "rows": len(rows)}
-    return {"ok": True, "bills": bills[:60], "rows": len(rows), "notes": notes}
+        return dict(meta, ok=False, errors=[why if why.endswith(".") else why + "."])
+    return dict(meta, ok=True, bills=bills[:60], notes=notes)
+
+
+def _brief(out: dict) -> str:
+    if not out.get("ok"):
+        return "no bills found"
+    top = [f"{b['name']} ${b['amount']} on day {b['day']}" for b in out["bills"][:3]]
+    return "; ".join(top) + (f" and {len(out['bills']) - 3} more" if len(out["bills"]) > 3 else "")
+
+
+def extract(text: str, kind: str = "csv", sign: str = "auto", date_format: str = "auto") -> dict:
+    """kind is 'csv' for spreadsheet exports and 'text' for lines read from a PDF or a photo.
+
+    sign: 'auto', 'negative' (money out has a minus sign) or 'positive' (money out is a plain number).
+    date_format: 'auto', 'mdy' or 'dmy'. When the dates could be read either way and the two
+    readings find different bills, nothing is guessed: the result has needs_date_format set and
+    a short description of what each reading would find, so the user can pick one.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return {"ok": False, "errors": ["The file is empty."]}
+    if len(text) > MAX_CHARS:
+        return {"ok": False, "errors": ["The file is too large to read here."]}
+    sign = sign if sign in ("negative", "positive") else "auto"
+    date_format = date_format if date_format in ("mdy", "dmy") else "auto"
+    out = _read(text, kind, sign, date_format)
+    if date_format == "auto" and out["date_order"] in ("ambiguous", "conflict"):
+        a, b = _read(text, kind, sign, "mdy"), _read(text, kind, sign, "dmy")
+        key = lambda o: [(x["name"], x["amount"], x["day"], x["confidence"]) for x in o.get("bills", [])]
+        if key(a) != key(b):
+            return {"ok": False, "needs_date_format": True, "rows": out["rows"], "date_order": out["date_order"],
+                    "errors": ["The dates in this file can be read two ways, and the bills found depend on which. "
+                               "Choose month/day/year or day/month/year below. "
+                               f"Month first would find: {_brief(a)}. Day first would find: {_brief(b)}."],
+                    "choices": {"mdy": _brief(a), "dmy": _brief(b)}}
+        out = a
+    return out

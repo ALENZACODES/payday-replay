@@ -71,3 +71,77 @@ def test_planted_monthly_bill_is_found(case):
     assert got[0]["day"] == day
     assert got[0]["confidence"] in ("high", "medium")
     assert not any("Thank" in b["name"] or "Payment Received" in b["name"] for b in out["bills"]), out["bills"]
+
+
+# ---------- properties 9 to 11: the regrade defects, as generated cases ----------
+
+def _csv(rows, head=("Date", "Description", "Amount")):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(head)
+    for r in rows:
+        w.writerow(r)
+    return buf.getvalue()
+
+
+@settings(max_examples=120, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(st.sampled_from(PAYEES), st.integers(1500, 250000), st.integers(1, 12), st.integers(3, 6),
+       st.sampled_from(["mdy", "dmy"]), st.integers(1, 6))
+def test_slash_dates_are_never_silently_misread(payee, cents, day, months, style, first_month):
+    """Property 9: with day numbers up to 12 a slash date can be read two ways. The importer must
+    either ask which, or return the planted due day. With the right format chosen it finds the bill."""
+    rows = []
+    for i in range(months):
+        m = (first_month - 1 + i) % 12 + 1
+        a, b = (m, day) if style == "mdy" else (day, m)
+        rows.append((f"{a:02d}/{b:02d}/{2026 + (first_month - 1 + i) // 12}", payee, "-" + dollars(cents)))
+    text = _csv(rows)
+    auto = extract(text, "csv")
+    if not auto.get("needs_date_format"):
+        if auto["ok"]:
+            assert all(b["day"] == day for b in auto["bills"] if payee.split()[0].title() in b["name"]), auto
+    chosen = extract(text, "csv", date_format=style)
+    assert chosen["ok"], (chosen, text)
+    got = [b for b in chosen["bills"] if payee.split()[0].title() in b["name"]]
+    assert got and got[0]["day"] == day and got[0]["amount"] == dollars(cents)
+
+
+@settings(max_examples=120, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(st.sampled_from(PAYEES), st.integers(1500, 250000), st.integers(1, 28), st.integers(3, 6),
+       st.integers(1, 6), st.booleans(), st.data())
+def test_credits_never_hide_a_real_bill(payee, cents, day, months, credits_a_month, steady_credit, data):
+    """Property 10: money coming in, however much of it there is, must not hide a monthly bill
+    or turn into one. The credits here have neutral names and either steady or random amounts."""
+    steady = data.draw(st.integers(5000, 90000))
+    rows = []
+    for i in range(months):
+        m = i + 1
+        rows.append((f"2026-{m:02d}-{day:02d}", payee, "-" + dollars(cents)))
+        for k in range(credits_a_month):
+            amt = steady if steady_credit and credits_a_month == 1 else data.draw(st.integers(1000, 30000))
+            rows.append((f"2026-{m:02d}-{min(28, 2 + 4 * k):02d}", "ACCOUNT TOP UP", dollars(amt)))
+    out = extract(_csv(rows), "csv")
+    assert out["ok"], (out, rows)
+    got = [b for b in out["bills"] if payee.split()[0].title() in b["name"]]
+    assert got and got[0]["amount"] == dollars(cents) and got[0]["day"] == day
+    assert not any("Top Up" in b["name"] and b["confidence"] == "high" for b in out["bills"])
+
+
+@settings(max_examples=120, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(st.integers(1500, 250000), st.integers(1500, 250000), st.integers(1, 28), st.integers(1, 28), st.integers(3, 6),
+       st.permutations([1, 2]))
+def test_two_bills_to_one_landlord_stay_two_bills(c1, c2, d1, d2, months, order):
+    """Property 11: two units under the same landlord name come back as two bills, each with its
+    own amount, never as one merged row."""
+    rows = []
+    for i in range(months):
+        m = i + 1
+        for unit, c, d in ((1, c1, d1), (2, c2, d2)):
+            rows.append((f"2026-{m:02d}-{d:02d}", f"ABC PROPERTY MANAGEMENT UNIT {unit}", "-" + dollars(c)))
+    if order == [2, 1]:
+        rows.reverse()
+    out = extract(_csv(rows), "csv")
+    assert out["ok"], out
+    got = {b["name"]: b for b in out["bills"] if "Property" in b["name"]}
+    assert len(got) == 2, out["bills"]
+    assert sorted(b["amount"] for b in got.values()) == sorted([dollars(c1), dollars(c2)])

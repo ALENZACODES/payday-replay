@@ -1,12 +1,13 @@
 """Count how many lines of code and tests were added by the Kiro session commits, from git history.
 
-Usage: python scripts/kiro_share.py [last_commit]
+Usage: python scripts/kiro_share.py [last_commit] [--json]
 Counts lines ADDED in git history (not lines that survive), for these files:
   code  = docs/py/*.py, docs/*.js, docs/style.css, docs/index.html, scripts/*.py, scripts/*.sh
   tests = tests/*
 Kiro session commits are the five that carry a Kiro transcript in evidence/kiro-sessions/.
 """
 import collections
+import json
 import re
 import subprocess
 import sys
@@ -22,8 +23,9 @@ def kind(path):
     return None
 
 
-def main():
-    last = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
+def count(last="HEAD"):
+    """Return {"commit", "code": [kiro, total, percent], "tests": [kiro, total, percent]} for history up to last."""
+    full = subprocess.run(["git", "rev-parse", "--short=7", last], capture_output=True, text=True, check=True).stdout.strip()
     log = subprocess.run(["git", "log", "--reverse", "--format=C %h", "--numstat", last],
                          capture_output=True, text=True, check=True).stdout
     total, kiro = collections.Counter(), collections.Counter()
@@ -37,9 +39,21 @@ def main():
             total[kind(m.group(3))] += int(m.group(1))
             if cur in KIRO:
                 kiro[kind(m.group(3))] += int(m.group(1))
+    out = {"commit": full}
     for k in ("code", "tests"):
-        share = 100 * kiro[k] / total[k] if total[k] else 0
-        print(f"{k}: Kiro session commits added {kiro[k]} of {total[k]} lines ({share:.0f} percent)")
+        out[k] = [kiro[k], total[k], round(100 * kiro[k] / total[k]) if total[k] else 0]
+    return out
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    res = count(args[0] if args else "HEAD")
+    if "--json" in sys.argv:
+        print(json.dumps(res))
+        return
+    for k in ("code", "tests"):
+        kk, tt, pc = res[k]
+        print(f"{k}: Kiro session commits added {kk} of {tt} lines ({pc} percent), history up to {res['commit']}")
 
 
 if __name__ == "__main__":

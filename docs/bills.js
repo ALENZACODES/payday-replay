@@ -60,15 +60,19 @@ async function imageText(file, onStatus) {
   return data.text || "";
 }
 
-export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
+export function setupBills({ api, getScenario, applyScenario, confirmReplace = async () => true, audio, sfx }) {
   const dlg = $("bills-dialog");
   if (!dlg || typeof dlg.showModal !== "function") { $("btn-bills")?.setAttribute("hidden", ""); return; }
   const status = $("bills-status"), list = $("bills-list"), review = $("bills-review"), fileIn = $("bills-file");
   let found = [];
   let pairedBase = null;   // set by TRY A SAMPLE STATEMENT: the month the sample bills belong to
+  let lastRead = null;     // { text, mode } so the two options below can re-read the same file
+  let ticket = 0;          // every read gets a number; an older read that finishes late is dropped
+  const signSel = $("bills-sign"), dateSel = $("bills-datefmt");
+  const busy = (on) => ["bills-choose", "bills-sample", "bills-add", "bills-sign", "bills-datefmt"].forEach((id) => { $(id).disabled = on; });
 
   const say = (msg, bad = false) => { status.textContent = msg; status.className = "bills-status" + (bad ? " bad" : ""); };
-  const reset = () => { found = []; pairedBase = null; list.replaceChildren(); review.classList.add("hidden"); say(""); };
+  const reset = () => { found = []; pairedBase = null; lastRead = null; list.replaceChildren(); review.classList.add("hidden"); say(""); };
 
   function renderRows() {
     list.replaceChildren();
@@ -81,14 +85,15 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
       const amt = Object.assign(document.createElement("input"), { type: "text", value: b.amount });
       amt.inputMode = "decimal"; amt.setAttribute("aria-label", `Amount in dollars for ${b.name}`); amt.dataset.f = "amount";
       const day = Object.assign(document.createElement("input"), { type: "text", value: String(b.day) });
-      day.inputMode = "numeric"; day.setAttribute("aria-label", `Due day of the month for ${b.name}`); day.dataset.f = "day";
+      day.inputMode = "numeric"; day.setAttribute("aria-label", `Estimated payment day of the month for ${b.name}`); day.dataset.f = "day";
       const conf = document.createElement("span"); conf.className = "conf";
-      conf.textContent = (b.confidence === "low" ? "CHECK: " : b.confidence === "high" ? "SURE: " : "LIKELY: ") + b.why;
+      conf.textContent = (b.confidence === "low" ? "CHECK: " : b.confidence === "high" ? "HIGH CONFIDENCE: " : "LIKELY: ") + b.why;
       li.append(cb, name, amt, day, conf); list.appendChild(li);
     });
   }
 
   async function handle(file) {
+    const mine = ++ticket;
     reset();
     if (!file) return;
     const kind = fileKind(file);
@@ -96,6 +101,7 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
     if (file.size === 0) { say("That file is empty.", true); sfx.bad(); return; }
     if (file.size > (kind === "csv" ? MAX_TEXT : MAX_BINARY)) { say("That file is too large to read here.", true); sfx.bad(); return; }
     say("Reading your file in this browser...");
+    busy(true);
     await nextFrame();
     let text;
     try {
@@ -103,9 +109,13 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
       else if (kind === "pdf") text = await pdfText(file);
       else text = await imageText(file, say);
     } catch (e) {
+      if (mine !== ticket) return;
+      busy(false);
       say(kind === "pdf" ? "That PDF could not be read. It may be protected or damaged." : (e && e.message) || "That file could not be read.", true);
       sfx.bad(); return;
     }
+    if (mine !== ticket) return;      // a newer read started while this one was working
+    busy(false);
     if (!text || !text.trim()) {
       say(kind === "csv" ? "The file has no text." : "No readable text was found. A scanned or very small picture can fail. Try a CSV export.", true);
       sfx.bad(); return;
@@ -114,33 +124,56 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
   }
 
   function analyse(text, mode) {
+    lastRead = { text, mode };
     let out;
-    try { out = JSON.parse(api().run_bills(text, mode)); }
+    try { out = JSON.parse(api().run_bills(text, mode, signSel.value, dateSel.value)); }
     catch { say("Could not read that file.", true); sfx.bad(); return; }
-    if (!out.ok) { say(out.errors.join(" "), true); sfx.bad(); return; }
+    found = []; list.replaceChildren(); review.classList.add("hidden");
+    if (!out.ok) {
+      // Never guess an ambiguous date: say what each reading would find and wait for a choice.
+      say(out.errors.join(" "), true); sfx.bad();
+      if (out.needs_date_format) dateSel.focus();
+      return;
+    }
     found = out.bills;
     renderRows();
     review.classList.remove("hidden");
     const low = found.filter((b) => b.confidence === "low").length;
-    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") +
-      (pairedBase ? " Adding them sets up the sample month they belong to, so it replaces your register." : " Review them, fix anything, then add."));
+    const how = out.money_out === "positive" ? " Money out was read as a plain positive number."
+      : out.money_out === "negative" ? " Money out was read as a minus number." : "";
+    say(`Found ${found.length} possible bill${found.length === 1 ? "" : "s"}.` + (low ? ` ${low} marked CHECK and not ticked.` : "") + how +
+      (pairedBase ? " Adding them sets up the sample month they belong to, so it replaces your register." : " Review them, fix anything, then add. If the bills look wrong, change the options above."));
     sfx.start();
   }
 
+  // Changing an option reads the same file again with the new choice.
+  const reread = () => { if (lastRead && !pairedBase) analyse(lastRead.text, lastRead.mode); };
+  signSel.addEventListener("change", reread);
+  dateSel.addEventListener("change", reread);
+
   async function trySample() {
+    const mine = ++ticket;
     reset();
+    signSel.value = "auto"; dateSel.value = "auto";
     say("Loading the sample statement...");
+    busy(true);
     try {
       const [csv, base] = await Promise.all([
-        fetch("sample-statement.csv?v=7").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
-        fetch("sample-month.json?v=7").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch("sample-statement.csv?v=8").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch("sample-month.json?v=8").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       ]);
+      if (mine !== ticket) return;
+      busy(false);
       pairedBase = base;
       analyse(csv, "csv");
-    } catch { say("The sample statement could not be loaded. Check your connection.", true); sfx.bad(); }
+    } catch {
+      if (mine !== ticket) return;
+      busy(false);
+      say("The sample statement could not be loaded. Check your connection.", true); sfx.bad();
+    }
   }
 
-  function addSelected() {
+  async function addSelected() {
     const rows = [];
     for (const li of list.children) {
       if (!li.querySelector('[data-f="pick"]').checked) continue;
@@ -151,6 +184,7 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
       });
     }
     if (!rows.length) { say("Tick at least one bill to add.", true); return; }
+    if (pairedBase && !(await confirmReplace("The sample statement comes with its own sample month, so adding it replaces the month on screen. Press SAVE first if you want to keep your changes."))) return;
     let out;
     try { out = JSON.parse(api().run_add_bills(JSON.stringify(pairedBase || getScenario()), JSON.stringify(rows))); }
     catch { say("Could not add those bills.", true); return; }
@@ -169,13 +203,14 @@ export function setupBills({ api, getScenario, applyScenario, audio, sfx }) {
 
   $("btn-bills").addEventListener("click", () => {
     if (!getScenario()) return;
-    audio.unlock(); sfx.blip(); reset(); fileIn.value = ""; dlg.showModal();
+    audio.unlock(); sfx.blip(); ++ticket; busy(false); reset(); fileIn.value = ""; signSel.value = "auto"; dateSel.value = "auto"; dlg.showModal();
   });
   $("bills-choose").addEventListener("click", () => fileIn.click());
   $("bills-sample").addEventListener("click", trySample);
   fileIn.addEventListener("change", () => handle(fileIn.files[0]));
   $("bills-add").addEventListener("click", addSelected);
   $("bills-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("close", () => { ++ticket; busy(false); });   // Esc or CLOSE: drop any read still running
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   window.__payday && (window.__payday.bills = { handle });
   return { handle };

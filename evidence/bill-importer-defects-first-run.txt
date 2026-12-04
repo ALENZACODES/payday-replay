@@ -1,0 +1,22 @@
+First run of the new importer defect tests against the importer as committed in a9fe150, before the fixes (14 of 67 tests in tests/test_bills.py fail; the other 53 pass). The test changed for the date question is the Chase-style one, which now says month/day/year out loud.
+FAILED tests/test_bills.py::test_transaction_date_header_is_the_date_not_the_description
+FAILED tests/test_bills.py::test_credit_heavy_export_does_not_hide_the_rent
+FAILED tests/test_bills.py::test_credit_heavy_export_with_neutral_credit_names_still_finds_the_rent
+FAILED tests/test_bills.py::test_the_user_can_say_which_sign_means_money_out
+FAILED tests/test_bills.py::test_text_statement_with_cr_and_dr_keeps_credits_as_credits
+FAILED tests/test_bills.py::test_unmarked_text_with_credits_does_not_flip_the_rent
+FAILED tests/test_bills.py::test_a_monthly_transfer_out_is_never_high_confidence
+FAILED tests/test_bills.py::test_ambiguous_slash_dates_are_not_guessed
+FAILED tests/test_bills.py::test_choosing_the_date_format_resolves_the_ambiguity
+FAILED tests/test_bills.py::test_ambiguity_is_also_caught_in_statement_text
+FAILED tests/test_bills.py::test_dates_that_can_only_be_read_one_way_need_no_question
+FAILED tests/test_bills.py::test_two_bills_to_the_same_landlord_are_not_merged
+FAILED tests/test_bills.py::test_same_payee_twice_a_month_that_cannot_be_split_is_flagged_not_collapsed
+FAILED tests/test_bills.py::test_both_bills_land_in_the_register
+14 failed, 53 passed in 0.23s
+
+Properties 9 to 11 (tests/test_bills_properties.py) against the same old importer: 3 of 4 fail, as expected.
+FAILED tests/test_bills_properties.py::test_slash_dates_are_never_silently_misread
+FAILED tests/test_bills_properties.py::test_credits_never_hide_a_real_bill
+FAILED tests/test_bills_properties.py::test_two_bills_to_one_landlord_stay_two_bills
+3 failed, 1 passed in 0.31s

@@ -29,6 +29,15 @@ def main():
         b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
 
         # --- standard 1440×900 checks ---
+        # Replacing a changed month asks first. Most checks below do not care, so their pages say yes.
+        _new_page = b.new_page
+
+        def new_page(auto_yes=True, **kw):
+            pg = _new_page(**kw)
+            if auto_yes:
+                pg.add_locator_handler(pg.locator("#confirm-yes"), lambda: pg.click("#confirm-yes"))
+            return pg
+        b.new_page = new_page
         page = b.new_page(viewport={"width": 1600, "height": 1000})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -322,6 +331,86 @@ def main():
                 assert first[1] < first[0], "Timeline should sit above the register on a phone"
                 assert mp.evaluate("document.documentElement.scrollWidth") <= 390
             mp.close()
+        # First use and phone: three steps, Replay on the first screen, readable chart labels, no accidental replacement
+        fp = b.new_page(auto_yes=False, viewport={"width": 390, "height": 844})
+        fp_errors = []
+        fp.on("pageerror", lambda e: fp_errors.append(str(e)))
+        fp.goto(url + "#fast")
+        fp.click("#start", timeout=120000)
+        fp.wait_for_selector("body[data-ready='1']")
+        assert fp.is_visible("#steps") and "REPLAY" in fp.inner_text("#steps"), "the three steps should show on first use"
+        box = fp.locator("#btn-replay").bounding_box()
+        assert box["y"] + box["height"] <= 844, f"REPLAY is below the first phone screen: {box}"
+        small = fp.evaluate("""() => [...document.querySelectorAll('#chart svg text')]
+            .map(t => parseFloat(t.getAttribute('font-size')) * t.getScreenCTM().a).filter(v => v < 12)""")
+        assert not small, f"chart labels under 12 px on a phone: {small}"
+        fp.click("#btn-sample")                       # nothing changed yet, so no question
+        assert fp.locator("#confirm-dialog[open]").count() == 0, "an untouched month should be replaced without asking"
+        first_label = fp.input_value("#rows tr:first-child [data-f='label']")
+        fp.fill("#rows tr:first-child [data-f='label']", "My own rent")
+        fp.press("#rows tr:first-child [data-f='label']", "Tab")
+        fp.click("#btn-sample")
+        fp.wait_for_selector("#confirm-dialog[open]")
+        assert fp.evaluate("document.activeElement.id") == "confirm-no", "the safe choice should have focus"
+        fp.click("#confirm-no")
+        assert fp.input_value("#rows tr:first-child [data-f='label']") == "My own rent", "KEEP MY MONTH lost the edit"
+        fp.click("#btn-new")
+        fp.wait_for_selector("#confirm-dialog[open]")
+        fp.keyboard.press("Escape")
+        assert fp.input_value("#rows tr:first-child [data-f='label']") == "My own rent", "Escape lost the edit"
+        fp.click("#btn-sample")
+        fp.wait_for_selector("#confirm-dialog[open]")
+        fp.click("#confirm-yes")
+        fp.wait_for_function("l => document.querySelector(\"#rows tr:first-child [data-f='label']\").value === l", arg=first_label, timeout=5000)
+        fp.click("#steps-x")
+        assert fp.is_hidden("#steps")
+        fp.reload()
+        fp.click("#start", timeout=120000)
+        fp.wait_for_selector("body[data-ready='1']")
+        assert fp.is_hidden("#steps"), "GOT IT should be remembered"
+        assert not fp_errors, fp_errors
+        fp.close()
+        print("First use: three steps, REPLAY on the first phone screen, chart labels at least 12 px, replacing a changed month asks first")
+
+        # IMPORT BILLS options: an ambiguous date is never guessed, and the sign can be chosen
+        dp = b.new_page(viewport={"width": 1280, "height": 900})
+        dp_errors = []
+        dp.on("pageerror", lambda e: dp_errors.append(str(e)))
+        dp.goto(url + "#fast")
+        dp.click("#start", timeout=120000)
+        dp.wait_for_selector("body[data-ready='1']")
+
+        def feed(text):
+            dp.click("#btn-bills")
+            dp.set_input_files("#bills-file", files=[{"name": "statement.csv", "mimeType": "text/csv", "buffer": text.encode()}])
+            dp.wait_for_function("document.querySelector('#bills-status').textContent.length > 0 && "
+                                 "!document.querySelector('#bills-status').textContent.startsWith('Reading')", timeout=60000)
+        feed("Date,Description,Amount\n" + "\n".join(f"{d},ELMWOOD PROPERTY RENT,-1000.00" for d in ("05/01/2026", "05/02/2026", "05/03/2026")))
+        assert dp.locator("#bills-status.bad").count() == 1 and "two ways" in dp.inner_text("#bills-status")
+        assert dp.is_hidden("#bills-review"), "an ambiguous file must not show bills before a choice"
+        dp.select_option("#bills-datefmt", "dmy")
+        dp.wait_for_selector("#bills-review:not(.hidden)")
+        row = dp.inner_text("#bills-list li")
+        assert "HIGH CONFIDENCE" in row, row
+        assert dp.input_value("#bills-list li [data-f='day']") == "5"
+        assert "EST. DAY" in dp.inner_text(".bill-head") and "estimate" in dp.inner_text("#bills-review")
+        dp.click("#bills-close")
+        rows = [(f"2026-0{m}-05", "ELMWOOD PROPERTY RENT", "-1000.00") for m in (1, 2, 3)]
+        rows += [(f"2026-0{m}-{d}", "TRANSFER FROM SAVINGS", "200.00") for m in (1, 2) for d in (10, 24)]
+        feed("Date,Description,Amount\n" + "\n".join(",".join(r) for r in rows))
+        dp.wait_for_selector("#bills-review:not(.hidden)")
+        listed = dp.evaluate("[...document.querySelectorAll('#bills-list [data-f=label]')].map(i => i.value)")
+        assert "Elmwood Property Rent" in listed and not any("Transfer" in n for n in listed), listed
+        dp.click("#bills-close")
+        units = []
+        for m in (1, 2, 3):
+            units += [(f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 1", "-500.00"), (f"2026-0{m}-01", "ABC PROPERTY MANAGEMENT UNIT 2", "-500.00")]
+        feed("Date,Description,Amount\n" + "\n".join(",".join(r) for r in units))
+        dp.wait_for_selector("#bills-review:not(.hidden)")
+        assert dp.locator("#bills-list li").count() == 2, "two units must stay two bills"
+        assert not dp_errors, dp_errors
+        dp.close()
+        print("Import options: ambiguous dates ask first, credits stay credits, two units stay two bills")
         print("Sample statement clears with Replay, +3 dead end, no skip link over the logo after a mouse start, phone order")
         print("Import bills: CSV, PDF and picture fixtures read, low confidence unticked, merged, bad files refused")
 
@@ -414,7 +503,9 @@ def main():
         empty = sp.inner_text("#chart").strip()
         assert "flexible" in empty.lower(), f"Chart shows {empty!r} instead of a reason"
         # NEW opens a starter month that is not in the red
-        sp.click("#btn-new"); sp.wait_for_timeout(500)
+        sp.click("#btn-new"); sp.wait_for_timeout(300)
+        sp.evaluate("() => { const d = document.getElementById('confirm-dialog'); if (d.open) document.getElementById('confirm-yes').click(); }")   # this page edited the month, so NEW asks first
+        sp.wait_for_timeout(500)
         low = sp.inner_text("#s-on b").strip()
         assert not low.startswith("-"), f"NEW opened a month in the red ({low})"
         # Singular wording: one authorized change lifts

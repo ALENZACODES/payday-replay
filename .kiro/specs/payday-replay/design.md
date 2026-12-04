@@ -28,7 +28,7 @@ flowchart LR
 | `app.js` | Register editor, chart, controls, save files |
 | `audio.js` | Web Audio sound effects and a quiet loop (built outside Kiro) |
 | `bills.js` | IMPORT BILLS dialog: reads CSV, PDF and pictures in the browser (built outside Kiro) |
-| `bills.py` | Finds recurring bills in CSV text or statement text lines (built outside Kiro) |
+| `bills.py` | Finds recurring bills in CSV text or statement text lines, with a sign choice, a date format choice and no merging of different bills (built outside Kiro) |
 
 ## Data contract
 
@@ -84,6 +84,13 @@ Output: `ok`, `errors`, `baseline` (on time and ghost timelines), `replay` (feas
    Validates: Requirements 3.6. Test: `tests/test_properties.py::test_replay_properties` (assert marked `# property 7`).
 8. **A planted bill comes back.** A monthly bill planted in a generated export, in any of several real world shapes (header names, sign conventions, date styles), is returned with the amount that was charged and the right day, and a card payment credit is never returned as a bill. Built outside Kiro.
    Validates: Requirements 7.3, 7.4, 7.5, 7.6. Test: `tests/test_bills_properties.py::test_planted_monthly_bill_is_found` (assert marked `# property 8`).
+9. **Dates are never silently misread.** With day numbers up to 12 a slash date can be read two ways. The importer either asks which, or returns the planted due day; with the right format chosen it finds the bill.
+   Validates: Requirement 7.12. Test: `tests/test_bills_properties.py::test_slash_dates_are_never_silently_misread`.
+10. **Money in never hides a bill.** However many credits a statement has, a planted monthly bill is still found with its amount and day, and a credit never becomes a high confidence bill.
+   Validates: Requirements 7.4, 7.14. Test: `tests/test_bills_properties.py::test_credits_never_hide_a_real_bill`.
+11. **Two bills stay two bills.** Two units under one landlord name come back as two rows with their own amounts.
+   Validates: Requirement 7.13. Test: `tests/test_bills_properties.py::test_two_bills_to_one_landlord_stay_two_bills`.
+   (Properties 8 to 11 were added outside Kiro.)
 
 ## Error handling
 
