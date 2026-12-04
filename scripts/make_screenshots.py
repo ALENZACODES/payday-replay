@@ -10,8 +10,6 @@ import pathlib
 import sys
 import threading
 
-from playwright.sync_api import sync_playwright
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "media" / "screens"
 
@@ -62,6 +60,7 @@ def assert_in_frame(pg, path):
 
 
 def main():
+    from playwright.sync_api import sync_playwright
     url = sys.argv[1] if len(sys.argv) > 1 else serve()
     OUT.mkdir(parents=True, exist_ok=True)
     shots = []
