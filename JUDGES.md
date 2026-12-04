@@ -10,11 +10,11 @@
 4. Read the two moves: Headphones day 3 to day 11 and Equipment day 5 to day 12. The ending balance is still $470.00.
 5. Press +3, then REPLAY. It says NO SAFE REPLAY and shows −$30.00, the closest option, still short.
 
-The full development record, reproducible tests and Kiro Crew implementation are linked below.
+Why Kiro mattered: its first spec review found five gaps between the requirements and the code. Its Bugfix Spec then fixed HTML injection through transaction descriptions and a bad save file wiping the register. An independent oracle checks the optimizer against every permitted schedule. The specs, 21 saved Kiro CLI sessions (19 in this repo, 2 in the Crew repo), regression tests and the Kiro Crew app are linked below.
 
 ## The short version
 
-**The problem.** You can have enough money for the month and still be short before payday.
+**The problem.** Students, hourly workers and people with irregular income can finish a month with money left over and still be short before payday. Payday Replay shows that risk in advance, compares the date changes they already allow and helps them decide without connecting a bank account. The bundled scenarios show the calculation, not measured real-world savings.
 
 **The $195 improvement.** In the sample month a paycheck two days late takes the balance to **-$130.00**. Press REPLAY and two date changes you already allowed (headphones, day 3 to 11, and equipment, day 5 to 12) lift the low to **$65.00**, a $195 improvement, with the same $470.00 ending balance.
 
@@ -69,13 +69,15 @@ The browser [smoke test](scripts/smoke_test.py) checks these numbers on screen, 
 
 ## Resurrection
 
+Payday Replay brings back more than the look of a 1980s electronic check register. It keeps the register working: QIF import and export, a register screen with a green-screen 1986 view, and a real FAT12 floppy disk image export. Then it gives the register a job it never had: a forward-looking cash flow stress test. Press 1986 DEMO to go from an old-style register file to a replayed month in one press. The old technology is useful again, not just decoration.
+
 The dead technology is not "budgeting software". It is one specific thing: the electronic check register that came on a floppy disk for the 1980s home computer. You typed in a check or a deposit, it kept a running balance, and it printed the past. That was all it could do, and for that era it was enough.
 
 | | The floppy era register | Payday Replay |
 | --- | --- | --- |
 | What it does with your entries | Keeps a running balance of what already happened | Plays the next 30 days forward before they happen |
 | When it helps | After the money is gone | Before the day you run short |
-| A late paycheck | You find out when a payment bounces | Ghost Mode replays the month with every paycheck 1 to 5 days late |
+| A late paycheck | You find out when a payment bounces | Ghost Mode replays the month with eligible paychecks 1 to 5 days late; paychecks not marked CAN BE LATE stay on schedule |
 | A fix | You work it out yourself | Replay checks every schedule you allowed, up to 1,024, and returns the fewest changes that keep every timeline at or above zero |
 | Honest limits | None stated | Says NO SAFE REPLAY and shows the closest option when nothing works |
 
@@ -125,7 +127,7 @@ One made up home finance cartridge from the 8 and 16 bit era, from the boot scre
 
 ## Innovation
 
-Ghost Mode replays the month with every paycheck 1 to 5 days late ([requirement 2](.kiro/specs/payday-replay/requirements.md#requirement-2-ghost-mode)). The payday stress test evaluates all six delays in one view and reports the maximum survivable delay ([requirement 8](.kiro/specs/payday-replay/requirements.md)). Replay checks every schedule you allowed, up to 1,024, and returns the fewest changes that keep every timeline at or above the cushion you chose (default $0, or $25, $50 or $100). If nothing works it says so and shows the closest option, the first shortfall day, the number of shortfall days and the extra cash that would have been needed at the start of the month ([requirement 9](.kiro/specs/payday-replay/requirements.md), [tests](tests/test_optimizer.py), [stress tests](tests/test_stress.py), [buffer tests](tests/test_buffer.py)). The Python runs in your browser on Pyodide 0.27.7.
+Ghost Mode replays the month with eligible paychecks delayed by 1 to 5 days, and paychecks not marked CAN BE LATE stay on schedule ([requirement 2](.kiro/specs/payday-replay/requirements.md#requirement-2-ghost-mode)). The payday stress test evaluates all six delays in one view and reports the maximum survivable delay ([requirement 8](.kiro/specs/payday-replay/requirements.md)). Replay checks every schedule you allowed, up to 1,024, and returns the fewest changes that keep every timeline at or above the cushion you chose (default $0, or $25, $50 or $100). If nothing works it says so and shows the closest option, the first shortfall day, the number of shortfall days and the extra cash that would have been needed at the start of the month ([requirement 9](.kiro/specs/payday-replay/requirements.md), [tests](tests/test_optimizer.py), [stress tests](tests/test_stress.py), [buffer tests](tests/test_buffer.py)). The Python runs in your browser on Pyodide 0.27.7.
 
 ## Presentation and Best Demo
 
