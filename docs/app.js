@@ -6,9 +6,9 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import { createAudio } from "./audio.js?v=11";
-import { setupBills } from "./bills.js?v=11";
-import { replayShortNote, dailyRows } from "./rules.js?v=11";
+import { createAudio } from "./audio.js?v=12";
+import { setupBills } from "./bills.js?v=12";
+import { replayShortNote, dailyRows } from "./rules.js?v=12";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false };
@@ -93,7 +93,7 @@ async function boot(pyReady) {
 
 // ---------- Python runtime ----------
 async function fetchModule(f) {
-  const r = await fetch(`py/${f}?v=11`);
+  const r = await fetch(`py/${f}?v=12`);
   if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
   return r.text();
 }
@@ -407,7 +407,7 @@ function renderChart() {
   s += "</svg>";
   $("chart").innerHTML = s;
   $("chart").setAttribute("aria-label", lines.filter((l) => !l.dim).map((l) => `${l.label}: worst ${money(l.tl.worst)} on day ${l.tl.worst_day}`).join(". "));
-  $("legend").innerHTML = lines.map((l) => `<span style="opacity:${l.dim ? 0.5 : 1}"><i style="border-color:${l.color};border-top-style:${l.dash ? "dashed" : "solid"}"></i>${l.label}</span>`).join("");
+  $("legend").innerHTML = lines.map((l) => `<span style="opacity:${l.dim ? 0.65 : 1}"><i style="border-color:${l.color};border-top-style:${l.dash ? "dashed" : "solid"}"></i>${l.label}</span>`).join("");
 }
 // Daily balance table (text alternative to the chart). Values come from the Python timelines.
 function renderDaily() {
@@ -622,7 +622,7 @@ function setupEvidence() {
     sfx.blip();
     dlg.showModal();
     try {
-      const r = await fetch("kiro-share.json?v=11");
+      const r = await fetch("kiro-share.json?v=12");
       if (!r.ok) throw new Error();
       const j = await r.json();
       $("evidence-share").textContent = `Counted from git up to commit ${j.commit}: Kiro session commits added ${j.code[0].toLocaleString()} of ${j.code[1].toLocaleString()} lines of code ` +
