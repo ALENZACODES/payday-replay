@@ -62,8 +62,17 @@ jobs:
       - name: Smoke test against docs/ served locally
         run: python scripts/smoke_test.py 2>&1 | grep -v '"GET \|"HEAD ' | tee smoke.txt
         shell: bash
+      - name: Add-on smoke tests and the controls row layout check (sessions 14 to 20)
+        run: |
+          for s in layout_check smoke_extra_life smoke_transport smoke_files smoke_session19 smoke_session20; do
+            echo "== $s" | tee -a smoke-addons.txt
+            python scripts/$s.py 2>&1 | grep -v '"GET \|"HEAD ' | tee -a smoke-addons.txt
+          done
+        shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-${{ github.sha }}
-          path: smoke.txt
+          path: |
+            smoke.txt
+            smoke-addons.txt

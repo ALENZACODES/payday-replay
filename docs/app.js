@@ -1,21 +1,21 @@
 // Payday Replay interface. All money math happens in Python (docs/py); this file only draws.
 // One build number stamps every fetch so a new deploy never serves a stale mix of files.
-const BUILD = "18";
+const BUILD = "19";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["model.py", "engine.py", "optimizer.py", "bills.py", "api.py", "rescue.py", "odds.py"];
 const SLOT_KEY = "payday-replay-slot";
 const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-import "./files.js?v=18";
+import "./files.js?v=19";
 
-import "./headline.js?v=18";
-import "./transport.js?v=18";
-import { createAudio } from "./audio.js?v=18";
-import "./extra-life.js?v=18";
-import { setupBills } from "./bills.js?v=18";
-import { qifToRows } from "./bills.js?v=18";
-import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey, customBufferProblem, buildPlanText } from "./rules.js?v=18";
+import "./headline.js?v=19";
+import "./transport.js?v=19";
+import { createAudio } from "./audio.js?v=19";
+import "./extra-life.js?v=19";
+import { setupBills } from "./bills.js?v=19";
+import { qifToRows } from "./bills.js?v=19";
+import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey, customBufferProblem, buildPlanText } from "./rules.js?v=19";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null, slotHeld: false };
@@ -545,7 +545,7 @@ function updateReplayHint() {
   const needsAlt = flexRows.filter((t) => !t.alt_day);
   const hint = $("register-hint");
   if (needsAlt.length > 0) {
-    hint.innerHTML = `<b>&#9888;</b> Enter one alternative day for each flexible expense. Replay only considers dates you allow.`;
+    hint.innerHTML = `<b>NOTE:</b> Enter one alternative day for each flexible expense. Replay only considers dates you allow.`;
   } else if (flexRows.length === 0) {
     hint.innerHTML = `Mark a purchase <b>Flexible</b> and type the one day you would genuinely accept instead. Replay only considers dates you allow.`;
   } else {
