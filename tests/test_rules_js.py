@@ -254,8 +254,24 @@ def test_deeplink_every_delay_0_to_5():
 
 
 def test_deeplink_every_valid_buffer():
-    for b in (0, 25, 50, 100):
+    # Part A (Requirement 10.18): any whole dollar 0 to 1000 is accepted, not only the four presets.
+    for b in (0, 25, 50, 75, 100, 1, 999, 1000):
         assert deeplink(f"?buffer={b}")["buffer"] == b
+
+
+def test_deeplink_buffer_75_is_a_custom_whole_dollar():
+    got = deeplink("?buffer=75&delay=2&replay=1")
+    assert got["buffer"] == 75 and got["delay"] == 2 and got["replay"] is True and got["ignored"] == []
+
+
+def test_deeplink_buffer_out_of_range_or_not_whole_is_ignored_and_named():
+    # 1001 (over 1000), -1 (negative) and 12.5 (not whole) are each ignored and named (Requirement 10.18).
+    for bad in ("1001", "-1", "12.5"):
+        got = deeplink(f"?buffer={bad}")
+        assert got["buffer"] is None, (bad, got)
+        ig = got["ignored"][0]
+        assert ig["param"] == "buffer" and ig["value"] == bad, (bad, got)
+        assert "whole dollar" in ig["reason"] and "0 to 1000" in ig["reason"], (bad, got)
 
 
 def test_deeplink_invalid_delay_is_ignored_and_named():
@@ -268,9 +284,8 @@ def test_deeplink_invalid_delay_is_ignored_and_named():
 
 
 def test_deeplink_invalid_buffer_is_ignored_and_named():
-    got = deeplink("?buffer=33")
-    assert got["buffer"] is None
-    assert got["ignored"][0]["param"] == "buffer" and got["ignored"][0]["value"] == "33"
+    # 33 is a whole dollar in range, so under the new rule (10.18) it is now ACCEPTED as a custom cushion.
+    assert deeplink("?buffer=33")["buffer"] == 33
 
 
 def test_deeplink_invalid_sample_is_ignored_and_named():
@@ -365,6 +380,15 @@ def test_build_deep_link_round_trips_every_sample_and_setting():
 def test_build_deep_link_carries_the_start_date():
     _, parsed = build_then_parse({"sample": "demo", "delay": 0, "buffer": 0, "replay": False, "start": "2028-02-29"})
     assert parsed["start"] == "2028-02-29", parsed
+
+
+def test_build_deep_link_carries_a_custom_whole_dollar_buffer():
+    # Part A (Requirement 10.18): a non-preset whole dollar cushion round-trips.
+    for b in (75, 1, 333, 1000):
+        url, parsed = build_then_parse({"sample": "demo", "delay": 0, "buffer": b, "replay": False, "start": None})
+        assert f"buffer={b}" in url, (b, url)
+        assert parsed["buffer"] == b, (b, parsed)
+        assert parsed["ignored"] == [], (b, parsed)
 
 
 def test_build_deep_link_omits_the_start_when_empty():
@@ -466,6 +490,20 @@ def test_qif_fixture_round_trips_record_count():
     assert all(r["date"].startswith("2026-") for r in rows), rows
 
 
+def test_qif_1986_sample_file_reads_bills_and_paychecks():
+    # Part C (Requirement 6.54): the bundled 1986 QIF is read by qifToRows the same way the app reads it.
+    text = (ROOT / "docs" / "sample-1986.qif").read_text()
+    rows = qif_rows(text)
+    assert len(rows) == 20, len(rows)
+    descs = [r["desc"] for r in rows]
+    assert any("Maple Grove" in d for d in descs), descs
+    assert any("Hydro" in d for d in descs), descs
+    assert any("Bell" in d for d in descs), descs
+    assert any("Payroll" in d for d in descs), descs
+    # Dates are in 1985/1986 (five months), parsed from padded Quicken forms.
+    assert all(r["date"].startswith(("1985-", "1986-")) for r in rows), rows
+
+
 # ---- resultScrollTarget (Requirement 6.50) ----
 
 def result_scroll_target(result_h, viewport_h):
@@ -553,3 +591,90 @@ def test_rows_key_ignores_settings_and_name():
     hz = copy.deepcopy(SAMPLE_SCENARIO)
     hz["horizon_days"] = 29
     assert rows_key(hz) != base
+
+
+# ---- customBufferProblem (Requirement 9.11) ----
+
+def custom_buffer_problem(value):
+    return run_js(f"console.log(JSON.stringify(R.customBufferProblem({json.dumps(value)})))")
+
+
+def test_custom_buffer_whole_numbers_in_range_have_no_problem():
+    for v in ("0", "1", "25", "750", "1000", 0, 500, 1000):
+        assert custom_buffer_problem(v) is None, v
+
+
+def test_custom_buffer_out_of_range_has_a_readable_problem():
+    for v in ("1001", "-1", "2000", 1001, -5):
+        msg = custom_buffer_problem(v)
+        assert isinstance(msg, str) and msg, v
+        assert "0 to 1000" in msg, (v, msg)
+
+
+def test_custom_buffer_non_whole_or_empty_has_a_readable_problem():
+    for v in ("12.5", "", "abc", "1.00", "10.5", "  "):
+        msg = custom_buffer_problem(v)
+        assert isinstance(msg, str) and msg, v
+        assert "whole" in msg.lower() or "dollar" in msg.lower(), (v, msg)
+
+
+# ---- buildPlanText (Requirement 6.53) ----
+
+def build_plan_text(ctx):
+    return run_js(f"console.log(JSON.stringify(R.buildPlanText({json.dumps(ctx)})))")
+
+
+def _plan_ctx(**over):
+    ctx = {
+        "name": "Student month",
+        "delayDays": 2,
+        "cushionLabel": "$0",
+        "verdict": "REPLAY CLEAR",
+        "onTimeLow": "-$85.00",
+        "ghostLow": "-$130.00",
+        "replayLow": "$65.00",
+        "ending": "$470.00",
+        "moves": [
+            {"label": "Headphones", "fromDay": 3, "toDay": 11, "fromLabel": "day 3", "toLabel": "day 11"},
+            {"label": "Equipment", "fromDay": 5, "toDay": 12, "fromLabel": "day 5", "toLabel": "day 12"},
+        ],
+    }
+    ctx.update(over)
+    return ctx
+
+
+def test_plan_text_has_the_demo_month_strings():
+    text = build_plan_text(_plan_ctx())
+    for s in ("Headphones", "day 3 to day 11", "Equipment", "day 5 to day 12", "-$130.00", "$65.00"):
+        assert s in text, (s, text)
+    # Title names the month, the delay and the cushion.
+    assert "Student month" in text
+    assert "2 day" in text
+    assert "$0" in text
+    # The four tile strings appear.
+    assert "-$85.00" in text and "$470.00" in text
+    # The verdict sentence appears.
+    assert "REPLAY CLEAR" in text
+    # The closing honest-model line appears.
+    low = text.lower()
+    assert "no fees" in low and "interest" in low and ("pending holds" in low or "pending" in low)
+
+
+def test_plan_text_move_line_wording():
+    text = build_plan_text(_plan_ctx())
+    assert "Move Headphones from day 3 to day 11" in text, text
+    assert "Move Equipment from day 5 to day 12" in text, text
+
+
+def test_plan_text_uses_calendar_date_labels_when_given():
+    ctx = _plan_ctx(moves=[{"label": "Headphones", "fromDay": 3, "toDay": 11,
+                            "fromLabel": "day 3 (Dec 6)", "toLabel": "day 11 (Dec 14)"}])
+    text = build_plan_text(ctx)
+    assert "Move Headphones from day 3 (Dec 6) to day 11 (Dec 14)" in text, text
+
+
+def test_plan_text_one_line_per_move():
+    ctx = _plan_ctx()
+    text = build_plan_text(ctx)
+    move_lines = [ln for ln in text.splitlines() if ln.startswith("Move ")]
+    assert len(move_lines) == 2, move_lines

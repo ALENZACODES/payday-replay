@@ -14,7 +14,8 @@ import "./transport.js?v=16";
 import { createAudio } from "./audio.js?v=16";
 import "./extra-life.js?v=16";
 import { setupBills } from "./bills.js?v=16";
-import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey } from "./rules.js?v=16";
+import { qifToRows } from "./bills.js?v=16";
+import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote, resultScrollTarget, slotWriteAllowed, rowsKey, customBufferProblem, buildPlanText } from "./rules.js?v=16";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null, sampleId: null, slotHeld: false };
@@ -76,7 +77,14 @@ function scrollResultIntoView() {
   const result = $("result");
   const verdict = $("verdict");
   const resultH = result.getBoundingClientRect().height;
-  if (verdict && resultScrollTarget(resultH, innerHeight) === "verdict") {
+  // The sticky controls bar can cover the bottom of the viewport, so the usable height for centring
+  // the result box is the viewport minus that bar (scroll-padding-bottom matches the bar height). When
+  // the box is taller than the usable area, centring would push the verdict above the top, so scroll
+  // the verdict headline to the top instead (resultScrollTarget, Requirement 6.50, Part D).
+  const bar = document.querySelector(".play .controls");
+  const barH = bar ? bar.getBoundingClientRect().height : 0;
+  const usableH = Math.max(1, innerHeight - barH);
+  if (verdict && resultScrollTarget(resultH, usableH) === "verdict") {
     // Scroll the whole verdict headline into view at the top (scroll-margin-top: 12px in CSS).
     verdict.scrollIntoView(reduce ? { block: "start" } : { block: "start", behavior: "auto" });
     return;
@@ -90,6 +98,54 @@ function bufferCentsNow() {
   const v = state.scenario && state.scenario.min_buffer;
   if (!v) return 0;
   return Math.round(parseFloat(v) * 100);
+}
+
+// The four preset cushion option values in the select. A min_buffer equal to one of these selects its
+// preset option; any other value selects "Custom..." and fills the whole-dollar input (Requirement 9.11).
+const BUFFER_PRESETS = ["0.00", "25.00", "50.00", "100.00"];
+// Whole dollars from a min_buffer dollar string ("75.00" -> 75). No money math: it reads the dollar
+// part of a value the engine will parse; the cents are always .00 for a whole-dollar cushion.
+function bufferDollarsNow() {
+  const v = state.scenario && state.scenario.min_buffer;
+  if (!v) return 0;
+  return Math.trunc(parseFloat(v));
+}
+// Set the cushion select and the custom input from the scenario's min_buffer. A preset shows its
+// option and hides the custom input; a non-preset whole dollar shows "Custom..." with the number.
+function paintBuffer() {
+  const sel = $("buffer"), wrap = $("buffer-custom-wrap"), input = $("buffer-custom");
+  if (!sel) return;
+  const mb = (state.scenario && state.scenario.min_buffer) || "0.00";
+  if (BUFFER_PRESETS.includes(mb)) {
+    sel.value = mb;
+    if (wrap) wrap.hidden = true;
+    if (input) { input.value = ""; input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+  } else {
+    sel.value = "custom";
+    if (wrap) wrap.hidden = false;
+    if (input) { input.value = String(bufferDollarsNow()); input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+  }
+}
+
+// Validate the custom cushion input and apply it. A whole dollar 0..1000 sets min_buffer (dollars,
+// e.g. "75.00") and recomputes; anything else shows the field's real error with aria-invalid and
+// leaves the last good cushion in force (Requirement 9.11). The engine parses the dollar string, so
+// no cents math happens here.
+function applyCustomBuffer() {
+  state.deepActive = false;
+  const input = $("buffer-custom");
+  if (!input) return;
+  const raw = input.value;
+  const problem = customBufferProblem(raw);
+  if (problem) {
+    _markInput(input, true, problem);
+    return;   // keep the last good cushion; do not touch state.scenario.min_buffer
+  }
+  _markInput(input, false);
+  const n = Number(String(raw).trim());
+  if (n === 0) delete state.scenario.min_buffer;
+  else state.scenario.min_buffer = `${n}.00`;
+  state.mode = "original"; refresh();
 }
 
 // COPY SHARE LINK (Requirement 10.13). Build a deep link for the current state with buildDeepLink
@@ -131,6 +187,45 @@ async function shareLink() {
   }
   if (live) live.textContent = (copied ? "Link copied." : "Here is your share link, select and copy it.") + extra;
   sfx.blip();
+}
+
+// SAVE PLAN (Requirement 6.53). Show or hide the download button.
+function setPlanVisible(on) {
+  const btn = $("btn-plan");
+  if (btn) btn.classList.toggle("hidden", !on);
+}
+// Cushion label as the tile would read it ("$0", "$75", "$1,000"), from the current min_buffer.
+// No money math: it formats a whole-dollar count the engine already holds.
+function cushionLabel() {
+  const d = bufferDollarsNow();
+  return `$${d.toLocaleString("en-CA")}`;
+}
+// Build the plan text from strings the engine returned or the page already shows, then download it.
+// buildPlanText (rules.js) does the formatting; this only gathers the already-shown strings and the
+// move days, with calendar labels via dayTag when "Month starts on" is set. No money math here.
+function savePlan() {
+  if (!state.result || state.mode !== "replay") return;
+  const rep = state.result.replay;
+  if (!rep || !rep.feasible || !rep.moves || rep.moves.length === 0) return;
+  const read = (id) => { const el = $(id); const b = el && el.querySelector("b"); return b ? b.textContent.trim() : ""; };
+  const ctx = {
+    name: state.scenario.name,
+    delayDays: state.scenario.ghost_delay_days,
+    cushionLabel: cushionLabel(),
+    verdict: $("verdict").textContent.trim(),
+    onTimeLow: read("s-on"),
+    ghostLow: read("s-ghost"),
+    replayLow: read("s-replay"),
+    ending: read("s-end"),
+    moves: rep.moves.map((m) => ({
+      label: m.label, fromDay: m.from_day, toDay: m.to_day,
+      fromLabel: dayTag(m.from_day), toLabel: dayTag(m.to_day),
+    })),
+  };
+  const text = buildPlanText(ctx);
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "payday-replay-plan.txt" });
+  a.click(); URL.revokeObjectURL(a.href); sfx.save();
 }
 function setupSoundButton() {
   const soundBtn = $("btn-sound");
@@ -278,7 +373,7 @@ function markInvalidFields(errors) {
     alt_day: "A flexible expense needs one alternative day, different from its own day.",
     start: "Starting balance needs a plain dollar amount, at most 2 decimals, like 540.00.",
     horizon: "Days must be a whole number between 7 and 60.",
-    buffer: "Safety cushion must be 0, 25, 50 or 100.",
+    buffer: "Safety cushion must be a whole dollar amount from 0 to 1000.",
   };
   _markInput($("start-bal"), /Starting balance:/.test(text), FIELD_MSG.start);
   _markInput($("horizon"), /Days must be between/.test(text), FIELD_MSG.horizon);
@@ -396,8 +491,9 @@ function renderRegister() {
   $("scenario-name").textContent = sc.name;
   $("start-bal").value = sc.start_balance;
   $("horizon").value = sc.horizon_days;
-  // Safety cushion: default $0 when the scenario carries no buffer.
-  $("buffer").value = sc.min_buffer || "0.00";
+  // Safety cushion: default $0 when the scenario carries no buffer. Presets show their option; a
+  // custom whole dollar shows "Custom..." with the number (Requirement 9.11).
+  paintBuffer();
   const order = rowOrder();
   $("rows").innerHTML = order.map(([t, i], pos) => rowHtml(t, i, pos)).join("");
   markMoves();
@@ -736,6 +832,7 @@ function renderResult() {
         : ghostBoredNote(state.scenario.ghost_delay_days);
     moves.innerHTML = ""; proof.textContent = "";
     $("shortfall").classList.add("hidden"); $("shortfall").innerHTML = "";
+    setPlanVisible(false);
     const srd = $("s-replay-day"); if (srd) { srd.textContent = ""; srd.classList.add("hidden"); }
     return;
   }
@@ -760,6 +857,9 @@ function renderResult() {
     }
   }
   moves.innerHTML = rep.moves.map((m) => `<li>${esc(m.label)}: <span class="nowrap">Day ${dd(m.from_day)} to Day ${dd(m.to_day)}</span></li>`).join("");
+  // SAVE PLAN (Requirement 6.53): shown only when the replay is feasible and has at least one move.
+  // A NO SAFE REPLAY (infeasible) has no plan to save, even though its closest option lists moves.
+  setPlanVisible(rep.feasible && rep.moves.length > 0);
 
   // Item 8: feasible_count and shortfall days in proof line
   const sameEnd = rep.timelines[0].ending === on.ending;
@@ -808,6 +908,7 @@ function clearResult() {
   $("message").textContent = why;
   $("moves").innerHTML = "";
   $("proof").textContent = "";
+  setPlanVisible(false);
   $("shortfall").innerHTML = ""; $("shortfall").classList.add("hidden");
   $("outside-window-note").classList.add("hidden");
   $("chart").innerHTML = "";
@@ -958,6 +1059,96 @@ function setup1986() {
   });
 }
 
+// Turn 1986 VIEW on (used by the 1986 DEMO, which forces the view on).
+function set1986ViewOn() {
+  const btn = $("btn-1986");
+  if (btn.getAttribute("aria-pressed") !== "true") {
+    btn.setAttribute("aria-pressed", "true");
+    document.querySelector(".register").classList.add("v1986");
+  }
+}
+
+// Count recurring paycheck day-streams in a set of QIF rows (Requirement 6.54): income rows (a
+// positive amount, or an income word) grouped by calendar day-of-month, kept when that day recurs in
+// at least two months. No money math: the amount is only tested for its sign as written.
+const QIF_INCOME_WORDS = ["payroll", "deposit", "salary", "refund", "interest", "transfer from", "transfer in", "from savings"];
+function countQifPaychecks(rows) {
+  const byDay = {};
+  for (const r of rows) {
+    const n = parseFloat(String(r.amount).replace(/,/g, ""));
+    const desc = String(r.desc || "").toLowerCase();
+    const income = n > 0 || QIF_INCOME_WORDS.some((w) => desc.includes(w));
+    if (!income) continue;
+    const day = Number(String(r.date).slice(8, 10));
+    const month = String(r.date).slice(0, 7);
+    (byDay[day] = byDay[day] || new Set()).add(month);
+  }
+  return Object.values(byDay).filter((months) => months.size >= 2).length;
+}
+
+// Turn QIF rows into the small CSV the Python importer reads, exactly as bills.js does. No money math:
+// the amount string is passed through unchanged; the engine parses it to cents with decimal.Decimal.
+function qifRowsToCsv(rows) {
+  const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = ["Date,Description,Amount"];
+  for (const r of rows) lines.push([r.date, r.desc, r.amount].map(esc).join(","));
+  return lines.join("\n");
+}
+
+// 1986 DEMO (Requirement 6.54): one press reads the bundled QIF through the real import path, loads
+// the resulting month, turns 1986 VIEW on, sets the paycheck 2 days late and runs REPLAY.
+function setup1986Demo() {
+  const btn = $("btn-1986-demo");
+  if (!btn) return;
+  const status = $("demo-1986-status");
+  btn.addEventListener("click", async () => {
+    audio.unlock(); sfx.blip();
+    if (!(await confirmReplace("Load the 1986 resurrection demo? " +
+      "Your changes to this month will be replaced. Press SAVE first if you want to keep them."))) return;
+    if (status) status.textContent = "Reading a 1986-style QIF file in this browser...";
+    let qifText, base;
+    try {
+      [qifText, base] = await Promise.all([
+        fetch(`sample-1986.qif?v=${BUILD}`).then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        fetch(`sample-1986.json?v=${BUILD}`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+      ]);
+    } catch {
+      if (status) status.textContent = "The 1986 demo files could not be loaded. Check your connection.";
+      sfx.bad(); return;
+    }
+    const rows = qifToRows(qifText);                     // same reader IMPORT BILLS uses
+    const paychecks = countQifPaychecks(rows);
+    const csv = qifRowsToCsv(rows);
+    let billsOut, merged;
+    try {
+      billsOut = JSON.parse(state.api.run_bills(csv, "csv", "auto", "auto"));
+      if (!billsOut.ok) throw new Error();
+      const picked = billsOut.bills.map((b) => ({ label: b.name, amount: b.amount, day: b.day }));
+      merged = JSON.parse(state.api.run_add_bills(JSON.stringify(base), JSON.stringify(picked)));
+      if (!merged.ok) throw new Error();
+    } catch {
+      if (status) status.textContent = "The 1986 demo could not be read.";
+      sfx.bad(); return;
+    }
+    const billCount = billsOut.bills.length;
+    // Load the resulting month (touched, so it is treated as a worked-on month, not a pristine sample).
+    load(merged.scenario, { touched: true });
+    set1986ViewOn();
+    // Set the paycheck 2 days late, then run REPLAY, in one press.
+    state.scenario.ghost_delay_days = 2;
+    state.played = true;
+    state.mode = "replay";
+    renderDelay();
+    if (!refresh()) { state.mode = "original"; return; }
+    state.result.replay.feasible ? sfx.clear() : sfx.bad();
+    scrollResultIntoView();
+    if (status) {
+      status.textContent = `Read ${rows.length} QIF records from a 1986-style file, ` +
+        `found ${billCount} bill${billCount === 1 ? "" : "s"} and ${paychecks} paycheck${paychecks === 1 ? "" : "s"}.`;
+    }
+  });
+}
+
 // ---------- three steps hint ----------
 const STEPS_KEY = "payday-replay-steps-seen";
 function hideSteps(remember) {
@@ -1105,11 +1296,13 @@ async function applyDeepLink(deep, deepActive) {
     const el = $("month-start");
     if (el) el.value = deep.start;
   }
-  // Buffer before delay so the cushion is in place when the stress row and chart render.
+  // Buffer before delay so the cushion is in place when the stress row and chart render. Any whole
+  // dollar 0..1000 is accepted (Requirement 10.18): a preset selects its option, a non-preset selects
+  // "Custom..." with the number filled in via paintBuffer().
   if (deep.buffer !== null) {
-    const v = deep.buffer === 0 ? "0.00" : `${deep.buffer}.00`;
-    $("buffer").value = v;
-    if (v === "0.00") delete state.scenario.min_buffer; else state.scenario.min_buffer = v;
+    if (deep.buffer === 0) delete state.scenario.min_buffer;
+    else state.scenario.min_buffer = `${deep.buffer}.00`;
+    paintBuffer();
     state.mode = "original"; refresh();
   }
   if (deep.delay !== null) {
@@ -1227,10 +1420,27 @@ async function main() {
     // A $0 cushion is the default; keep it off the scenario so saves stay byte-identical.
     state.deepActive = false;
     const v = e.target.value;
+    const wrap = $("buffer-custom-wrap"), input = $("buffer-custom");
+    if (v === "custom") {
+      // Reveal the whole-dollar input. Apply its current value if valid, else keep the last cushion.
+      if (wrap) wrap.hidden = false;
+      if (input) {
+        if (!input.value) input.value = String(bufferDollarsNow() || 0);
+        input.focus();
+      }
+      applyCustomBuffer();
+      return;
+    }
+    if (wrap) wrap.hidden = true;
+    if (input) { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
     if (v === "0.00" || v === "0") delete state.scenario.min_buffer;
     else state.scenario.min_buffer = v;
     state.mode = "original"; refresh();
   });
+  // Custom cushion input (Requirement 9.11): a whole dollar 0..1000 sets min_buffer and recomputes;
+  // an out-of-range or non-whole value shows the field's real error and keeps the last good cushion.
+  $("buffer-custom").addEventListener("input", () => applyCustomBuffer());
+  $("buffer-custom").addEventListener("change", () => applyCustomBuffer());
   // "Month starts on": a display-only calendar date. It changes no money, only how day numbers are
   // labelled (Requirement 6.42), so it re-renders the chart, table and result without a new analyze.
   $("month-start").addEventListener("change", () => {
@@ -1238,6 +1448,8 @@ async function main() {
   });
   // COPY SHARE LINK (Requirement 10.13): build a deep link for the current state and copy it.
   $("btn-share").addEventListener("click", shareLink);
+  // SAVE PLAN (Requirement 6.53): download the plan text built from what the page already shows.
+  $("btn-plan").addEventListener("click", savePlan);
   $("btn-add").addEventListener("click", () => {
     const n = state.scenario.transactions.length;
     state.deepActive = false;
@@ -1356,6 +1568,7 @@ async function main() {
   window.__payday = { state, load, refresh, audio, isDirty };
   setupSteps();
   setup1986();
+  setup1986Demo();
   setupEvidence();
   setupBills({ api: () => state.api, getScenario: () => state.scenario, confirmReplace,
     applyScenario: (sc) => { load(sc, { touched: true }); sfx.blip(); }, audio, sfx });

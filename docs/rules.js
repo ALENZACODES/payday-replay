@@ -123,6 +123,54 @@ export function dailyRows(result, showReplay) {
 // parameter resolves to its first value (URLSearchParams.get returns the first).
 export const DEEP_LINK_SAMPLES = ["demo", "student", "hourly-worker", "freelancer", "multiple-paychecks", "bills-exceed-funds", "deposit-outside-window"];
 export const DEEP_LINK_BUFFERS = [0, 25, 50, 100];
+
+// Custom safety cushion (Requirement 9.11). Pure: the raw text of the custom whole-dollar input in,
+// an error string out, or null when the value is a whole dollar from 0 to 1000. The engine already
+// accepts any cushion 0 to $1,000.00 (model.MAX_BUFFER_CENTS); this only guards the input text so the
+// interface can show the field's real error and keep the last good cushion. No money math here: the
+// value is a whole-dollar count, never a cents calculation.
+export function customBufferProblem(value) {
+  const s = String(value ?? "").trim();
+  if (/^-\d+$/.test(s)) return "Safety cushion must be a whole dollar amount from 0 to 1000.";
+  if (!/^\d+$/.test(s)) return "Safety cushion must be a whole dollar amount, like 75.";
+  const n = Number(s);
+  if (n < 0 || n > 1000) return "Safety cushion must be a whole dollar amount from 0 to 1000.";
+  return null;
+}
+
+// The action plan text (Requirement 6.53). Pure: a context object built only from strings the engine
+// returned or the page already shows, a plain-text plan out. It does no money math; the four tile
+// amounts arrive as already-formatted strings read from the DOM, and the move days arrive as labels.
+// ctx = { name, delayDays, cushionLabel, verdict, onTimeLow, ghostLow, replayLow, ending,
+//         moves: [{ label, fromDay, toDay, fromLabel, toLabel }] }
+export function buildPlanText(ctx) {
+  const c = ctx || {};
+  const moves = Array.isArray(c.moves) ? c.moves : [];
+  const delayWord = c.delayDays === 0 ? "on time" : `${c.delayDays} day${c.delayDays === 1 ? "" : "s"} late`;
+  const lines = [];
+  lines.push("PAYDAY REPLAY — ACTION PLAN");
+  lines.push(`Month: ${c.name}`);
+  lines.push(`Paycheck: ${delayWord}`);
+  lines.push(`Safety cushion: ${c.cushionLabel}`);
+  lines.push("");
+  lines.push("Moves:");
+  for (const m of moves) {
+    const from = m.fromLabel || `day ${m.fromDay}`;
+    const to = m.toLabel || `day ${m.toDay}`;
+    lines.push(`Move ${m.label} from ${from} to ${to}`);
+  }
+  lines.push("");
+  lines.push(`On-time low: ${c.onTimeLow}`);
+  lines.push(`Ghost low: ${c.ghostLow}`);
+  lines.push(`Replay low: ${c.replayLow}`);
+  lines.push(`Ending balance: ${c.ending}`);
+  lines.push("");
+  lines.push(`Verdict: ${c.verdict}`);
+  lines.push("");
+  lines.push("This is a simple daily model with no fees, interest or pending holds.");
+  return lines.join("\n") + "\n";
+}
+
 export function parseDeepLink(search) {
   const q = new URLSearchParams(search || "");
   const ignored = [];
@@ -141,12 +189,13 @@ export function parseDeepLink(search) {
     if (/^[0-5]$/.test(v)) delay = Number(v);
     else ignored.push({ param: "delay", value: v, reason: "Delay must be 0 to 5." });
   }
-  // buffer 0, 25, 50, 100
+  // buffer: any whole dollar 0 to 1000 (Requirement 10.18). Presets still select their option in the
+  // interface; non-preset whole values select "Custom..." with the number filled in.
   let buffer = null;
   if (has("buffer")) {
     const v = q.get("buffer");
-    if (/^\d+$/.test(v) && DEEP_LINK_BUFFERS.includes(Number(v))) buffer = Number(v);
-    else ignored.push({ param: "buffer", value: v, reason: "Cushion must be 0, 25, 50 or 100." });
+    if (/^\d+$/.test(v) && Number(v) >= 0 && Number(v) <= 1000) buffer = Number(v);
+    else ignored.push({ param: "buffer", value: v, reason: "Cushion must be a whole dollar amount from 0 to 1000." });
   }
   // replay exactly 1
   let replay = false;
@@ -203,7 +252,7 @@ export function buildDeepLink(state) {
   const delay = Number(s.delay);
   if (Number.isInteger(delay) && delay >= 1 && delay <= 5) q.set("delay", String(delay));
   const buffer = Number(s.buffer);
-  if (DEEP_LINK_BUFFERS.includes(buffer) && buffer !== 0) q.set("buffer", String(buffer));
+  if (Number.isInteger(buffer) && buffer > 0 && buffer <= 1000) q.set("buffer", String(buffer));
   if (s.replay === true) q.set("replay", "1");
   if (s.start && isValidIsoDate(s.start)) q.set("start", s.start);
   return SHARE_BASE + "?" + q.toString();

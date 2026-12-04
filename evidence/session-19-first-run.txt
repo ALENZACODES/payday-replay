@@ -1,0 +1,35 @@
+Session 19 — first run, spec and tests written, NO implementation yet.
+Commands: python3 -m pytest -q ; python3 scripts/smoke_session19.py
+(CHROME=/usr/bin/google-chrome-stable; python3 is Python 3.13.5 from PATH.)
+
+=== python3 -m pytest -q ===
+FAILED tests/test_rules_js.py::test_deeplink_every_valid_buffer - assert None ...
+    (buffer=75 etc. not yet accepted by parseDeepLink)
+FAILED tests/test_rules_js.py::test_deeplink_buffer_75_is_a_custom_whole_dollar
+FAILED tests/test_rules_js.py::test_deeplink_buffer_out_of_range_or_not_whole_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_invalid_buffer_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_build_deep_link_carries_a_custom_whole_dollar_buffer
+FAILED tests/test_rules_js.py::test_custom_buffer_whole_numbers_in_range_have_no_problem
+    TypeError: R.customBufferProblem is not a function
+FAILED tests/test_rules_js.py::test_custom_buffer_out_of_range_has_a_readable_problem
+FAILED tests/test_rules_js.py::test_custom_buffer_non_whole_or_empty_has_a_readable_problem
+FAILED tests/test_rules_js.py::test_plan_text_has_the_demo_month_strings - AssertionError
+    TypeError: R.buildPlanText is not a function
+FAILED tests/test_rules_js.py::test_plan_text_move_line_wording - AssertionError
+FAILED tests/test_rules_js.py::test_plan_text_uses_calendar_date_labels_when_given
+FAILED tests/test_rules_js.py::test_plan_text_one_line_per_move - AssertionError
+12 failed, 436 passed, 1 skipped in 28.81s
+
+(tests/test_sample_1986.py already passes: the pinned 1986 numbers are computed by the Python
+engine from docs/sample-1986.qif + docs/sample-1986.json, which were created with the spec. The
+implementation that still has to land is the interface: the Custom cushion option, buildPlanText,
+customBufferProblem, the SAVE PLAN button, the 1986 DEMO button and the sticky-bar scroll padding.)
+
+=== python3 scripts/smoke_session19.py ===
+Part A fails first:
+  Traceback (most recent call last):
+    File "scripts/smoke_session19.py", line 60, in main
+      assert "custom" in opts, opts
+             ^^^^^^^^^^^^^^^^
+  AssertionError: ['0.00', '25.00', '50.00', '100.00']
+(The cushion select has no "Custom..." option yet, so Parts A, B, C and D are all unimplemented.)

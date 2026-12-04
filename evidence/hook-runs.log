@@ -860,3 +860,483 @@ exit codes: pytest=1 sample=0
 380 passed, 1 skipped in 20.57s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=0 sample=0
+== 2026-12-04 11:55:30 EST  hook=financial-agent-save
+........................................................................ [ 99%]
+..                                                                       [100%]
+433 passed, 1 skipped in 30.10s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-04 11:56:04 EST  hook=financial-agent-save
+........................................................................ [ 99%]
+..                                                                       [100%]
+433 passed, 1 skipped in 31.71s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=0 sample=0
+== 2026-12-04 11:56:44 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_deeplink_buffer_75_is_a_custom_whole_dollar
+FAILED tests/test_rules_js.py::test_deeplink_buffer_out_of_range_or_not_whole_is_ignored_and_named
+3 failed, 432 passed, 1 skipped in 30.24s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 11:57:18 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_deeplink_buffer_out_of_range_or_not_whole_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_invalid_buffer_is_ignored_and_named
+4 failed, 431 passed, 1 skipped in 30.82s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 11:57:54 EST  hook=financial-agent-save
+ERROR tests/test_rules_js.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.34s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=2 sample=0
+== 2026-12-04 11:58:00 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_deeplink_invalid_buffer_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_build_deep_link_carries_a_custom_whole_dollar_buffer
+5 failed, 431 passed, 1 skipped in 31.41s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 11:59:13 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_plan_text_uses_calendar_date_labels_when_given
+FAILED tests/test_rules_js.py::test_plan_text_one_line_per_move - AssertionEr...
+12 failed, 435 passed, 1 skipped in 33.73s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 11:59:56 EST  hook=financial-agent-save
+FAILED tests/test_rules_js.py::test_plan_text_uses_calendar_date_labels_when_given
+FAILED tests/test_rules_js.py::test_plan_text_one_line_per_move - AssertionEr...
+12 failed, 436 passed, 1 skipped in 31.58s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 12:02:27 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:02:34 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:02:51 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:03:13 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:03:32 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:03:42 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:03:56 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:04:03 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:04:14 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:04:30 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:04:39 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:04:50 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:06:54 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:04 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:12 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:18 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:33 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:39 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:07:48 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:08:36 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:08:43 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:11:01 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:11:08 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:11:34 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:11:40 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:19:24 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0
+== 2026-12-04 12:29:02 EST  hook=layout-agent-save
+ 320px  rewind=127 replay=127 share=264 rewindClip=0 replayClip=0 bar=118  PASS
+ 360px  rewind=147 replay=147 share=304 rewindClip=0 replayClip=0 bar=118  PASS
+ 375px  rewind=155 replay=155 share=319 rewindClip=0 replayClip=0 bar=118  PASS
+ 390px  rewind=162 replay=162 share=334 rewindClip=0 replayClip=0 bar=118  PASS
+ 414px  rewind=174 replay=174 share=358 rewindClip=0 replayClip=0 bar=118  PASS
+ 768px  rewind=331 replay=331 share=676 rewindClip=0 replayClip=0 bar=128  PASS
+1024px  rewind=459 replay=459 share=932 rewindClip=0 replayClip=0 bar=128  PASS
+1280px  rewind=262 replay=262 share=538 rewindClip=0 replayClip=0 bar=128  PASS
+1366px  rewind=283 replay=283 share=579 rewindClip=0 replayClip=0 bar=128  PASS
+1440px  rewind=300 replay=300 share=615 rewindClip=0 replayClip=0 bar=128  PASS
+1536px  rewind=323 replay=323 share=661 rewindClip=0 replayClip=0 bar=128  PASS
+1920px  rewind=415 replay=415 share=845 rewindClip=0 replayClip=0 bar=128  PASS
+ 683px  rewind=309 replay=309 share=627 rewindClip=0 replayClip=0 bar=118  PASS
+layout check: PASS
+exit codes: layout=0

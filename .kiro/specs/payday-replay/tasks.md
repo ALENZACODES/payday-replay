@@ -502,3 +502,27 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 122. Session 14 reviewer checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py`, `python3 scripts/layout_check.py` and `python3 scripts/smoke_test.py` pass; sample numbers and every `?v=16` stamp unchanged; Sessions 11 to 13 still work. Append a Session 14 entry to `evidence/development-log.md`.
   - _Requirements: 6.48, 6.49, 6.50, 6.51, 6.52, 7.24, 7.25, 10.15, 10.16, 10.17_
+
+- [x] 123. Part A: custom safety cushion
+  - Add `customBufferProblem(value)` to `docs/rules.js` with unit tests in `tests/test_rules_js.py` (whole numbers 0 and 1000 pass; 1001, -1, 12.5, "", "abc" fail with a readable message). Add a fifth `custom` option to `#buffer` and a hidden whole-dollar input `#buffer-custom` (0 to 1000) in `docs/index.html`; wire `app.js` so choosing Custom reveals the input, a valid whole number sets `min_buffer` and recomputes, and an invalid value shows the field's real error with `aria-invalid` while the last good cushion stays in force. Update `parseDeepLink`/`buildDeepLink` for any whole dollar 0 to 1000; update the existing deep-link buffer tests to the new rule. Save slot and share link carry the custom value; a saved month with a custom cushion reloads with Custom selected and the number shown.
+  - _Requirements: 9.11, 10.18_
+
+- [x] 124. Part B: downloadable action plan
+  - Add `buildPlanText(ctx)` to `docs/rules.js` with unit tests in `tests/test_rules_js.py` (title line, one line per move with and without calendar dates, the four tile strings, the verdict sentence, the closing model line). Add a `SAVE PLAN` button (`#btn-plan`, `.btn` classes, min-height 44 px) next to the result in `docs/index.html`; show it only when the replay has at least one move, hide it otherwise; download `payday-replay-plan.txt`. Smoke: `?delay=2&replay=1` shows SAVE PLAN and the file has the strings from criterion 6.53; `?delay=3&replay=1` shows none.
+  - _Requirements: 6.53_
+
+- [x] 125. Part C: one-click Resurrection
+  - Write `docs/sample-1986.qif` (`!Type:Bank`, Quicken padded dates, synthetic, five months, recurring bills and two paychecks) and the paired base month `docs/sample-1986.json`. Add a `1986 DEMO` button (`#btn-1986-demo`) next to 1986 VIEW; its handler asks `confirmReplace`, reads the QIF through `qifToRows` and `api.run_bills`/`api.run_add_bills`, loads the month, turns 1986 VIEW on, sets delay 2 and runs REPLAY, with a status line "Read N QIF records from a 1986-style file, found B bills and P paychecks". Pin the resulting month's on-time low, ghost low, replay low and ending in a pytest computed by the Python engine (`tests/test_sample_1986.py`). Smoke: the button ends with 1986 VIEW on, delay 2, a verdict shown and the pinned numbers in the score tiles.
+  - _Requirements: 6.54_
+
+- [x] 126. Part D: sticky controls never cover what has focus
+  - Add `scroll-padding-bottom` equal to the sticky bar height to the scroll container in `docs/style.css` (desktop and phone values). Smoke: at 320x640, 390x844 and 1366x768, tab to each control in the register and the score tiles and assert the focused element's bottom is above the sticky bar's top. Run `scripts/layout_check.py` after the CSS change.
+  - _Requirements: 6.48, 6.50_
+
+- [x] 127. Session 19 browser smoke script
+  - Add `scripts/smoke_session19.py` importing helpers from `scripts/smoke_test.py` (serve, pick_sample, accept_if_asked, ensure_axe, axe_state, CHROME env), covering Parts A to D, axe 0 violations in each new state with the same rule set, and no horizontal scroll at 320 px. Save the last output to `evidence/smoke-session-19.txt`.
+  - _Requirements: 6.53, 6.54, 9.11, 10.18_
+
+- [x] 128. Session 19 reviewer checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py`, `python3 scripts/layout_check.py`, `python3 scripts/smoke_test.py`, `python3 scripts/smoke_extra_life.py`, `python3 scripts/smoke_transport.py`, `python3 scripts/smoke_files.py` and `python3 scripts/smoke_session19.py` all pass; `model.py`, `engine.py`, `optimizer.py` and `api.py` unchanged by sha256sum; `docs/` has no stamp other than `?v=16`; sample numbers unchanged. Append a Session 19 entry to `evidence/development-log.md`.
+  - _Requirements: 6.53, 6.54, 9.11, 10.18_
