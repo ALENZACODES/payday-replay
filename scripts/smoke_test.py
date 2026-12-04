@@ -948,6 +948,183 @@ def main():
         zp.close()
         print("width 683x384 @2x (200% zoom at 1366x768): no horizontal scroll, REPLAY and stress row visible, score cards not clipped")
 
+        # --- Session 9: deep links (Requirement 10) ---
+        # A deep link drops a judge straight into a state: the boot screen advances on its own
+        # once Python is ready (no PRESS START click), and the state matches the query string.
+        def open_deeplink(query, auto_yes=True):
+            pg = b.new_page(auto_yes=auto_yes, viewport={"width": 1280, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(url + query + "#fast")
+            # The app readies itself without a click because a deep-link parameter is present.
+            pg.wait_for_selector("body[data-ready='1']", timeout=120000)
+            return pg, errs
+
+        # ?delay=3&replay=1 : demo month, Ghost +3, NO SAFE REPLAY with the explanation on screen.
+        dp3, e3 = open_deeplink("?delay=3&replay=1")
+        dp3.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        dp3.wait_for_selector("#shortfall:not(.hidden)")
+        assert dp3.get_attribute("[data-delay='3']", "aria-pressed") == "true", "delay=3 not applied"
+        assert "-$30.00" in dp3.inner_text("#shortfall"), dp3.inner_text("#shortfall")
+        assert not e3, e3
+        axe_state(dp3, "deep link ?delay=3&replay=1")
+        dp3.close()
+
+        # ?delay=2&replay=1 : REPLAY CLEAR.
+        dp2, e2 = open_deeplink("?delay=2&replay=1")
+        dp2.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'REPLAY CLEAR'", timeout=10000)
+        assert dp2.get_attribute("[data-delay='2']", "aria-pressed") == "true"
+        assert not e2, e2
+        axe_state(dp2, "deep link ?delay=2&replay=1")
+        dp2.close()
+
+        # ?delay=2&buffer=100&replay=1 : NO SAFE REPLAY with the cushion explanation, extra cash $35.00.
+        dpb, eb = open_deeplink("?delay=2&buffer=100&replay=1")
+        dpb.wait_for_function("document.querySelector('#verdict').textContent.trim() === 'NO SAFE REPLAY'", timeout=10000)
+        dpb.wait_for_selector("#shortfall:not(.hidden)")
+        assert dpb.input_value("#buffer") == "100.00", dpb.input_value("#buffer")
+        sfb = dpb.inner_text("#shortfall")
+        assert "$35.00" in sfb and "$65.00" in sfb, sfb
+        assert not eb, eb
+        axe_state(dpb, "deep link ?delay=2&buffer=100&replay=1")
+        dpb.close()
+
+        # ?sample=bills-exceed-funds : that scenario loads.
+        dps, es = open_deeplink("?sample=bills-exceed-funds")
+        dps.wait_for_function("document.querySelector('#scenario-name').textContent.includes('Fixed bills')", timeout=10000)
+        assert not es, es
+        axe_state(dps, "deep link ?sample=bills-exceed-funds")
+        dps.close()
+
+        # ?evidence=1 : the HOW KIRO WAS USED dialog opens on its own.
+        dpe, ee = open_deeplink("?evidence=1")
+        dpe.wait_for_selector("#evidence-dialog[open]", timeout=10000)
+        assert not ee, ee
+        axe_state(dpe, "deep link ?evidence=1")
+        dpe.close()
+
+        # An invalid value for a known parameter is ignored and named in a notice in the result area.
+        dpi, ei = open_deeplink("?delay=9")
+        dpi.wait_for_function("document.querySelector('#result').textContent.includes('delay=9')", timeout=10000)
+        notice = dpi.inner_text("#result")
+        assert "was ignored" in notice and "Delay must be 0 to 5" in notice, notice
+        # delay=9 is ignored, so Ghost Mode keeps the loaded demo month's own delay (2), not 9.
+        assert dpi.get_attribute("[data-delay='2']", "aria-pressed") == "true", "invalid delay should not change Ghost Mode"
+        assert not ei, ei
+        dpi.close()
+        print("Deep links: +3 NO SAFE REPLAY (-$30.00), +2 REPLAY CLEAR, +2 $100 NO SAFE REPLAY ($35.00), sample loads, evidence opens, invalid delay=9 named; boot auto-advanced")
+
+        # --- Session 9: cushion line on the chart (Requirement 9.7) ---
+        cp = b.new_page(viewport={"width": 1280, "height": 900})
+        cp.goto(url + "#fast"); cp.click("#start", timeout=120000); cp.wait_for_selector("body[data-ready='1']")
+        cp.click("[data-delay='2']")
+        cp.wait_for_function("document.querySelector('#chart svg') !== null")
+        # At $0 there is no cushion line.
+        cp.select_option("#buffer", "0.00")
+        cp.wait_for_timeout(400)
+        assert "CUSHION" not in cp.inner_html("#chart"), "a cushion line was drawn at $0"
+        # At $100 the chart carries a dashed line labelled CUSHION $100.
+        cp.select_option("#buffer", "100.00")
+        cp.wait_for_timeout(400)
+        cp.wait_for_function("document.querySelector('#chart').innerHTML.includes('CUSHION')", timeout=10000)
+        chart = cp.inner_html("#chart")
+        assert "CUSHION $100" in chart, chart
+        cp.close()
+        print("Cushion line: absent at $0, drawn as CUSHION $100 at a $100 cushion")
+
+        # --- Session 9: REPLAY LOW coloured by the cushion (Requirement 9.8) ---
+        wp9 = b.new_page(viewport={"width": 1280, "height": 900})
+        wp9.goto(url + "#fast"); wp9.click("#start", timeout=120000); wp9.wait_for_selector("body[data-ready='1']")
+        wp9.click("[data-delay='2']")
+        wp9.select_option("#buffer", "100.00")
+        wp9.wait_for_timeout(400)
+        wp9.click("#btn-replay")
+        wp9.wait_for_function("document.querySelector('#s-replay b').textContent.trim() === '$65.00'", timeout=10000)
+        # REPLAY LOW is $65.00, at or above zero, but below the $100 cushion, so it is NOT the success colour.
+        rc = wp9.evaluate("(() => { const b = document.querySelector('#s-replay b'); const c = getComputedStyle(b).color; return {text: b.textContent.trim(), neg: b.classList.contains('neg'), pos: b.classList.contains('pos'), color: c}; })()")
+        assert rc["text"] == "$65.00", rc
+        assert not rc["pos"], f"REPLAY LOW $65.00 must not use the success (pos) colour below the cushion: {rc}"
+        # The replay line in the SVG must not use the success colour (#72E0B4) when below the cushion.
+        used_success = wp9.evaluate("""(() => {
+            const svg = document.querySelector('#chart svg');
+            return [...svg.querySelectorAll('path')].some(p => (p.getAttribute('stroke') || '').toUpperCase() === '#72E0B4');
+        })()""")
+        assert not used_success, "the replay line used the success colour while below the cushion"
+        wp9.close()
+        print("REPLAY LOW below the cushion: $65.00 shown in the warning colour, not success")
+
+        # --- Session 9: invalid field marking (Requirement 6.25) ---
+        iv = b.new_page(viewport={"width": 1280, "height": 900})
+        iv.goto(url + "#fast"); iv.click("#start", timeout=120000); iv.wait_for_selector("body[data-ready='1']")
+        pick_sample(iv)
+        iv.wait_for_selector("body[data-ready='1']")
+
+        def set_field(sel, value):
+            el = iv.locator(sel)
+            el.click(); el.press("Control+a"); el.fill(value); el.dispatch_event("change")
+
+        def outline_px(sel):
+            return iv.evaluate(
+                "sel => { const el = document.querySelector(sel); const s = getComputedStyle(el);"
+                " return parseFloat(s.outlineWidth) || parseFloat(s.borderWidth) || 0; }",
+                sel,
+            )
+
+        def invalid_check(label, sel, bad, good):
+            set_field(sel, bad)
+            iv.wait_for_function("s => { const el = document.querySelector(s); return el && el.getAttribute('aria-invalid') === 'true'; }", arg=sel, timeout=10000)
+            assert iv.get_attribute(sel, "aria-describedby"), f"{label}: aria-describedby missing"
+            msg_id = iv.get_attribute(sel, "aria-describedby")
+            assert "Check the red box" in iv.inner_text(f"#{msg_id}"), f"{label}: message not 'Check the red box'"
+            assert outline_px(sel) >= 2, f"{label}: outline under 2px ({outline_px(sel)})"
+            set_field(sel, good)
+            iv.wait_for_function("s => { const el = document.querySelector(s); return el && el.getAttribute('aria-invalid') !== 'true'; }", arg=sel, timeout=10000)
+            print(f"invalid field {label}: aria-invalid set and cleared, outline >= 2px")
+
+        invalid_check("register amount", '#rows tr:first-child input[data-f="amount"]', "abc", "-350.00")
+        invalid_check("day out of range", '#rows tr:first-child input[data-f="day"]', "45", "2")
+        invalid_check("empty description", '#rows tr:first-child input[data-f="label"]', "", "Rent share")
+        invalid_check("starting balance", "#start-bal", "abc", "540.00")
+        # axe over the invalid-field state.
+        set_field('#rows tr:first-child input[data-f="amount"]', "abc")
+        iv.wait_for_selector('#rows tr:first-child input[aria-invalid="true"]')
+        axe_state(iv, "invalid field (aria-invalid)")
+        iv.close()
+
+        # --- Session 9: RETRY warning at the top of the Timeline panel (Requirement 6.26) ---
+        rp = b.new_page(auto_yes=False, viewport={"width": 1024, "height": 768})
+        rp_errors = []
+        rp.on("pageerror", lambda e: rp_errors.append(str(e)))
+        _rserved = {"n": 0}
+
+        def route_sample9(route):
+            if "sample.json" in route.request.url and _rserved["n"] == 0:
+                _rserved["n"] += 1
+                route.fulfill(status=503, body="service unavailable")
+            else:
+                route.continue_()
+
+        rp.route("**/sample.json*", route_sample9)
+        rp.goto(url + "#fast")
+        rp.click("#start", timeout=120000)
+        rp.wait_for_selector("body[data-ready='1']")
+        rp.wait_for_selector("#sample-warning", timeout=10000)
+        # The warning sits inside the Timeline panel, before the register and chart, and its top is on screen.
+        in_play = rp.evaluate("!!document.querySelector('section.play #sample-warning')")
+        assert in_play, "the RETRY warning is not inside the Timeline panel"
+        wtop = rp.evaluate("document.querySelector('#sample-warning').getBoundingClientRect().top")
+        assert 0 <= wtop < 768, f"the RETRY warning top is not within the first 768px ({wtop})"
+        # Focus is not stolen by the warning.
+        focused_in_warning = rp.evaluate("!!(document.activeElement && document.activeElement.closest('#sample-warning'))")
+        assert not focused_in_warning, "focus was moved into the RETRY warning"
+        # RETRY still loads the sample.
+        rp.click("#sample-retry")
+        rp.wait_for_function("document.querySelector('#s-on b').textContent.trim() === '-$85.00'", timeout=10000)
+        assert rp.locator("#sample-warning").count() == 0, "the warning should clear after a successful RETRY"
+        assert not rp_errors, rp_errors
+        rp.close()
+        print("RETRY warning: top of the Timeline panel, within the first 768px at 1024x768, focus kept, RETRY recovers the sample")
+
         b.close()
 
 

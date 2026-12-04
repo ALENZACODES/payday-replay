@@ -85,3 +85,99 @@ def test_daily_rows_follow_python_timelines(engine_mods):
                                 res["replay"]["timelines"][0]["lows"][i], res["replay"]["timelines"][1]["lows"][i]]
     assert min(r["cells"][1] for r in orig["rows"]) == -13000
     assert min(r["cells"][3] for r in rep["rows"]) == 6500
+
+
+# ---- parseDeepLink (Requirement 10) ----
+
+def deeplink(search):
+    body = f"console.log(JSON.stringify(R.parseDeepLink({json.dumps(search)})))"
+    return run_js(body)
+
+
+def test_deeplink_empty_has_no_sample_and_no_ignored():
+    got = deeplink("")
+    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "ignored": []}
+
+
+def test_deeplink_defaults_sample_to_demo_when_any_recognised_param_present():
+    assert deeplink("?delay=3&replay=1")["sample"] == "demo"
+    assert deeplink("?evidence=1")["sample"] == "demo"
+    assert deeplink("?buffer=100")["sample"] == "demo"
+
+
+def test_deeplink_delay_3_replay():
+    got = deeplink("?delay=3&replay=1")
+    assert got["sample"] == "demo" and got["delay"] == 3 and got["replay"] is True
+    assert got["evidence"] is False and got["buffer"] is None and got["ignored"] == []
+
+
+def test_deeplink_delay_2_replay():
+    got = deeplink("?delay=2&replay=1")
+    assert got["delay"] == 2 and got["replay"] is True and got["ignored"] == []
+
+
+def test_deeplink_delay_2_buffer_100_replay():
+    got = deeplink("?delay=2&buffer=100&replay=1")
+    assert got["delay"] == 2 and got["buffer"] == 100 and got["replay"] is True and got["ignored"] == []
+
+
+def test_deeplink_sample_scenario_id():
+    got = deeplink("?sample=bills-exceed-funds")
+    assert got["sample"] == "bills-exceed-funds" and got["ignored"] == []
+    for sid in ("student", "hourly-worker", "freelancer", "multiple-paychecks", "bills-exceed-funds", "deposit-outside-window", "demo"):
+        assert deeplink(f"?sample={sid}")["sample"] == sid
+
+
+def test_deeplink_evidence():
+    got = deeplink("?evidence=1")
+    assert got["evidence"] is True and got["sample"] == "demo" and got["ignored"] == []
+
+
+def test_deeplink_every_delay_0_to_5():
+    for d in range(6):
+        assert deeplink(f"?delay={d}")["delay"] == d
+
+
+def test_deeplink_every_valid_buffer():
+    for b in (0, 25, 50, 100):
+        assert deeplink(f"?buffer={b}")["buffer"] == b
+
+
+def test_deeplink_invalid_delay_is_ignored_and_named():
+    got = deeplink("?delay=9")
+    assert got["delay"] is None
+    assert len(got["ignored"]) == 1
+    ig = got["ignored"][0]
+    assert ig["param"] == "delay" and ig["value"] == "9"
+    assert "0 to 5" in ig["reason"]
+
+
+def test_deeplink_invalid_buffer_is_ignored_and_named():
+    got = deeplink("?buffer=33")
+    assert got["buffer"] is None
+    assert got["ignored"][0]["param"] == "buffer" and got["ignored"][0]["value"] == "33"
+
+
+def test_deeplink_invalid_sample_is_ignored_and_named():
+    got = deeplink("?sample=nope")
+    assert got["sample"] == "demo"  # falls back to the default, but the bad value is named
+    assert got["ignored"][0]["param"] == "sample" and got["ignored"][0]["value"] == "nope"
+
+
+def test_deeplink_invalid_replay_is_ignored_and_named():
+    got = deeplink("?replay=yes")
+    assert got["replay"] is False
+    assert got["ignored"][0]["param"] == "replay" and got["ignored"][0]["value"] == "yes"
+
+
+def test_deeplink_unknown_parameters_are_ignored_silently():
+    got = deeplink("?v=14")
+    assert got == {"sample": None, "delay": None, "buffer": None, "replay": False, "evidence": False, "ignored": []}
+    got2 = deeplink("?v=14&delay=2")
+    assert got2["delay"] == 2 and got2["ignored"] == [] and got2["sample"] == "demo"
+
+
+def test_deeplink_repeated_parameter_first_wins():
+    assert deeplink("?delay=2&delay=4")["delay"] == 2
+    assert deeplink("?sample=student&sample=freelancer")["sample"] == "student"
+    assert deeplink("?buffer=25&buffer=100")["buffer"] == 25

@@ -112,6 +112,8 @@ Payday Replay resurrects the electronic check register of the 1980s as a forward
 22. THE Interface SHALL pass an axe-core accessibility check (no serious or critical WCAG 2 A/AA violations) in every state the smoke test exercises: the boot screen before PRESS START, the sample selector dialog, the IMPORT BILLS dialog, an invalid register, replay success, replay failure with the NO SAFE REPLAY explanation visible, and the HOW KIRO WAS USED evidence dialog. WHEN axe-core cannot be loaded from its pinned CDN the check SHALL fail, never skip.
 23. THE Interface SHALL show no horizontal page scroll, SHALL keep REPLAY and the payday stress test row reachable, and SHALL not clip text in the score cards at viewport widths 320, 360, 375, 390, 768, 1024 and 1366 pixels (and at 200% browser zoom emulated as a 683x384 viewport at device scale factor 2).
 24. THE HOW KIRO WAS USED dialog SHALL describe the Crew companion as having 58 tests: 57 that pass on their own and 1 more that runs when the web repository sits next to it.
+25. WHEN validation flags a field THE Interface SHALL set `aria-invalid="true"` on that input, give it a visible red outline of at least 2 pixels (not colour alone), and point `aria-describedby` at the error message, and the error message SHALL keep saying "Check the red box". WHEN the value is fixed THE Interface SHALL remove `aria-invalid` and the describing link. This SHALL cover at least a register amount ("abc"), a day out of range (45), an empty description and the starting balance.
+26. THE Interface SHALL place the "The sample month did not load" warning, with its RETRY button, at the top of the Timeline panel (before the register and the chart), visible without scrolling at 1024x768 after the boot screen, and SHALL NOT move keyboard focus to it.
 
 ## Requirement 7: Bill import (built outside Kiro)
 
@@ -170,4 +172,23 @@ Added late on Dec 3 2026 after the Kiro free plan ran out. No Kiro session wrote
 4. WHEN there is no safe replay THE API SHALL include a shortfall explanation for the closest option, giving: the lowest achievable balance; the first day the closest option's balance falls below the buffer on any timeline on screen; the number of days below the buffer on its worst timeline; and the additional cash needed at the start of the month to meet the buffer under the modeled assumptions (the buffer minus the lowest achievable balance, in cents).
 5. THE shortfall explanation SHALL be informational only and SHALL NOT recommend loans, credit, overdraft or any borrowing product.
 6. THE API SHALL include the shortfall explanation on every NO SAFE REPLAY result, including the default buffer of 0 (the bar is then "at or above zero"), with every other key and value unchanged at buffer 0. WHEN nothing is below the cushion the shortfall branch cannot run, so the first day below the cushion SHALL be asserted, never defaulted to day 1.
+7. WHEN the safety cushion is above $0 THE Interface SHALL draw a dashed horizontal line on the chart at the cushion, labelled "CUSHION $N" with the amount in use, in addition to the ZERO line. WHEN the cushion is $0 the cushion line SHALL be absent.
+8. THE Interface SHALL colour the REPLAY LOW score and the replay line by the cushion: WHEN the replay low is below the cushion it SHALL use the warning colour, not the success colour, even when the replay low is at or above zero (at a $100 cushion with Ghost +2 the verdict is NO SAFE REPLAY while REPLAY LOW $65.00 is shown in the warning colour). Text contrast SHALL stay at or above WCAG AA.
+
+## Requirement 10: Deep links
+
+**User Story:** As a judge, I want a link that drops me straight into a state, so that I see the point of the app without clicking through the interface first.
+
+### Acceptance Criteria
+
+1. THE Interface SHALL read URL query parameters on load and SHALL parse them in one pure function, `parseDeepLink(search)` in `docs/rules.js`, that takes the query string and returns `{sample, delay, buffer, replay, evidence, ignored: [...]}` so it can be unit tested without a browser.
+2. THE `sample` parameter SHALL accept `demo` or one of the scenario ids in `docs/scenarios.json` (student, hourly-worker, freelancer, multiple-paychecks, bills-exceed-funds, deposit-outside-window). WHEN any recognised deep-link parameter is present and `sample` is absent THE Interface SHALL default the sample to `demo`.
+3. THE `delay` parameter SHALL accept an integer 0 to 5 and set Ghost Mode to that delay.
+4. THE `buffer` parameter SHALL accept only 0, 25, 50 or 100 (the values in the select) and set the safety cushion to that value.
+5. THE `replay` parameter SHALL accept `1` and press REPLAY once the month is analysed.
+6. THE `evidence` parameter SHALL accept `1` and open the HOW KIRO WAS USED dialog.
+7. WHEN at least one recognised deep-link parameter is present THE Interface SHALL advance the boot screen on its own once Python is ready, with no click, and SHALL keep sound off until the person presses a key or clicks (browsers block audio before a gesture).
+8. THE Interface SHALL ignore unknown parameters (including `v=14`). WHEN a known parameter has an invalid value (delay=9, buffer=33, sample=nope, replay=yes) THE Interface SHALL ignore that value, list it in `ignored`, and show one short notice in the result area naming the ignored parameter, for example "Link setting delay=9 was ignored. Delay must be 0 to 5."
+9. WHEN a parameter is repeated THE parser SHALL use the first occurrence.
+10. The examples `?delay=3&replay=1` (demo month, Ghost +3, NO SAFE REPLAY explanation on screen), `?delay=2&replay=1` (REPLAY CLEAR), `?delay=2&buffer=100&replay=1` (NO SAFE REPLAY with the cushion explanation), `?sample=bills-exceed-funds` and `?evidence=1` SHALL all work.
 

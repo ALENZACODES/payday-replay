@@ -10,7 +10,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 
 import { createAudio } from "./audio.js?v=14";
 import { setupBills } from "./bills.js?v=14";
-import { replayShortNote, dailyRows } from "./rules.js?v=14";
+import { replayShortNote, dailyRows, parseDeepLink } from "./rules.js?v=14";
 const audio = createAudio();
 const sfx = audio.fx;
 const state = { scenario: null, result: null, mode: "original", api: null, valid: false, baseline: null, played: false, stress: null };
@@ -40,6 +40,14 @@ function money(c) {
 }
 const dd = (n) => String(n).padStart(2, "0");
 
+// The safety cushion in cents, from the scenario's min_buffer (dollars, e.g. "100.00"). 0 when unset.
+// Used by the chart's cushion line and the warning colour on the replay low (Requirement 9.7, 9.8).
+function bufferCentsNow() {
+  const v = state.scenario && state.scenario.min_buffer;
+  if (!v) return 0;
+  return Math.round(parseFloat(v) * 100);
+}
+
 // ---------- sound lives in audio.js (Web Audio, synthesized, no audio files) ----------
 function setupSoundButton() {
   const soundBtn = $("btn-sound");
@@ -66,7 +74,7 @@ const BOOT = [
   "",
   "RESURRECTING WITH PYTHON ...",
 ];
-async function boot(pyReady) {
+async function boot(pyReady, auto = false) {
   const el = $("boot-text"), fill = $("boot-fill");
   const fast = matchMedia("(prefers-reduced-motion: reduce)").matches || location.hash.includes("fast");
   for (let i = 0; i < BOOT.length; i++) {
@@ -85,6 +93,17 @@ async function boot(pyReady) {
   $("title-art").classList.remove("hidden");
   const start = $("start");
   start.classList.remove("hidden");
+  // Deep link: advance on our own once Python is ready, no PRESS START click. Sound stays locked
+  // until the first real key or pointer gesture, which a one-shot listener then unlocks, because
+  // browsers block audio before a gesture.
+  if (auto) {
+    state.startedByKeyboard = true; // keyboard-style focus (skip link), no pointer tap happened
+    $("boot").classList.add("hidden");
+    const unlockOnce = () => { audio.unlock(); sfx.start(); audio.music.start(); };
+    window.addEventListener("keydown", unlockOnce, { once: true });
+    window.addEventListener("pointerdown", unlockOnce, { once: true });
+    return;
+  }
   start.focus();
   return new Promise((resolve) => start.addEventListener("click", (e) => {
     // detail is 0 for a keyboard "click" (Enter or Space) and 1 or more for a mouse or touch tap
@@ -119,6 +138,8 @@ function analyze(quiet = false) {
   state.valid = out.ok;
   if (!out.ok) {
     if (!quiet) showErrors(out.errors);
+    state.errors = out.errors;
+    markInvalidFields(out.errors);
     // Clear stale results when invalid (item 7)
     state.result = null;
     setReplayEnabled(false);
@@ -126,10 +147,65 @@ function analyze(quiet = false) {
     return false;
   }
   hideErrors();
+  state.errors = [];
+  markInvalidFields([]);
   state.result = out;
   setReplayEnabled(canReplay());
   setSaveEnabled(true);
   return true;
+}
+
+// Invalid field marking (Requirement 6.25). The API returns readable error strings; this maps each
+// one to the input it concerns and sets aria-invalid="true" plus aria-describedby at a per-field
+// "Check the red box" message, and clears both when the field is fixed. The red outline is CSS on
+// [aria-invalid="true"], so the cue is an outline plus text, never colour alone.
+function _fieldMsgNode(input) {
+  // One shared hidden message node per input, created on demand and reused.
+  let id = input.dataset.invmsg;
+  if (id && document.getElementById(id)) return document.getElementById(id);
+  id = `inv-${Math.random().toString(36).slice(2, 9)}`;
+  const n = document.createElement("span");
+  n.id = id; n.className = "field-error"; n.textContent = "Check the red box";
+  input.dataset.invmsg = id;
+  input.insertAdjacentElement("afterend", n);
+  return n;
+}
+function _markInput(input, bad) {
+  if (!input) return;
+  if (bad) {
+    const n = _fieldMsgNode(input);
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", n.id);
+  } else {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
+function markInvalidFields(errors) {
+  // Global fields first.
+  const text = errors.join("\n");
+  _markInput($("start-bal"), /Starting balance:/.test(text));
+  _markInput($("horizon"), /Days must be between/.test(text));
+  const bufSel = $("buffer");
+  if (bufSel) _markInput(bufSel, /Safety cushion/.test(text));
+  // Per-row fields: match each row's errors by the label/day prefix the engine builds, then the
+  // keyword that names the field. A fixed field clears because its error is gone from the list.
+  const sc = state.scenario;
+  if (!sc) return;
+  document.querySelectorAll("#rows tr").forEach((tr) => {
+    const t = sc.transactions[+tr.dataset.i];
+    if (!t) return;
+    const lbl = String(t.label || "").trim().slice(0, 40);
+    const prefix = lbl ? (t.day !== undefined && t.day !== null && t.day !== "" ? `${lbl} (day ${t.day})` : lbl) : `Row ${+tr.dataset.i + 1}`;
+    // Errors belonging to this row: either the label/day prefix, or "Row N" when the label is empty.
+    const mine = errors.filter((e) => e.startsWith(prefix + ":") || e.startsWith(prefix + " ") || e.startsWith(`Row ${+tr.dataset.i + 1}:`) || e.startsWith(`Row ${+tr.dataset.i + 1} `));
+    const joined = mine.join("\n");
+    _markInput(tr.querySelector('[data-f="amount"]'), /amount|income must be|expenses must be/.test(joined));
+    _markInput(tr.querySelector('[data-f="day"]'), /: day must be between|day must be a whole number/.test(joined));
+    _markInput(tr.querySelector('[data-f="label"]'), /label is empty/.test(joined));
+    const altIn = tr.querySelector('[data-f="alt_day"]');
+    if (altIn) _markInput(altIn, /alternative day|flexible expense needs/.test(joined));
+  });
 }
 
 // Replay is only enabled when valid and every flexible row has an alt_day
@@ -367,9 +443,14 @@ function renderChart() {
   const L = Math.max(92, Math.round(8 * 0.42 * fs(20)) + 14);
   const r = state.result;
   const showReplay = state.mode === "replay";
+  // Safety cushion in cents (Requirement 9.7, 9.8): drives the dashed cushion line and the
+  // warning colour on the replay low when the replay worst balance sits below it.
+  const bufferCents = bufferCentsNow();
   const lines = [];
   const [on, ghost] = r.baseline;
   const [ron, rghost] = r.replay.timelines;
+  const replayBelowCushion = showReplay && r.replay.worst < bufferCents;
+  const replayColor = replayBelowCushion ? "#FF8994" : "#72E0B4";
   lines.push({ tl: on, color: "#F9DC89", dash: "", label: "On time", dim: showReplay });
   const lateCount = state.scenario.transactions.filter((t) => t.kind === "income" && t.delayable !== false).length;
   const ghostLabel = lateCount === 0
@@ -377,10 +458,11 @@ function renderChart() {
     : `Ghost: ${lateCount === 1 ? "paycheck" : lateCount + " paychecks"} ${r.ghost_delay} day${r.ghost_delay !== 1 ? "s" : ""} late`;
   if (ghost) lines.push({ tl: ghost, color: "#B6A4FF", dash: "10 6", label: ghostLabel, dim: showReplay });
   if (showReplay) {
-    lines.push({ tl: ron, color: "#72E0B4", dash: "", label: "Replay on time" });
-    if (rghost) lines.push({ tl: rghost, color: "#72E0B4", dash: "10 6", label: "Replay ghost" });
+    lines.push({ tl: ron, color: replayColor, dash: "", label: "Replay on time" });
+    if (rghost) lines.push({ tl: rghost, color: replayColor, dash: "10 6", label: "Replay ghost" });
   }
   const all = lines.flatMap((l) => [...l.tl.lows, ...l.tl.ends]).concat([r.start, 0]);
+  if (bufferCents > 0) all.push(bufferCents);
   let lo = Math.min(...all), hi = Math.max(...all);
   // Room under the lowest point for the 44 px ghost, so it never sits on the day labels.
   const pad = Math.max(2000, (hi - lo) * 0.08);
@@ -402,6 +484,12 @@ function renderChart() {
   }
   s += `<rect x="${L}" y="${y(0) - 2}" width="${W - L - R}" height="4" fill="#FF8994"/>`;
   s += `<text x="${W - R - 4}" y="${y(0) - 8}" fill="#FF8994" font-family="VT323" font-size="${fs(20)}" text-anchor="end">ZERO</text>`;
+  // Safety cushion line (Requirement 9.7): a dashed horizontal line at the cushion, labelled with the
+  // amount in use, drawn only when the cushion is above $0 and in addition to the ZERO line.
+  if (bufferCents > 0) {
+    s += `<line x1="${L}" y1="${y(bufferCents)}" x2="${W - R}" y2="${y(bufferCents)}" stroke="#CFD6EA" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<text x="${W - R - 4}" y="${y(bufferCents) - 8}" fill="#CFD6EA" font-family="VT323" font-size="${fs(20)}" text-anchor="end">CUSHION ${money(bufferCents).replace(".00", "")}</text>`;
+  }
   lines.forEach((l) => {
     // Item 9: dim opacity raised from 0.28 to 0.65 for legibility
     s += `<path d="${stepPath(l.tl, r.start, x, y)}" fill="none" stroke="${l.color}" stroke-width="5" stroke-dasharray="${l.dash}" opacity="${l.dim ? 0.65 : 1}"/>`;
@@ -440,11 +528,14 @@ function niceStep(raw) {
 }
 
 // ---------- scores and result ----------
-function setScore(id, cents, dim = false) {
+function setScore(id, cents, dim = false, warnBelow = null) {
   const b = $(id).querySelector("b");
   $(id).classList.toggle("dim", dim);
   if (cents === null) { b.textContent = "--"; b.className = ""; return; }
   b.textContent = money(cents);
+  // warnBelow (Requirement 9.8): when the value is below the cushion, use the warning class even
+  // when it is at or above zero, so a replay low under the cushion never reads as success-coloured.
+  if (warnBelow !== null && cents < warnBelow) { b.className = "neg"; return; }
   b.className = cents < 0 ? "neg" : "pos";
 }
 
@@ -452,7 +543,7 @@ function renderResult() {
   const r = state.result, [on, ghost] = r.baseline, rep = r.replay;
   setScore("s-on", on.worst, state.mode === "replay");
   setScore("s-ghost", ghost ? ghost.worst : null, state.mode === "replay");
-  setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay");
+  setScore("s-replay", state.mode === "replay" ? rep.worst : null, state.mode !== "replay", bufferCentsNow());
 
   // Item: ON-TIME ENDING label kept. baseline[1].ending is the late-payday ending.
   $("s-end").querySelector("b").textContent = money(on.ending);
@@ -773,10 +864,12 @@ async function fetchSample() {
   return r.json();
 }
 
-// Item: when the sample month cannot be downloaded, say so in the result area and offer RETRY.
+// Item: when the sample month cannot be downloaded, say so and offer RETRY.
+// The warning sits at the top of the Timeline panel (Requirement 6.26), before the register and
+// chart in reading order and inside the first screen at 1024x768, without stealing keyboard focus.
 // The rest of the app keeps working: the register holds the STARTER MONTH and every control is live.
 function showSampleWarning() {
-  const result = $("result");
+  const panel = document.querySelector("section.play");
   if ($("sample-warning")) return; // only one at a time
   const box = document.createElement("div");
   box.id = "sample-warning";
@@ -801,10 +894,72 @@ function showSampleWarning() {
     }
   });
   box.append(p, retry);
+  // Prepend to the panel head's parent so it lands above the register/chart content. Focus is not moved.
+  panel.insertBefore(box, panel.firstChild);
+}
+
+// Deep links (Requirement 10). Puts the app straight into a state from the URL query. The boot
+// screen already auto-advanced (see boot(auto)); here we apply the parsed settings in order:
+// sample, buffer, delay, then REPLAY and the evidence dialog, and finally any ignored-parameter
+// notices. parseDeepLink in rules.js did the pure parsing; this only drives the interface.
+function showDeepLinkNotice(ignored) {
+  if (!ignored.length) return;
+  const result = $("result");
+  const box = document.createElement("div");
+  box.className = "deeplink-notice";
+  box.setAttribute("role", "note");
+  for (const ig of ignored) {
+    const p = document.createElement("p");
+    // "Link setting delay=9 was ignored. Delay must be 0 to 5."
+    p.textContent = `Link setting ${ig.param}=${ig.value} was ignored. ${ig.reason}`;
+    box.append(p);
+  }
   result.prepend(box);
+}
+async function applyDeepLink(deep, deepActive) {
+  if (!deepActive) return;
+  // Resolve the sample. The demo month is `sample`; the six worked months come from the menu,
+  // which loads in parallel at startup, so wait briefly for it if a non-demo id was asked.
+  if (deep.sample) {
+    let sc = null;
+    if (deep.sample === "demo") {
+      sc = sample;
+    } else {
+      for (let i = 0; i < 40 && !scenarioMenu.length; i++) await new Promise((r) => setTimeout(r, 50));
+      const hit = scenarioMenu.find((x) => x.id === deep.sample);
+      sc = hit ? hit.scenario : null;
+    }
+    if (sc) load(sc);
+    else if (deep.sample === "demo") showSampleWarning(); // the demo month never downloaded
+  }
+  if (!state.scenario) return;
+  // Buffer before delay so the cushion is in place when the stress row and chart render.
+  if (deep.buffer !== null) {
+    const v = deep.buffer === 0 ? "0.00" : `${deep.buffer}.00`;
+    $("buffer").value = v;
+    if (v === "0.00") delete state.scenario.min_buffer; else state.scenario.min_buffer = v;
+    state.mode = "original"; refresh();
+  }
+  if (deep.delay !== null) {
+    state.scenario.ghost_delay_days = deep.delay;
+    state.mode = "original"; renderDelay(); refresh();
+  }
+  if (deep.replay) {
+    hideSteps(true);
+    state.played = true;
+    state.mode = "replay";
+    if (!refresh()) state.mode = "original";
+  }
+  if (deep.evidence) {
+    const dlg = $("evidence-dialog");
+    if (typeof dlg.showModal === "function" && !dlg.open) $("evidence-open").click();
+  }
+  showDeepLinkNotice(deep.ignored);
 }
 
 async function main() {
+  const deep = parseDeepLink(location.search);
+  const deepActive = deep.sample !== null || deep.delay !== null || deep.buffer !== null || deep.replay || deep.evidence || deep.ignored.length > 0;
   loadScenarioMenu();
   const pyPromise = loadPython().catch((err) => { throw new Error(`Python failed to load: ${err.message}`); });
   // Try the sample month while boot runs. A failure no longer swaps in a blank month
@@ -819,7 +974,8 @@ async function main() {
   sample = sampleData; // null until a successful load or RETRY
 
   try {
-    await boot(pyPromise);
+    // Deep link: the boot screen advances on its own once Python is ready, no PRESS START click.
+    await boot(pyPromise, deepActive);
   } catch (err) {
     // Item 10: startup error with Retry button
     $("boot-text").textContent += `\n\nCOULD NOT START:\n${err.message}`;
@@ -980,6 +1136,7 @@ async function main() {
   setupEvidence();
   setupBills({ api: () => state.api, getScenario: () => state.scenario, confirmReplace,
     applyScenario: (sc) => { load(sc, { touched: true }); sfx.blip(); }, audio, sfx });
+  await applyDeepLink(deep, deepActive);
   document.body.dataset.ready = "1";
 }
 main().catch((err) => {

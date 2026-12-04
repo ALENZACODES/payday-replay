@@ -87,6 +87,36 @@ The save file round-trips `min_buffer`, written only when it is not 0 so files s
 Validates: Requirements 9.1 to 9.5.
 
 
+## Deep links (Requirement 10)
+
+`parseDeepLink(search)` in `docs/rules.js` is a pure function: query string in, `{sample, delay, buffer, replay, evidence, ignored}` out. It reads parameters with `URLSearchParams`, so a repeated parameter resolves to its first value. Only `sample`, `delay`, `buffer`, `replay` and `evidence` are recognised; every other key (including `v`) is ignored silently. A recognised key with a value outside its set is dropped from the result and appended to `ignored` as a `{param, value, reason}` record so the interface can name it.
+
+- `sample`: `demo` or one of the six scenario ids. Any other value is ignored. `demo` is the default when at least one recognised parameter is present and `sample` is absent, and `null` when no deep-link parameter is present at all (so a bare URL keeps today's behaviour).
+- `delay`: integer 0 to 5. `buffer`: one of 0, 25, 50, 100. `replay`: exactly `1` to `true`. `evidence`: exactly `1` to `true`.
+
+`app.js` calls `parseDeepLink(location.search)` once in `main()`. When any recognised parameter is present (`sample` resolved, or any of delay/buffer/replay/evidence set, or any ignored entry) the boot screen auto-advances after Python is ready instead of waiting for PRESS START: `boot()` resolves its promise without a click, sound stays locked (no `audio.unlock`/`sfx.start`) until the first real key or pointer gesture, which a one-shot listener then unlocks. The chosen sample loads, the delay and buffer are applied, REPLAY is pressed if asked, the evidence dialog opens if asked, and any ignored parameters print one notice each in the result area ("Link setting delay=9 was ignored. Delay must be 0 to 5.").
+
+Validates: Requirements 10.1 to 10.10.
+
+## Cushion line and warning-coloured replay low (Requirement 9.7, 9.8)
+
+`renderChart` draws the ZERO line as today. When `state.result.shortfall` carries a `buffer` above 0 (or the scenario's `min_buffer` is above 0), it also draws a dashed horizontal line at the cushion in the Mist colour with a "CUSHION $N" label; at buffer 0 no cushion line is drawn. The replay low score (`s-replay`) and the replay timeline line use the warning colour (Danger) instead of the success colour (Replay) when the replay worst balance is below the cushion, even when it is at or above zero. This is one comparison, `rep.worst < bufferCents`, with `bufferCents` read from the result. Contrast stays at or above WCAG AA because Danger `#FF8994` on the panel background already meets AA.
+
+Validates: Requirements 9.7, 9.8.
+
+## Invalid field marking (Requirement 6.25)
+
+`api.run` returns an `errors` list of readable strings. `app.js` maps each error to the field it concerns (amount, day, alt_day, label of a row, or the starting balance / horizon / buffer) and sets `aria-invalid="true"` plus `aria-describedby` on that input, pointing at a per-field message node that reads "Check the red box". CSS on `[aria-invalid="true"]` draws a red outline of at least 2px, so the cue is not colour alone (an outline, plus the describing text). When a later analyze pass returns without that field's error, `aria-invalid` and `aria-describedby` are removed. The four cases exercised are a register amount `abc`, a day of 45 (out of 1..horizon), an empty description and a non-numeric starting balance.
+
+Validates: Requirement 6.25.
+
+## RETRY warning position (Requirement 6.26)
+
+`showSampleWarning` prepends the warning box to the Timeline panel (`section.play`), before the register and chart in reading order and inside the first screen at 1024x768, rather than deep inside the result area. Focus is not moved to it, so a keyboard user is not pulled away from where they were. The RETRY button still re-fetches `sample.json` and loads the sample on success.
+
+Validates: Requirement 6.26.
+
+
 ## Correctness properties
 
 1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.

@@ -314,3 +314,39 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 73. Session 8 production interface checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build14.txt` and `evidence/development-log.md` has a Session 8 entry.
   - _Requirements: 6.19, 6.20, 6.21, 6.22, 6.23, 6.24, 9.6_
+
+- [x] 74. parseDeepLink pure function in docs/rules.js
+  - Add `parseDeepLink(search)` to `docs/rules.js`: query string in, `{sample, delay, buffer, replay, evidence, ignored}` out, no page access. Recognises `sample` (demo or the six scenario ids), `delay` (0..5), `buffer` (0, 25, 50, 100), `replay` (1), `evidence` (1). Unknown parameters (including `v`) are ignored silently; a known parameter with an invalid value is dropped and appended to `ignored` as `{param, value, reason}`. `sample` defaults to `demo` when any recognised parameter is present and `sample` is absent, and is `null` when no deep-link parameter is present. A repeated parameter uses its first value.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.8, 10.9_
+
+- [x] 75. Unit tests for parseDeepLink
+  - Add tests to `tests/test_rules_js.py` (the existing Node path) covering every example (`?delay=3&replay=1`, `?delay=2&replay=1`, `?delay=2&buffer=100&replay=1`, `?sample=bills-exceed-funds`, `?evidence=1`), the defaults, every invalid value (delay=9, buffer=33, sample=nope, replay=yes), unknown parameters (v=14) and repeated parameters (first wins).
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.8, 10.9_
+
+- [x] 76. Apply deep links on load in app.js
+  - `main()` calls `parseDeepLink(location.search)` once. When any recognised parameter is present the boot screen advances on its own after Python is ready (no PRESS START click) and sound stays off until the first real key or pointer gesture. The chosen sample loads, delay and buffer are set, REPLAY is pressed when `replay=1`, the evidence dialog opens when `evidence=1`, and each ignored parameter prints one short notice in the result area naming it.
+  - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
+
+- [x] 77. Browser checks for deep links
+  - `scripts/smoke_test.py` loads each deep-link example and asserts the exact numbers on screen (+3: closest -$30.00; +2: REPLAY CLEAR; +2 with $100: NO SAFE REPLAY, extra cash $35.00), that `?sample=bills-exceed-funds` loads that scenario and `?evidence=1` opens the dialog, that an invalid value shows the one-line notice, and that the boot screen advanced without a click. axe-core runs (same pinned loader, failing loudly) for each deep-link state.
+  - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 6.22_
+
+- [x] 78. Cushion line on the chart
+  - `renderChart` draws a dashed horizontal line at the cushion, labelled "CUSHION $N" with the amount in use, in addition to the ZERO line, when the cushion is above $0, and none at $0. The smoke test asserts the cushion line exists in the chart SVG at $100 and is absent at $0.
+  - _Requirements: 9.7_
+
+- [x] 79. Warning-coloured replay low below the cushion
+  - The REPLAY LOW score and the replay timeline line use the warning colour, not the success colour, when the replay worst balance is below the cushion, even when it is at or above zero. The smoke test asserts REPLAY LOW is not shown in the success colour at a $100 cushion with Ghost +2 (REPLAY LOW $65.00). Contrast stays at or above WCAG AA.
+  - _Requirements: 9.8_
+
+- [x] 80. Invalid field marking
+  - When validation flags a field, `app.js` sets `aria-invalid="true"`, points `aria-describedby` at a "Check the red box" message, and CSS on `[aria-invalid="true"]` draws a red outline of at least 2px (not colour alone). When the value is fixed the attributes are removed. The smoke test sets and clears `aria-invalid` for a register amount ("abc"), a day out of range (45), an empty description and the starting balance, and checks the outline is at least 2px. axe-core runs for the invalid-field state.
+  - _Requirements: 6.25, 6.22_
+
+- [x] 81. RETRY warning at the top of the Timeline panel
+  - `showSampleWarning` prepends the warning to `section.play`, before the register and chart, visible without scrolling at 1024x768 after the boot screen, without moving focus. The smoke test routes `sample.json` to a 503 once, checks the warning top is within the first 768px at 1024x768, and that RETRY still loads the sample.
+  - _Requirements: 6.26_
+
+- [x] 82. Session 9 interface checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-session9.txt` and `evidence/development-log.md` has a Session 9 entry.
+  - _Requirements: 10.1, 9.7, 9.8, 6.25, 6.26_

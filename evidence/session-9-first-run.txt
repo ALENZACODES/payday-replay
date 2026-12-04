@@ -1,0 +1,32 @@
+Session 9 first run: tests before code, watching them fail.
+
+=== python3 -m pytest -q tests/test_rules_js.py (parseDeepLink unit tests) ===
+FAILED tests/test_rules_js.py::test_deeplink_empty_has_no_sample_and_no_ignored
+FAILED tests/test_rules_js.py::test_deeplink_defaults_sample_to_demo_when_any_recognised_param_present
+FAILED tests/test_rules_js.py::test_deeplink_delay_3_replay - AssertionError:...
+FAILED tests/test_rules_js.py::test_deeplink_delay_2_replay - AssertionError:...
+FAILED tests/test_rules_js.py::test_deeplink_delay_2_buffer_100_replay - Asse...
+FAILED tests/test_rules_js.py::test_deeplink_sample_scenario_id - AssertionEr...
+FAILED tests/test_rules_js.py::test_deeplink_evidence - AssertionError: file:...
+FAILED tests/test_rules_js.py::test_deeplink_every_delay_0_to_5 - AssertionEr...
+FAILED tests/test_rules_js.py::test_deeplink_every_valid_buffer - AssertionEr...
+FAILED tests/test_rules_js.py::test_deeplink_invalid_delay_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_invalid_buffer_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_invalid_sample_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_invalid_replay_is_ignored_and_named
+FAILED tests/test_rules_js.py::test_deeplink_unknown_parameters_are_ignored_silently
+FAILED tests/test_rules_js.py::test_deeplink_repeated_parameter_first_wins - ...
+15 failed, 7 passed in 0.78s
+
+The 15 parseDeepLink tests fail because R.parseDeepLink is not yet defined in docs/rules.js:
+  SyntaxError / ReferenceError: parseDeepLink is not exported (node exits non-zero).
+
+=== python3 scripts/smoke_test.py ===
+All pre-existing checks (through the 200% zoom width check) pass. The first new
+Session 9 check fails: a deep-link page never reaches body[data-ready='1'] because
+the boot screen does not yet auto-advance when a deep-link parameter is present.
+
+playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 120000ms exceeded.
+Call log:
+  - waiting for locator("body[data-ready='1']") to be visible
+
