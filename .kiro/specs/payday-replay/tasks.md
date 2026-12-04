@@ -526,3 +526,19 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 128. Session 19 reviewer checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py`, `python3 scripts/layout_check.py`, `python3 scripts/smoke_test.py`, `python3 scripts/smoke_extra_life.py`, `python3 scripts/smoke_transport.py`, `python3 scripts/smoke_files.py` and `python3 scripts/smoke_session19.py` all pass; `model.py`, `engine.py`, `optimizer.py` and `api.py` unchanged by sha256sum; `docs/` has no stamp other than `?v=16`; sample numbers unchanged. Append a Session 19 entry to `evidence/development-log.md`.
   - _Requirements: 6.53, 6.54, 9.11, 10.18_
+
+- [x] 129. Session 20 spec and failing tests first (A and B)
+  - Append acceptance criteria 6.55 and 6.56 to `requirements.md`, design notes for both parts to `design.md`, and these tasks to `tasks.md`. Add `tests/test_glyphs.py` (Part A) and `scripts/smoke_session20.py` (Part B, importing `serve`, `pick_sample`, `accept_if_asked`, `ensure_axe`, `axe_state` from `scripts/smoke_test.py` and copying its style and `CHROME` handling). Run `python3 -m pytest -q tests/test_glyphs.py` and `python3 scripts/smoke_session20.py` BEFORE any implementation and save the trimmed failing output to `evidence/session-20-first-run.txt`.
+  - _Requirements: 6.55, 6.56_
+
+- [x] 130. Part A: replace the missing button glyphs with inline pixel SVG icons
+  - In `docs/extra-life.js` replace `&#10022;` on EXTRA LIFE and `&#9760;` on HAUNT ALL with original `aria-hidden="true"` inline pixel-grid SVG icons sized to the button text, filled with the Shadow `#070A14` palette colour; keep the accessible names unchanged. `tests/test_glyphs.py` passes: no button label character is outside the Press Start 2P cmap. `scripts/smoke_extra_life.py` still passes.
+  - _Requirements: 6.55_
+
+- [x] 131. Part B: keep GOT IT clear of the sticky controls bar
+  - Add `scroll-margin-bottom` to `#steps-x` in `docs/style.css` equal to the sticky bar height plus a gap, so `scrollIntoView` and focus never leave GOT IT under `.play .controls`. Run `python3 scripts/layout_check.py` after the CSS change. `scripts/smoke_session20.py` passes at 320x640, 360x740, 390x844 and 1366x768 (GOT IT fully above the bar, after scroll and after tab). No bar or card redesign; no result, verdict, proof or sample change.
+  - _Requirements: 6.56_
+
+- [x] 132. Session 20 reviewer checks run
+  - `python3 -m pytest -q`, `python3 scripts/check_sample.py`, `python3 scripts/layout_check.py`, `python3 scripts/smoke_test.py`, `python3 scripts/smoke_extra_life.py`, `python3 scripts/smoke_transport.py`, `python3 scripts/smoke_files.py` and `python3 scripts/smoke_session20.py` pass; save the last output of `smoke_session20.py` to `evidence/smoke-session-20.txt`; confirm the four engine files are byte-for-byte unchanged; every `?v=17` stamp and b17 link unchanged. Append a Session 20 entry to `evidence/development-log.md`.
+  - _Requirements: 6.55, 6.56_

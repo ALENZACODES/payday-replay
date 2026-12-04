@@ -246,6 +246,28 @@ A `1986 DEMO` button (`#btn-1986-demo`) sits next to `1986 VIEW`. Its handler re
 
 No money math changes. No Python engine file changes.
 
+## Session 20: screenshot polish (Requirements 6.55, 6.56)
+
+Build 17 screenshots showed two interface bugs. Spec-first, with the new tests failing first (saved in `evidence/session-20-first-run.txt`). No financial logic changes; no edit to `docs/py/model.py`, `engine.py`, `optimizer.py` or `api.py`; no result, verdict, proof sentence or sample number changes. No money arithmetic in JavaScript.
+
+### Part A: missing button glyphs (Requirement 6.55)
+
+`docs/extra-life.js` prefixed its two gold buttons with HTML entities that Press Start 2P does not contain: `&#10022;` (✦ U+271F) on EXTRA LIFE and `&#9760;` (☠ U+2620) on HAUNT ALL. The browser fell back to a system font for just that character, which rendered as a stray box/dot before the label in the screenshots. (The REPLAY button's `&#9654;` ▶ U+25B6 is in the font's cmap, so it is fine and unchanged.)
+
+Fix: replace both entities with an original inline pixel-grid SVG icon, `aria-hidden="true"`, sized to the button text (`width`/`height` of `1em`), filled with the Shadow colour `#070A14` from the steering palette (a hard pixel mark on the gold button face). EXTRA LIFE gets a small pixel heart (an extra life); HAUNT ALL gets a small pixel ghost echoing the Ghost Mode sprite. The SVGs are drawn on a coarse integer grid (hard edges, no anti-aliasing paths), consistent with the 16-bit look. The buttons' accessible names are unchanged (the icon is `aria-hidden`, the text label stays).
+
+The guard against regressions is `tests/test_glyphs.py`. It reads the bundled `docs/fonts/PressStart2P-Regular.ttf` cmap with the Python standard library only (a small TrueType `cmap` format-4 parser in the test, no third-party font library), collects every character used in a button label — every `<button>`'s text in `docs/index.html` and every button label string built in `docs/*.js` (the EXTRA LIFE and HAUNT ALL labels, found by a narrow regex on the `<button ...>LABEL</button>` template literals) — resolves HTML entities to their code points, and asserts each code point is mapped by the cmap. An unmapped character (such as the old ✦ or ☠) fails the test. The register hint's `&#9888;` ⚠ is in a `<p>`, not a button, and is out of scope.
+
+Validates: Requirement 6.55.
+
+### Part B: GOT IT under the sticky bar (Requirement 6.56)
+
+The three-steps card (`#steps`) sits inside the Timeline panel above the chart, and `.play .controls` is `position: sticky; bottom: 0`. On a short phone the sticky bar overlaps the bottom of the panel's scrolled content, so the GOT IT button (`#steps-x`) can be covered by the bar, and tabbing to it does not lift it clear because `scrollIntoView` stops when the element is in the layout viewport even if the sticky bar paints over it.
+
+Fix, without redesigning the bar or the card: add `scroll-margin-bottom` to `#steps-x` equal to the sticky bar's height plus a small gap, so any `scrollIntoView` (including the browser's focus-driven scroll on Tab) leaves room for the bar and never parks the button under it. The sticky bar keeps its own `z-index`, so this is purely a scroll-anchoring change. The smoke script checks, at 320x640, 360x740, 390x844 and 1366x768, that after the app is ready the GOT IT button is either fully above the sticky bar already or, once scrolled/focused into view, has its bottom edge above the bar's top edge, and that tabbing focus to it leaves it fully clear of the bar.
+
+Validates: Requirement 6.56.
+
 
 ## Correctness properties
 

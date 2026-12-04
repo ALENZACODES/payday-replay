@@ -298,6 +298,11 @@ td input, td select { vertical-align: middle; }
 .steps li b { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; background: var(--gold); color: var(--shadow); font-family: var(--px); font-size: 13px; }
 .steps .btn-small { margin: 0; min-height: 36px; padding: 8px 10px; }
 .steps-x { margin-left: auto; }
+/* Keep GOT IT clear of the sticky controls bar: any scrollIntoView or focus-driven
+   scroll (Tab) leaves room for the bar below the button, so it is never parked under
+   `.play .controls` on a phone (Requirement 6.56). Scroll anchoring only; the bar and
+   the card are unchanged. 150px comfortably clears the bar (about 118-128px tall). */
+#steps-x { scroll-margin-bottom: 150px; }
 .bills-opts { border: 3px solid var(--steel); margin: 0 0 8px; padding: 8px 12px 10px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
 .bills-opts legend { font-family: var(--px); font-size: 10px; color: var(--gold); padding: 0 6px; }
 .bills-opts label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

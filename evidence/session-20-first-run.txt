@@ -1,0 +1,38 @@
+Session 20 — first run (tests before implementation)
+Recorded: 2026-12-04T17:30:46Z
+
+=== Part A: python3 -m pytest -q tests/test_glyphs.py ===
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+______________ test_every_button_label_char_is_in_press_start_2p _______________
+
+    def test_every_button_label_char_is_in_press_start_2p():
+        cps = font_code_points(FONT)
+        offenders = []
+        for src, label in button_labels():
+            for ch in label:
+                if ch in ("\n", "\t", "\r"):
+                    continue
+                if ord(ch) not in cps:
+                    offenders.append((src, label, hex(ord(ch)), ch))
+>       assert not offenders, (
+            "button labels use characters Press Start 2P cannot draw "
+            "(they render as a fallback box/dot): " + repr(offenders)
+        )
+E       AssertionError: button labels use characters Press Start 2P cannot draw (they render as a fallback box/dot): [('extra-life.js', '` +\n    `✦ EXTRA LIFE', '0x2726', '✦'), ('extra-life.js', '` +\n    `☠ HAUNT ALL', '0x2620', '☠')]
+E       assert not [('extra-life.js', '` +\n    `✦ EXTRA LIFE', '0x2726', '✦'), ('extra-life.js', '` +\n    `☠ HAUNT ALL', '0x2620', '☠')]
+
+tests/test_glyphs.py:140: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_glyphs.py::test_every_button_label_char_is_in_press_start_2p
+1 failed, 2 passed in 0.11s
+
+=== Parts A and B: python3 scripts/smoke_session20.py (trimmed, HTTP log lines removed) ===
+Traceback (most recent call last):
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay-s20/scripts/smoke_session20.py", line 149, in <module>
+    main()
+    ~~~~^^
+  File "/workspace/shared/hackathons/kiroween-2026/payday-replay-s20/scripts/smoke_session20.py", line 61, in main
+    assert el["hasSvg"], "EXTRA LIFE should carry an inline SVG icon"
+           ~~^^^^^^^^^^
+AssertionError: EXTRA LIFE should carry an inline SVG icon

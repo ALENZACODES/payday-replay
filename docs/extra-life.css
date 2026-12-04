@@ -39,6 +39,15 @@
   margin-top: 4px;
 }
 
+/* The inline pixel icon on EXTRA LIFE and HAUNT ALL: sized to the text, a hard pixel mark
+   (Shadow #070A14) on the gold button face, drawn in the JS so it never falls back to a
+   font glyph. A tiny right gap sets it off from the label. */
+.btn-ico {
+  display: inline-block;
+  vertical-align: -0.1em;
+  margin-right: 6px;
+}
+
 /* A dashed rule above the Haunt All block, echoing the register's dashed row lines. */
 .haunt-all {
   margin-top: 12px;
