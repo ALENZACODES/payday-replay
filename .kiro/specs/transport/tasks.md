@@ -1,0 +1,11 @@
+# Tasks: Headline and transport
+- [x] 1. Failing checks for the headline (tests/test_headline_static.py, scripts/smoke_transport.py part A)
+  - _Requirements: 1.1 to 1.7_
+- [x] 2. docs/headline.js, docs/headline.css and the app.js edits
+  - _Requirements: 1.1 to 1.7_
+- [x] 3. Failing checks for the transport (tests/test_transport_static.py, scripts/smoke_transport.py part B)
+  - _Requirements: 2.1 to 2.8_
+- [x] 4. docs/transport.js and docs/transport.css
+  - _Requirements: 2.1 to 2.8_
+- [x] 5. Session 16 checks run: pytest, check_sample, smoke_test (unchanged) and smoke_transport all pass
+  - _Requirements: 1.1 to 2.8_

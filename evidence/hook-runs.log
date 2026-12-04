@@ -410,3 +410,15 @@ ERROR tests/test_judges_page.py::test_every_repo_link_is_pinned_to_b16 - Attr...
 4 failed, 349 passed, 6 errors in 15.72s
 sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
 exit codes: pytest=1 sample=0
+== 2026-12-04 11:01:46 EST  hook=financial-agent-save
+FAILED tests/test_headline_static.py::test_headline_does_no_money_formatting
+FAILED tests/test_headline_static.py::test_app_js_dispatches_refresh_events
+3 failed, 359 passed in 14.72s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0
+== 2026-12-04 11:02:08 EST  hook=financial-agent-save
+FAILED tests/test_transport_static.py::test_transport_does_no_money_formatting
+FAILED tests/test_transport_static.py::test_chart_svg_carries_its_scale - Ass...
+6 failed, 359 passed in 15.90s
+sample: on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00, 4 schedules, 2 changes, REPLAY CLEAR
+exit codes: pytest=1 sample=0

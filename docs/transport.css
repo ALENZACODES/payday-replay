@@ -1,0 +1,72 @@
+/* Transport bar (spec .kiro/specs/transport, Requirement 2).
+   Palette and fonts from .kiro/steering/visual-design.md only. */
+
+/* The chart becomes the positioning context for the overlay. */
+#chart {
+  position: relative;
+}
+
+/* The overlay sits over the chart, drawing only a playhead line and a dimming rectangle. */
+#transport-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#transport {
+  margin: 10px 0 6px 0;
+}
+
+#transport.hidden {
+  display: none;
+}
+
+#transport .tp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+#transport .tp-btn {
+  font-family: "Press Start 2P", monospace;   /* headings/controls */
+  font-size: 12px;
+  line-height: 1.2;
+  color: #F7EFD6;                 /* Cream */
+  background: #425475;            /* Steel */
+  border: 3px solid #6378A0;      /* Steel Light bevel */
+  border-radius: 0;               /* hard edges */
+  box-shadow: 3px 3px 0 #070A14;  /* Shadow */
+  padding: 10px 12px;
+  min-height: 44px;               /* at least 44px tall */
+  cursor: pointer;
+}
+
+#transport .tp-btn:active {
+  box-shadow: 1px 1px 0 #070A14;
+  transform: translate(2px, 2px);
+}
+
+#transport .tp-slider {
+  flex: 1 1 140px;
+  min-width: 120px;
+  min-height: 44px;
+  accent-color: #F9DC89;          /* Gold */
+}
+
+#transport .tp-btn:focus-visible,
+#transport .tp-slider:focus-visible {
+  outline: 3px solid #F9DC89;     /* Gold focus ring */
+  outline-offset: 2px;
+}
+
+#transport .tp-readout {
+  font-family: "VT323", monospace;             /* body */
+  font-size: 20px;                             /* at least 20px */
+  line-height: 1.3;
+  color: #CFD6EA;                 /* Mist secondary text */
+  margin: 8px 0 0 0;
+  overflow-wrap: anywhere;
+}

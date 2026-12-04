@@ -8,6 +8,8 @@ const $ = (id) => document.getElementById(id);
 // All user-supplied strings go through esc() before touching innerHTML.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+import "./headline.js?v=16";
+import "./transport.js?v=16";
 import { createAudio } from "./audio.js?v=16";
 import { setupBills } from "./bills.js?v=16";
 import { replayShortNote, dailyRows, parseDeepLink, buildDeepLink, dayLabel, replayBalanceNote, ghostBoredNote, cushionVerdictNote } from "./rules.js?v=16";
@@ -534,7 +536,7 @@ function renderChart() {
   const n = r.horizon;
   const x = (d) => L + (d / n) * (W - L - R);
   const y = (c) => T + ((hi - c) / (hi - lo)) * (H - T - B);
-  let s = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" data-w="${W}" data-h="${H}" data-l="${L}" data-r="${R}" data-t="${T}" data-b="${B}" data-n="${n}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">`;
   s += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="#FF8994" opacity="0.12"/>`;
   for (let d = 0; d <= n; d += 1) s += `<rect x="${x(d) - 1}" y="${H - B}" width="2" height="${d % 5 === 0 ? 10 : 5}" fill="#425475"/>`;
   // Item 6.28: at narrow widths the day labels would collide, so thin them. The screen gap between
@@ -801,9 +803,11 @@ function refresh(quiet = false) {
   updateReplayHint();
   if (!ok) {
     clearResult();
+    document.dispatchEvent(new CustomEvent("payday:refresh", { detail: { ok: false } }));   // add-on modules clear their blocks
     return false;
   }
   renderChart(); renderDaily(); renderResult(); ensureOrder(); markMoves(); markBalances(); renderStress(); saveSlot();
+  document.dispatchEvent(new CustomEvent("payday:refresh", { detail: { ok: true } }));   // add-on modules redraw from window.__payday.state
   // A falling ghost tone when the balance newly goes below zero (not on the first reveal).
   const neg = state.result.worst_before < 0;
   if (wasNeg === false && neg) sfx.ghost();

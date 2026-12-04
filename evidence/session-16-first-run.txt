@@ -1,0 +1,26 @@
+=== Session 16, lane 3: first (failing) run, before any implementation ===
+
+--- python3 -m pytest -q tests/test_headline_static.py tests/test_transport_static.py ---
+E       AssertionError: app.js must import ./headline.js?v=16 (see APP.JS EDITS edit 1)
+tests/test_headline_static.py:18: AssertionError
+E       FileNotFoundError: [Errno 2] No such file or directory: '/workspace/shared/hackathons/kiroween-2026/payday-replay-lane3/docs/headline.js'
+/usr/lib/python3.13/pathlib/_local.py:539: FileNotFoundError
+E       AssertionError: expected exactly one ok:false dispatch, found 0
+tests/test_headline_static.py:35: AssertionError
+E       AssertionError: app.js must import ./transport.js?v=16 (see APP.JS EDITS edit 1)
+tests/test_transport_static.py:16: AssertionError
+E       FileNotFoundError: [Errno 2] No such file or directory: '/workspace/shared/hackathons/kiroween-2026/payday-replay-lane3/docs/transport.js'
+/usr/lib/python3.13/pathlib/_local.py:539: FileNotFoundError
+E           AssertionError: renderChart svg line must carry data-w="${W}" (APP.JS EDITS edit 2)
+tests/test_transport_static.py:33: AssertionError
+FAILED tests/test_headline_static.py::test_headline_module_is_imported_with_the_build_stamp
+FAILED tests/test_headline_static.py::test_headline_does_no_money_formatting
+FAILED tests/test_headline_static.py::test_app_js_dispatches_refresh_events
+FAILED tests/test_transport_static.py::test_transport_module_is_imported_with_the_build_stamp
+FAILED tests/test_transport_static.py::test_transport_does_no_money_formatting
+FAILED tests/test_transport_static.py::test_chart_svg_carries_its_scale - Ass...
+6 failed in 0.13s
+
+--- python3 scripts/smoke_transport.py (part A, fails at the first headline assertion) ---
+TimeoutError: Page.wait_for_selector: waiting for locator("#headline:not(.hidden)") to be visible
+(no #headline element exists yet; docs/headline.js and docs/transport.js are not written)
