@@ -52,6 +52,8 @@ def main():
         save(panel, "02-ghost-mode.jpg")
         pg.click("#btn-replay"); pg.wait_for_timeout(700)
         assert pg.inner_text("#s-replay b").strip() == "$65.00"
+        pg.locator("#result").scroll_into_view_if_needed()
+        pg.wait_for_timeout(200)
         save(panel, "03-replay.jpg")
         pg.click("#btn-rewind"); pg.click("#delay-btns [data-delay='3']"); pg.click("#btn-replay"); pg.wait_for_timeout(700)
         assert pg.inner_text("#verdict").strip() == "NO SAFE REPLAY"

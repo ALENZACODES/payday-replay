@@ -147,3 +147,8 @@ Sessions 9 and 10 made the Build 15 fixes in Kiro. These pieces around them were
 * The in-app HOW KIRO WAS USED dialog lists sessions 9 and 10, says the financial hook ran by itself 43 times, and its share sentence names the mixed session 6 commit.
 * The judges page generator is pinned to the b15 tag, and its fonts carry the build stamp.
 * The judges page, KIRO.md, the README, the evidence matrix and this file were updated for 317 tests, 89 tasks, the deep links and the new share count. The storyboard and screenshots were retaken from Build 15.
+
+## Build 16 write-up (Dec 4, after session 13)
+
+* `scripts/kiro_share.py` now counts sessions 11, 12 and 13 as Kiro (commits 229e1b3, f107cfd and bcbb4a6) along with sessions 1, 2, 4, 5, 7, 8, 9 and 10. Session 6 stays mixed and is not credited to Kiro (527 code lines, 16 test lines). Recounted at bcbb4a6: 2,563 of 7,690 code lines (33 percent) and 1,695 of 3,241 test lines (52 percent).
+* The judges page was cut from about 3,200 words to about 2,500, hook wording and the evidence dialog were updated for 54 automatic hook runs and sessions 11 to 13, and links, the share file, KIRO.md, the README and the evidence matrix were pinned to Build 16 and the b16 tag. The storyboard was retaken from this build.
