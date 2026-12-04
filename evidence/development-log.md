@@ -194,3 +194,46 @@ KIRO.md: the three exact replacements from the session prompt (Custom agents par
 The layout-regression hook fired by itself during this session (21 `hook=layout-agent-save` entries in `evidence/hook-runs.log` on 2026-12-04 from my `docs/` saves), so no manual log entry was written by hand.
 
 Final counts: `python3 -m pytest -q` 370 passed (was 359; 11 Session 14 tests added); `python3 scripts/check_sample.py` prints on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00; `python3 scripts/layout_check.py` PASS at all 13 widths; `python3 scripts/smoke_test.py` passes with the new Session 14 blocks (`evidence/smoke-session-14.txt`, `evidence/layout-check-session-14.txt`). `docs/` still carries no stamp other than `?v=16` and no tag other than b16. Sessions 11–13 checks still pass.
+
+## Session 19 — four review additions (spec first, tests failing first)
+
+Four small additions from an outside review of Build 16, done spec-first with the tests written and
+failing before any implementation (`evidence/session-19-first-run.txt`): 12 unit tests in
+`tests/test_rules_js.py` failed on missing `customBufferProblem`/`buildPlanText` and the new
+deep-link buffer rule, and `scripts/smoke_session19.py` stopped at Part A because the cushion select
+had no "Custom..." option. No Python engine file was touched: `model.py`, `engine.py`, `optimizer.py`
+and `api.py` are byte-identical to commit 019ef32 by sha256sum. All new money decisions are pure
+functions in `docs/rules.js`; JavaScript never does money arithmetic.
+
+- **Part A, custom safety cushion (Requirements 9.11, 10.18).** Added `customBufferProblem(value)` to
+  `docs/rules.js` (whole dollar 0–1000, else a readable error), a fifth `Custom…` option plus a
+  hidden whole-dollar input `#buffer-custom` in `docs/index.html`, and the wiring in `docs/app.js`
+  (`paintBuffer`, `applyCustomBuffer`). `parseDeepLink`/`buildDeepLink` now accept any whole dollar
+  0–1000 for `buffer` (an out-of-range or non-integer value is named in `ignored`). The existing
+  deep-link buffer tests were updated to the new rule.
+- **Part B, downloadable action plan (Requirement 6.53).** `buildPlanText(ctx)` in `docs/rules.js`
+  builds the plan only from strings the engine returned or the page shows; `app.js` adds a `SAVE PLAN`
+  button (`#btn-plan`, ≥44 px) shown only on a feasible replay with at least one move, and downloads
+  `payday-replay-plan.txt`.
+- **Part C, one-click Resurrection (Requirement 6.54).** New `docs/sample-1986.qif` (an original
+  `!Type:Bank` Quicken file with padded `D10/ 1'85` dates, five months, recurring rent/hydro/phone and
+  two monthly paychecks) and the paired base month `docs/sample-1986.json`. A `1986 DEMO` button reads
+  the QIF through the real path (`qifToRows` → CSV → `api.run_bills` → `api.run_add_bills`), loads the
+  month, turns 1986 VIEW on, sets delay 2 and runs REPLAY, with a status line "Read 20 QIF records
+  from a 1986-style file, found 3 bills and 2 paychecks." The resulting lows and ending are pinned by
+  the Python engine in `tests/test_sample_1986.py` (on-time $20.00, ghost -$5.00, replay $215.00,
+  ending $1,095.00), never hand-typed in the page.
+- **Part D, sticky controls never cover focus.** `docs/style.css` gives the scroll container
+  `scroll-padding-bottom` equal to the sticky bar height (128 px desktop, 118 px phone). To keep the
+  REPLAY verdict in view at every height, `scrollResultIntoView` now measures the usable height as the
+  viewport minus the bar before choosing the centre-vs-top scroll (so the added bottom padding never
+  pushes the verdict off the top).
+
+Final counts: `python3 -m pytest -q` 448 passed, 1 skipped (was 433; 15 tests added across
+`tests/test_rules_js.py` and `tests/test_sample_1986.py`); `python3 scripts/check_sample.py` still
+prints on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00; `python3
+scripts/layout_check.py` PASS at all 13 widths; `scripts/smoke_test.py`, `scripts/smoke_extra_life.py`,
+`scripts/smoke_transport.py`, `scripts/smoke_files.py` and the new `scripts/smoke_session19.py` all
+pass (the last saved to `evidence/smoke-session-19.txt`, axe 0 violations in every new state). `docs/`
+carries no stamp other than `?v=16`; the new `sample-1986.qif` and `sample-1986.json` are fetched as
+`?v=16`. No commit, push or tag was made; committing is left to a human.

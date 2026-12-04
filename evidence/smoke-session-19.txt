@@ -1,0 +1,12 @@
+axe custom cushion, invalid value: 0 violations
+Part A: Custom cushion 75 draws CUSHION $75; 1001 shows aria-invalid and keeps $75; ?buffer=75 selects Custom; ?buffer=100 selects the preset
+axe SAVE PLAN shown (replay with moves): 0 violations
+Part B: ?delay=2&replay=1 shows SAVE PLAN (>=44px), downloads payday-replay-plan.txt with the expected strings
+Part B: ?delay=3&replay=1 (NO SAFE REPLAY) shows no SAVE PLAN button
+axe 1986 DEMO result: 0 violations
+Part C: 1986 DEMO -> 1986 VIEW on, delay 2, REPLAY CLEAR, pinned tiles $20.00 / -$5.00 / $215.00 / $1,095.00, status names 20 records, 3 bills, 2 paychecks; save slot untouched
+Part C: 1986 DEMO on an edited register asks first; KEEP MY MONTH leaves the month and view unchanged
+Part D: at 320x640, scroll-padding-bottom 118px >= bar 118px; focused controls and score tiles land above the sticky bar
+Part D: at 390x844, scroll-padding-bottom 118px >= bar 118px; focused controls and score tiles land above the sticky bar
+Part D: at 1366x768, scroll-padding-bottom 128px >= bar 128px; focused controls and score tiles land above the sticky bar
+smoke_session19 passed: http://127.0.0.1:41783/

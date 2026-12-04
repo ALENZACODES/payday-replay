@@ -1,0 +1,10 @@
+{
+  "name": "1986 resurrection",
+  "start_balance": "750.00",
+  "horizon_days": 30,
+  "ghost_delay_days": 2,
+  "transactions": [
+    {"id": "pay", "label": "Payroll", "amount": "1100.00", "day": 6, "kind": "income", "delayable": true},
+    {"id": "splurge", "label": "Record Player", "amount": "-220.00", "day": 4, "kind": "flexible", "alt_day": 12}
+  ]
+}

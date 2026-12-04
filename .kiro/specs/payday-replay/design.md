@@ -228,6 +228,25 @@ Root causes, one line each. Controls row: `#btn-share` asks for the whole row (`
 No money math changes. No Python engine file changes. All new decisions are pure functions in `docs/rules.js` or `docs/bills.js` so they are unit tested in Node from pytest.
 
 
+## Session 19: review fixes (Requirements 9.11, 10.18, 6.53, 6.54)
+
+Four small additions from an outside review of Build 16. No Python engine file (`model.py`, `engine.py`, `optimizer.py`, `api.py`) is touched; every new decision is a pure function in `docs/rules.js` so it is unit tested in Node from pytest, and the browser work is interface glue. Money stays integer cents from the engine; JavaScript formats, never computes.
+
+### Part A — custom safety cushion (Requirements 9.11, 10.18)
+The `#buffer` select gets a fifth option `value="custom"`. Choosing it reveals a whole-dollar number input (`#buffer-custom`, 0 to 1000). A pure helper `customBufferProblem(value)` in `docs/rules.js` returns the field's error string (or `null`) for a value that is empty, not a whole number, or out of range; the interface sets `aria-invalid` and the real error text the same way `markInvalidFields` does for other fields, and leaves the last good `min_buffer` in force on an invalid value. The engine already accepts any cushion 0 to `MAX_BUFFER_CENTS` (100000), so the scenario's `min_buffer` is just set to the whole-dollar string. Deep links: `parseDeepLink` now accepts any whole dollar 0 to 1000 for `buffer` (not only the four presets); a value out of range or non-integer is dropped into `ignored` with the reason "Cushion must be a whole dollar amount from 0 to 1000." `buildDeepLink` emits the whole-dollar `buffer` when it is non-zero. `applyDeepLink` and the save-slot reload select the preset option when the value is a preset, otherwise select "Custom..." and fill the input. No money arithmetic in JavaScript: `min_buffer` is a dollar string the engine parses with `decimal.Decimal`.
+
+### Part B — downloadable action plan (Requirement 6.53)
+A pure function `buildPlanText(ctx)` in `docs/rules.js` takes a context object assembled only from strings the engine returned or the page already shows (month name, delay, cushion label, the four tile strings, the verdict text, and the moves as `{label, fromDay, toDay, fromLabel, toLabel}`) and returns the plain-text plan. It does no money math; the four tile amounts are passed in as already-formatted strings read from the DOM. `app.js` adds a `SAVE PLAN` button (`#btn-plan`, existing `.btn` classes, min-height 44 px) next to the result, shown only when `state.mode === "replay"` and `state.result.replay.moves.length > 0`, and hidden for a no-move REPLAY CLEAR or a NO SAFE REPLAY. Pressing it builds the text with `buildPlanText`, wraps it in a `text/plain` Blob and downloads `payday-replay-plan.txt`. Calendar dates come from `dayLabel` when "Month starts on" is set. For the demo month at +2 the file carries "Headphones", "day 3 to day 11", "Equipment", "day 5 to day 12", "-$130.00" and "$65.00".
+
+### Part C — one-click Resurrection (Requirement 6.54)
+A `1986 DEMO` button (`#btn-1986-demo`) sits next to `1986 VIEW`. Its handler reuses the real IMPORT BILLS pipeline, not a shortcut: it `fetch`es `docs/sample-1986.qif?v=16`, converts it to CSV through the same `qifToRows`/qif-to-CSV step `bills.js` uses, runs `api.run_bills` to get the review bills, then `api.run_add_bills` against the paired base month `docs/sample-1986.json?v=16` (the same `pairedBase` idea TRY A SAMPLE STATEMENT uses, so the imported bills join a month that carries the two paychecks and the flexible purchase). It asks `confirmReplace` first, loads the resulting month, turns 1986 VIEW on, sets the delay to 2 and runs REPLAY. A status line under the button reports N QIF records, B bills (the review-table count) and P recurring paycheck day-streams, all counted from `qifScan` rows in JavaScript (no money math: paychecks are grouped by calendar day, not by amount). `docs/sample-1986.qif` is an original `!Type:Bank` QIF with Quicken padded dates over five months; its resulting month's lows and ending are pinned in a pytest that runs the file through `qifToRows` (Node) and the Python engine, never hand-typed in the page. The save slot is only touched through the normal `slotWriteAllowed` path.
+
+### Part D — sticky controls never cover focus (no new requirement number; part of 6.48/6.50 family)
+`.play .controls` is `position: sticky; bottom: 0`. To keep a focused element and the score tiles from hiding under it, the scroll container gets `scroll-padding-bottom` equal to the bar height (the bar is capped at 140 px by 6.48, so a fixed value that matches the real bar height is used, measured as about 128 px on desktop and 118 px on a phone). The bar is not redesigned; only scroll padding is added so `scrollIntoView` lands a focused control above the bar at 320x640, 390x844 and 1366x768.
+
+No money math changes. No Python engine file changes.
+
+
 ## Correctness properties
 
 1. **Conservation.** Ending balance equals start plus the sum of all posted amounts.

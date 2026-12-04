@@ -107,6 +107,7 @@
       </div>
       <ul id="moves" class="moves"></ul>
       <p id="proof" class="proof"></p>
+      <p class="plan-row"><button id="btn-plan" class="btn btn-small hidden" type="button" aria-label="Save this plan as a text file you can download">SAVE PLAN</button></p>
       <div id="shortfall" class="shortfall hidden"></div>
     </div>
     <label class="slot"><input id="slot" type="checkbox"> Keep a save slot in this browser</label>
@@ -117,7 +118,9 @@
       <h2 id="reg-h">CHECK REGISTER</h2>
       <span class="chip" id="scenario-name">Student month</span>
       <button id="btn-1986" class="btn btn-small btn-view" type="button" aria-pressed="false" aria-label="1986 view: show the register as green text on black">1986 VIEW</button>
+      <button id="btn-1986-demo" class="btn btn-small" type="button" aria-label="1986 demo: import a 1986-style QIF file, turn on 1986 view, delay payday 2 days and replay in one press">1986 DEMO</button>
     </div>
+    <p id="demo-1986-status" class="hint demo-1986-status" role="status" aria-live="polite"></p>
     <div class="row-fields">
       <label>Starting balance <input id="start-bal" inputmode="decimal" value="540.00"></label>
       <label>Days <input id="horizon" type="number" min="7" max="60" value="30"></label>
@@ -127,7 +130,9 @@
           <option value="25.00">$25</option>
           <option value="50.00">$50</option>
           <option value="100.00">$100</option>
+          <option value="custom">Custom&#8230;</option>
         </select></label>
+      <label id="buffer-custom-wrap" class="buffer-custom-wrap" hidden>Custom cushion $ <input id="buffer-custom" type="number" min="0" max="1000" step="1" inputmode="numeric" aria-label="Custom safety cushion in whole dollars, 0 to 1000"></label>
       <label>Month starts on <input id="month-start" type="date" aria-label="Optional calendar date for day 1, so days show their real date"></label>
     </div>
     <p class="hint day-note">A day here is a day of your month. Day 1 is the first day, and the register runs to the Days number. Bills you import land on their due day of the month.</p>

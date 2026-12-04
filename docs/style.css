@@ -7,6 +7,12 @@
   --px: "Press Start 2P", monospace; --vt: "VT323", monospace;
 }
 * { box-sizing: border-box; }
+/* Part D (Requirement 6.48/6.50 family): .play .controls is a sticky bar at the bottom. Keeping
+   scroll-padding-bottom equal to the bar's height means a focused element (or a score tile) scrolled
+   into view lands above the bar instead of under it. The bar is capped at 140 px (criterion 6.48);
+   128 px matches its real height on desktop, 118 px on a phone. */
+html { scroll-padding-bottom: 128px; }
+@media (max-width: 700px) { html { scroll-padding-bottom: 118px; } }
 html, body { margin: 0; background: var(--midnight); color: var(--cream); font-family: var(--vt); font-size: 22px; }
 body { background-image: radial-gradient(#1f2742 1px, transparent 1px); background-size: 8px 8px; min-height: 100vh; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -108,6 +114,9 @@ tr.moved td.day input { color: var(--replay); }
 /* Deep-link ignored-parameter notice (Requirement 10.8): one short line per ignored setting. */
 .deeplink-notice { margin: 0 0 10px; border-left: 3px solid var(--gold); padding: 6px 10px; }
 .deeplink-notice p { font-size: 20px; color: var(--cream); margin: 0 0 4px; }
+/* SAVE PLAN button (Requirement 6.53): next to the result, at least 44 px tall. */
+.plan-row { margin: 8px 0 2px; }
+#btn-plan { min-height: 44px; }
 /* Invalid field marking (Requirement 6.25): a red outline of at least 2px on a flagged input, so
    the cue is an outline plus the describing text, never colour alone. */
 [aria-invalid="true"] { outline: 3px solid var(--danger); outline-offset: 1px; }
