@@ -1,0 +1,135 @@
+Session 13 first run (tests before code), 2026-12-04T13:15:20Z
+Command: python3 -m pytest -q tests/test_judges_page.py
+All 10 assertions fail/error before implementation:
+  - make_judges_page has no build_html function (6 collection errors)
+  - make_screenshots has no assert_in_frame helper (3 failures)
+  - TAG constant is still the b15 tag (1 failure)
+========================================================================
+
+EEEEFEEFFF                                                               [100%]
+==================================== ERRORS ====================================
+_______ ERROR at setup of test_every_table_wrapper_is_a_focusable_region _______
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+______ ERROR at setup of test_every_table_wrapper_has_an_accessible_name _______
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+_______ ERROR at setup of test_table_wrappers_have_a_visible_focus_ring ________
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+_________________ ERROR at setup of test_no_empty_table_header _________________
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+_________ ERROR at setup of test_every_local_reference_is_stamped_v16 __________
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+___________ ERROR at setup of test_every_repo_link_is_pinned_to_b16 ____________
+
+    @pytest.fixture(scope="module")
+    def html():
+        """The judges page HTML, built fresh from JUDGES.md (not read from disk)."""
+>       return mjp.build_html()
+               ^^^^^^^^^^^^^^
+E       AttributeError: module 'make_judges_page' has no attribute 'build_html'
+
+tests/test_judges_page.py:38: AttributeError
+=================================== FAILURES ===================================
+_______________________ test_tag_constant_is_the_b16_tag _______________________
+
+    def test_tag_constant_is_the_b16_tag():
+>       assert mjp.TAG == EXPECTED_TAG, f"TAG is {mjp.TAG!r}, expected {EXPECTED_TAG!r}"
+E       AssertionError: TAG is 'kiroween-submission-2026-12-04-b15', expected 'kiroween-submission-2026-12-04-b16'
+E       assert 'kiroween-sub...026-12-04-b15' == 'kiroween-sub...026-12-04-b16'
+E         
+E         - kiroween-submission-2026-12-04-b16
+E         ?                                  ^
+E         + kiroween-submission-2026-12-04-b15
+E         ?                                  ^
+
+tests/test_judges_page.py:162: AssertionError
+____________ test_assert_in_frame_passes_when_both_boxes_are_inside ____________
+
+    def test_assert_in_frame_passes_when_both_boxes_are_inside():
+        pg = _StubBox(
+            {"width": 1440, "height": 900},
+            {"#verdict": _box(40, 100, 300, 40), "#s-replay": _box(40, 160, 200, 60)},
+        )
+        # Must not raise.
+>       mss.assert_in_frame(pg, "3-replay.png")
+        ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'make_screenshots' has no attribute 'assert_in_frame'
+
+tests/test_judges_page.py:204: AttributeError
+___________ test_assert_in_frame_raises_when_a_box_is_below_the_fold ___________
+
+    def test_assert_in_frame_raises_when_a_box_is_below_the_fold():
+        pg = _StubBox(
+            {"width": 1440, "height": 900},
+            {"#verdict": _box(40, 950, 300, 40), "#s-replay": _box(40, 160, 200, 60)},
+        )
+        with pytest.raises(AssertionError):
+>           mss.assert_in_frame(pg, "3-replay.png")
+            ^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'make_screenshots' has no attribute 'assert_in_frame'
+
+tests/test_judges_page.py:213: AttributeError
+_________ test_assert_in_frame_raises_when_a_box_is_off_the_right_edge _________
+
+    def test_assert_in_frame_raises_when_a_box_is_off_the_right_edge():
+        pg = _StubBox(
+            {"width": 1440, "height": 900},
+            {"#verdict": _box(40, 100, 300, 40), "#s-replay": _box(1400, 160, 200, 60)},
+        )
+        with pytest.raises(AssertionError):
+>           mss.assert_in_frame(pg, "4-no-safe-replay.png")
+            ^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'make_screenshots' has no attribute 'assert_in_frame'
+
+tests/test_judges_page.py:222: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_judges_page.py::test_tag_constant_is_the_b16_tag - Assertio...
+FAILED tests/test_judges_page.py::test_assert_in_frame_passes_when_both_boxes_are_inside
+FAILED tests/test_judges_page.py::test_assert_in_frame_raises_when_a_box_is_below_the_fold
+FAILED tests/test_judges_page.py::test_assert_in_frame_raises_when_a_box_is_off_the_right_edge
+ERROR tests/test_judges_page.py::test_every_table_wrapper_is_a_focusable_region
+ERROR tests/test_judges_page.py::test_every_table_wrapper_has_an_accessible_name
+ERROR tests/test_judges_page.py::test_table_wrappers_have_a_visible_focus_ring
+ERROR tests/test_judges_page.py::test_no_empty_table_header - AttributeError:...
+ERROR tests/test_judges_page.py::test_every_local_reference_is_stamped_v16 - ...
+ERROR tests/test_judges_page.py::test_every_repo_link_is_pinned_to_b16 - Attr...
+4 failed, 6 errors in 0.21s

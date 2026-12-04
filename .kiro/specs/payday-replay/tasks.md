@@ -450,3 +450,27 @@ Made outside Kiro: IMPORT BILLS (Dec 3 2026, commit d9b8126 at 10:16 PM, no Kiro
 - [x] 107. Session 12 reviewer checks run
   - `python3 -m pytest -q`, `python3 scripts/check_sample.py` and `python3 scripts/smoke_test.py` all pass; the full smoke output is saved to `evidence/smoke-build16.txt`, and `evidence/development-log.md` has a Session 12 entry. The sample numbers (on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00) and every Build 16 stamp are unchanged.
   - _Requirements: 10.13, 10.14, 6.42, 7.23_
+
+- [x] 108. Session 13 tests first, failing run saved
+  - Write `tests/test_judges_page.py`: build the page into `/tmp` with `make_judges_page`'s own function and fail on a `div.tw` without `tabindex` and an accessible name, any empty `<th>`, any local `src`/`href`/`url()` without `?v=16`, and any `github.com/.../payday-replay/(blob|tree)/<ref>/` link whose `<ref>` is not `kiroween-submission-2026-12-04-b16`. In the same file, test the `make_screenshots.assert_in_frame` helper against a stubbed page (both boxes inside the frame passes; a box outside raises). Run `python3 -m pytest -q tests/test_judges_page.py` BEFORE implementing and save the failing output to `evidence/session-13-first-run.txt`.
+  - _Requirements: 6.43, 6.44, 6.45, 6.47_
+
+- [x] 109. Judges page focusable table regions and no empty headers
+  - `scripts/make_judges_page.py` post-processes its HTML so every `div.tw` carries `tabindex="0"`, `role="region"` and an `aria-label` (nearest preceding heading, else "Table N"), with a visible `:focus-visible` gold ring; every empty `<th>` is given real (visually-hidden) text, and a header row whose cells are all empty is turned into a plain body row (no empty `<th>`). Regenerate `docs/judges.html` after `tests/test_judges_page.py` passes.
+  - _Requirements: 6.43, 6.44_
+
+- [x] 110. Judges page stamps and b16 tag pin
+  - `scripts/make_judges_page.py` sets `TAG = "kiroween-submission-2026-12-04-b16"` and stamps every local `src`/`href`/`url()` (favicon, both fonts, ghost sprite, PLAY link, storyboard images, footer) with `?v=16`; every GitHub repo link is pinned to the b16 tag. Regenerate `docs/judges.html`; `tests/test_judges_page.py` fails on any unstamped local reference or any repo link not pinned to b16.
+  - _Requirements: 6.45_
+
+- [x] 111. Hero screenshots show verdict and REPLAY LOW
+  - `scripts/make_screenshots.py` scrolls `#result` into view before capturing `3-replay.png` and `4-no-safe-replay.png`, and a new `assert_in_frame(pg, path)` helper asserts `#verdict` and `#s-replay` lie inside the captured viewport, exiting non-zero otherwise. Run it against local `docs/` so `media/screens` is refreshed; PNGs replace the existing files, no new large files.
+  - _Requirements: 6.47_
+
+- [x] 112. Judges page axe scan at phone and laptop widths
+  - Run axe-core on `docs/judges.html` at 390x844 and 1366x768 and save the result lines to `evidence/judges-axe-build16.txt`; it must show 0 violations at both widths.
+  - _Requirements: 6.46_
+
+- [x] 113. Session 13 reviewer checks run
+  - `python3 -m pytest -q` and `python3 scripts/smoke_test.py` pass; the sample numbers (on time low -$85.00, ghost low -$130.00, replay low $65.00, ending $470.00) and every Build 16 `?v=16` stamp in `docs/` are unchanged; everything from Sessions 11 and 12 still works. Append a Session 13 entry to `evidence/development-log.md`.
+  - _Requirements: 6.43, 6.44, 6.45, 6.46, 6.47_

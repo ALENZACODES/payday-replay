@@ -34,6 +34,33 @@ def start(pg, url, fast=True):
     pg.wait_for_timeout(400)
 
 
+_BOX_JS = "el => { const r = el.getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; }"
+
+
+def assert_in_frame(pg, path):
+    """Fail unless the verdict and REPLAY LOW tile lie inside the captured frame.
+
+    Requirement 6.47: 3-replay.png and 4-no-safe-replay.png must show both the
+    verdict (#verdict) and the REPLAY LOW tile (#s-replay). This reads their
+    bounding boxes and the viewport and raises (so the script exits non-zero)
+    when either box is not fully inside the viewport rectangle.
+    """
+    vp = pg.viewport_size
+    if callable(vp):
+        vp = vp()
+    for sel in ("#verdict", "#s-replay"):
+        b = pg.eval_on_selector(sel, _BOX_JS)
+        inside = (
+            b["x"] >= 0
+            and b["y"] >= 0
+            and b["x"] + b["width"] <= vp["width"] + 1
+            and b["y"] + b["height"] <= vp["height"] + 1
+        )
+        assert inside, (
+            f"{path}: {sel} is outside the captured {vp['width']}x{vp['height']} frame: {b}"
+        )
+
+
 def main():
     url = sys.argv[1] if len(sys.argv) > 1 else serve()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -49,9 +76,13 @@ def main():
         pg.click("#steps-x")
         pg.click("#btn-replay"); pg.wait_for_timeout(600)
         assert pg.inner_text("#s-replay b").strip() == "$65.00"
+        pg.locator("#result").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+        assert_in_frame(pg, "3-replay.png")
         pg.screenshot(path=OUT / "3-replay.png"); shots.append("3-replay.png")
         pg.click("#btn-rewind"); pg.click("[data-delay='3']"); pg.click("#btn-replay"); pg.wait_for_timeout(600)
         assert pg.inner_text("#verdict").strip() == "NO SAFE REPLAY"
+        pg.locator("#result").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+        assert_in_frame(pg, "4-no-safe-replay.png")
         pg.screenshot(path=OUT / "4-no-safe-replay.png"); shots.append("4-no-safe-replay.png")
         pg.click("#btn-rewind"); pg.click("[data-delay='2']")
         pg.click("#btn-1986"); pg.wait_for_timeout(300)
